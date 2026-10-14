@@ -54,8 +54,9 @@ const ENGINE = [
   'engine/shop_system.js', 'engine/party_system.js', 'engine/time_system.js',
   'engine/mood_system.js', 'engine/activity_system.js', 'engine/npc_relation_system.js',
   'engine/story_engine.js', 'engine/dialogue_engine.js', 'engine/audio_system.js',
+  'engine/audio_bgm.js',
   'engine/sprite_system.js', 'engine/scene_backgrounds.js', 'engine/vfx_system.js',
-  'engine/battle_system.js', 'engine/core.js'
+  'engine/battle_system.js', 'engine/battle_boss_ai.js', 'engine/core.js'
 ];
 for (const f of ENGINE) require(path.join(__dirname, '..', 'src', f));
 // UI 模块（仅加载无副作用的逻辑模块，供故事播放器验证）
