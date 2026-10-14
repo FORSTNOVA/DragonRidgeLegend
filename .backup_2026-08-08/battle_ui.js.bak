@@ -1,0 +1,645 @@
+// battle_ui.js — 战斗界面渲染 + 玩家行动处理（扩展版：队伍技能）
+
+const BattleUI = {
+  render() {
+    const bs = window.BattleSys;
+    const enemy = bs.currentEnemy;
+    if (!enemy || !bs.inBattle) return;
+
+    const eHpPct = Math.max(0, (enemy.hp / enemy.maxHp * 100)).toFixed(0);
+    const hero = window.Game.hero;
+
+    // 实时更新音频参数：血量 + BOSS阶段
+    if (window.AudioSys && hero) {
+      window.AudioSys.setParam('playerHealth', Math.max(0, hero.hp / hero.maxHp));
+      if (enemy.boss) {
+        window.AudioSys.setParam('bossPhase', 1 - (enemy.hp / enemy.maxHp));
+      }
+    }
+
+    // 设置场景氛围
+    if (enemy.boss) {
+      window.Renderer.setScene('boss');
+      // BOSS 出场特效（首次渲染时触发）
+      if (window.VfxSys && !bs._bossVfxTriggered) {
+        window.VfxSys.bossAppear();
+        bs._bossVfxTriggered = true;
+      }
+    } else {
+      window.Renderer.setScene('battle');
+      bs._bossVfxTriggered = false;
+    }
+
+    // 在场景区显示敌人（使用精灵系统）
+    const spriteHTML = window.SpriteSys
+      ? window.SpriteSys.renderEnemyHTML(enemy.key || 'shadow_slime', enemy.boss)
+      : '<span class="scene-enemy-icon">' + (enemy.boss ? '💀' : '👹') + '</span>';
+
+    window.Renderer.updateSceneContent(
+      '<div class="scene-enemy">' +
+      spriteHTML +
+      '<span class="scene-enemy-name">' + enemy.name + (enemy.boss ? ' 💀' : '') + '</span>' +
+      '<div class="scene-enemy-hp-bar"><div class="scene-enemy-hp-fill" style="width:' + eHpPct + '%;"></div></div>' +
+      '<span style="font-size:11px;color:#a08080;">HP ' + enemy.hp + '/' + enemy.maxHp + ' | 攻 ' + enemy.atk + ' | 防 ' + enemy.def + (enemy.defBuff > 0 ? ' ⬆' : '') + '</span>' +
+      '</div>'
+    );
+
+    let eBadges = window.StatusFX.getStatusBadges(enemy);
+    let hBadges = window.StatusFX.getStatusBadges(hero);
+    let statusHtml = window.Components.buildStatusBadges(eBadges) + window.Components.buildStatusBadges(hBadges);
+
+    if (bs.comboCount >= 3) {
+      statusHtml += '<div class="vfx-combo-indicator">🔥 ' + bs.comboCount + '连击！暴击率+' + (bs.comboCount * 3) + '%</div>';
+    }
+
+    // Rally stacks
+    if (hero.rallyStacks > 0) {
+      statusHtml += '<div class="vfx-rally-indicator" style="background:#1a1218;color:#f0a040;padding:4px 8px;border-radius:4px;margin:4px 0;font-size:12px;border:1px solid #604020;">⚔ 战前集结 ×' + hero.rallyStacks + '（下次攻击伤害×1.5）</div>';
+    }
+
+    // Combat shield
+    if (hero._combatShield > 0) {
+      statusHtml += '<div class="vfx-shield-indicator" style="background:#0f1a1a;color:#60c0f0;padding:4px 8px;border-radius:4px;margin:4px 0;font-size:12px;border:1px solid #204060;">🛡 龙血护盾：' + hero._combatShield + '</div>';
+    }
+
+    // Dragon awakening
+    if (window.SkillSys && window.SkillSys.isAwakened(hero)) {
+      statusHtml += '<div class="vfx-awakening-indicator" style="background:#1a1018;color:#c080f0;padding:4px 8px;border-radius:4px;margin:4px 0;font-size:12px;border:1px solid #403060;animation:pulse 1.5s infinite;">🐉 龙血觉醒！剩余' + hero._awakeningTurns + '回合 | 攻击×' + hero._awakeningAtkBuff.toFixed(1) + ' 防御×' + hero._awakeningDefBuff.toFixed(1) + '</div>';
+    }
+
+    // 状态特效CSS类（应用于battle-area）
+    const statusClasses = [];
+    if (enemy.poisonTurns > 0) statusClasses.push('status-poison');
+    if (enemy.stunTurns > 0) statusClasses.push('status-stun');
+    if (enemy.atkBuff > 0) statusClasses.push('status-atk-buff');
+    if (enemy.defBuff > 0) statusClasses.push('status-def-buff');
+
+    const lastStandState = window.SkillSys.getSkillState('skill_last_stand', hero);
+    const canLastStand = lastStandState.ready && hero.hp < hero.maxHp * 0.4;
+
+    // 同伴战斗技能
+    const companionActions = this._buildCompanionActions();
+
+    const bossTag = enemy.boss ? '💀 BOSS：' : '';
+    window.Renderer.setPanel('⚔ 战斗 — ' + bossTag + enemy.name, `
+      <div class="mb-10" id="battle-area" class="${statusClasses.join(' ')}">
+        <div style="display:flex;justify-content:space-between;font-size:13px;flex-wrap:wrap;gap:3px;">
+          <span class="enemy-name">${enemy.name}${enemy.boss ? ' 💀' : ''}</span>
+          <span>生命: ${enemy.hp}/${enemy.maxHp} | 攻击: ${enemy.atk} | 防御: ${enemy.def}${enemy.defBuff > 0 ? ' ⬆' : ''}</span>
+        </div>
+        ${window.Components.buildHpBar(enemy.hp, enemy.maxHp, 'background:#c06020;')}
+        ${statusHtml}
+      </div>
+      <div class="btn-row">
+        <button class="primary" onclick="window.UI.playerAttack()">⚔ 攻击</button>
+        <button onclick="window.UI.playerDefend()">🛡 防御</button>
+        <button onclick="window.UI.usePotion()">🧪 喝药水 (${hero.potions})</button>
+        <button class="danger" onclick="window.UI.flee()">🏃 逃跑</button>
+      </div>
+      ${companionActions}
+      ${canLastStand ? '<div class="text-center mt-8"><button class="danger" onclick="window.UI.useSkill(\'skill_last_stand\')" style="animation:pulse 0.8s infinite;font-size:15px;">💀 绝地反击！（3倍伤害）</button></div>' : ''}
+    `);
+  },
+
+  _buildCompanionActions() {
+    const partySys = window.PartySys;
+    if (!partySys) return '';
+    const active = partySys.getActivePartyDefs();
+    if (active.length === 0) return '';
+
+    let html = '<div class="panel-deep mt-8">';
+    html += '<div style="font-size:12px;color:#f0c060;margin-bottom:4px;">👥 队伍技能</div>';
+    html += '<div class="btn-row" style="flex-wrap:wrap;">';
+
+    active.forEach(c => {
+      if (c.combatAction) {
+        const cdKey = 'party_' + c.key;
+        const cd = (window.SkillSys && window.SkillSys.cooldowns[cdKey]) || 0;
+        const onCd = cd > 0;
+        html += '<button ' +
+          (onCd ? 'disabled class="opacity-50 text-xs"' : 'onclick="window.UI.useCompanionAction(\'' + c.key + '\')" style="font-size:11px;"') + '>' +
+          c.combatAction.name +
+          (onCd ? ' (冷却:' + cd + ')' : '') +
+          '<br><small style="font-size:9px;color:#8a7a5a;">' + c.combatAction.desc + '</small>' +
+          '</button>';
+      }
+    });
+
+    html += '</div></div>';
+    return html;
+  },
+
+  startTurn() {
+    window.SkillSys.tickCooldowns();
+    if (window.SkillSys.processAwakeningTick) {
+      window.SkillSys.processAwakeningTick(window.Game.hero);
+    }
+    if (window.StatusFX.processPlayerTurn(window.Game.hero)) {
+      this.handleDeath();
+      return false;
+    }
+    return true;
+  },
+
+  checkDisabled() {
+    const hero = window.Game.hero;
+    if (hero.stunTurns && hero.stunTurns > 0) {
+      hero.stunTurns--;
+      window.Game.addLog('💫 你被眩晕了，无法行动！', '');
+      this.startTurn();
+      this.executeEnemyTurn();
+      this.render();
+      window.Renderer.renderStats();
+      return true;
+    }
+    return false;
+  },
+
+  playerAttack() {
+    if (!window.BattleSys.inBattle || window.Game.hero.hp <= 0) return;
+    if (this.checkDisabled()) return;
+    if (!this.startTurn()) return;
+
+    const result = window.BattleSys.playerAttack(window.Game.hero);
+
+    if (!result.hit) {
+      window.Components.showFloat(document.getElementById('battle-area'), '未命中', 'float-miss');
+      if (window.AchieveSys) window.AchieveSys.comboStreak = 0;
+      this.executeEnemyTurn();
+      this.render();
+      window.Renderer.renderStats();
+      return;
+    }
+
+    result.messages.forEach(m => window.Game.addLog(m.text, m.cls));
+
+    const enemyEl = document.getElementById('battle-area') || document.getElementById('scene-area');
+    if (result.crit) {
+      window.Components.showFloat(enemyEl, '-' + result.dmg + ' 暴击！', 'float-crit');
+      window.Components.shake(document.getElementById('game'));
+      if (window.VfxSys) window.VfxSys.hitCrit(enemyEl);
+      if (window.AchieveSys) window.AchieveSys.comboStreak = window.BattleSys.comboCount;
+    } else {
+      window.Components.showFloat(enemyEl, '-' + result.dmg, 'float-dmg');
+      if (window.VfxSys) window.VfxSys.hitSlash(enemyEl);
+      if (window.AchieveSys) window.AchieveSys.comboStreak = 0;
+    }
+
+    if (result.enemyDead) {
+      this.handleVictory();
+      return;
+    }
+
+    this.executeEnemyTurn();
+    this.render();
+    window.Renderer.renderStats();
+    if (window.AchieveSys) window.AchieveSys.checkAll(window.Game.hero);
+    window.Game.saveGame(0);
+  },
+
+  playerDefend() {
+    if (!window.BattleSys.inBattle || window.Game.hero.hp <= 0) return;
+    if (this.checkDisabled()) return;
+    if (!this.startTurn()) return;
+
+    const result = window.BattleSys.playerDefend(window.Game.hero);
+    result.messages.forEach(m => window.Game.addLog(m.text, m.cls));
+    if (result.blocked) {
+      const sceneEl = document.getElementById('scene-area');
+      window.Components.showFloat(sceneEl, '格挡！', 'float-heal');
+      if (window.VfxSys) window.VfxSys.blockEffect(sceneEl);
+    }
+    if (result.heroDead) {
+      this.handleDeath();
+      return;
+    }
+    if (window.AchieveSys) window.AchieveSys.comboStreak = 0;
+    this.render();
+    window.Renderer.renderStats();
+    window.Game.saveGame(0);
+  },
+
+  usePotion() {
+    const hero = window.Game.hero;
+    if (!window.BattleSys.inBattle || hero.potions <= 0) return;
+    if (hero.hp <= 0) return;
+    if (this.checkDisabled()) return;
+    if (!this.startTurn()) return;
+
+    const result = window.BattleSys.usePotion(hero);
+    result.messages.forEach(m => window.Game.addLog(m.text, m.cls));
+    const sceneEl = document.getElementById('scene-area');
+    window.Components.showFloat(sceneEl, '+' + result.heal + ' HP', 'float-heal');
+    if (window.VfxSys) window.VfxSys.healEffect(sceneEl);
+    this.executeEnemyTurn();
+    this.render();
+    window.Renderer.renderStats();
+    window.Game.saveGame(0);
+  },
+
+  useSkill(key) {
+    if (!window.BattleSys.inBattle) return;
+    const hero = window.Game.hero;
+    if (hero.hp <= 0) return;
+    if (!this.startTurn()) return;
+
+    const check = window.SkillSys.canUse(key, hero, window.BattleSys.currentEnemy);
+    if (!check.ok) return;
+
+    const result = window.SkillSys.execute(key, hero, window.BattleSys.currentEnemy);
+    if (!result.success) return;
+
+    result.messages.forEach(m => {
+      window.Game.addLog(m.text, m.cls);
+      if (m.floatText) {
+        const target = document.getElementById('battle-area') || document.getElementById('scene-area');
+        window.Components.showFloat(target, m.floatText, m.floatCls || 'float-crit');
+      }
+    });
+
+    // 技能 VFX
+    if (result.success && window.VfxSys) {
+      const skillTarget = document.getElementById('battle-area') || document.getElementById('scene-area');
+      window.VfxSys.hitSkill(skillTarget, key);
+    }
+
+    if (result.enemyDead) {
+      this.handleVictory();
+      return;
+    }
+    this.executeEnemyTurn();
+    this.render();
+    window.Renderer.renderStats();
+    window.Game.saveGame(0);
+  },
+
+  // 同伴战斗技能
+  useCompanionAction(key) {
+    if (!window.BattleSys.inBattle) return;
+    const hero = window.Game.hero;
+    const enemy = window.BattleSys.currentEnemy;
+    if (hero.hp <= 0 || !enemy) return;
+
+    const result = window.PartySys.useCompanionAction(key, hero, enemy);
+    if (!result || !result.ok) return;
+
+    window.Game.addLog(result.msg, 'story');
+    window.Components.showFloat(document.getElementById('battle-area'), '-' + result.dmg, 'float-crit');
+
+    if (enemy.hp <= 0) {
+      this.handleVictory();
+      return;
+    }
+
+    this.executeEnemyTurn();
+    this.render();
+    window.Renderer.renderStats();
+    window.Game.saveGame(0);
+  },
+
+  flee() {
+    if (!window.BattleSys.inBattle) return;
+    if (this.checkDisabled()) return;
+    if (!this.startTurn()) return;
+
+    const result = window.BattleSys.flee(window.Game.hero);
+    result.messages.forEach(m => window.Game.addLog(m.text, m.cls));
+    if (result.success) {
+      window.BattleSys.comboCount = 0;
+      window.BattleSys.endBattle();
+      if (window.AchieveSys) window.AchieveSys.comboStreak = 0;
+      // 逃跑成功后恢复区域BGM
+      if (window.AudioSys) window.AudioSys.setParam('combatIntensity', 0);
+      this._restoreBGM();
+      window.Renderer.setStory('你从战斗中抽身而退，大口喘着气。活着才有继续变强的机会。');
+      TownUI.show();
+    } else {
+      this.executeEnemyTurn();
+      this.render();
+    }
+    window.Renderer.renderStats();
+    window.Game.saveGame(0);
+  },
+
+  executeEnemyTurn() {
+    const result = window.BattleSys.enemyTurn(window.Game.hero);
+    if (!result) return;
+    if (result.messages) {
+      result.messages.forEach(m => window.Game.addLog(m.text, m.cls));
+    }
+    if (result.dmg > 0) {
+      const prefix = result.crit ? '-' + result.dmg + '！' : '-' + result.dmg;
+      window.Components.showFloat(document.getElementById('scene-area'), prefix, result.crit ? 'float-crit' : 'float-dmg');
+      if (result.crit) {
+        window.Components.shake(document.getElementById('game'));
+        if (window.VfxSys) window.VfxSys.hitPlayerCrit();
+      } else {
+        if (window.VfxSys) window.VfxSys.hitPlayer();
+      }
+    }
+    if (result.heroDead) {
+      // 先检查死亡保护（Indomitable Will + Party）
+      if (window.SkillSys && window.SkillSys.checkDeathSave(window.Game.hero)) {
+        window.Game.addLog('💪 不屈意志！你拒绝倒下，HP锁定为1！', 'heal');
+        window.Components.showFloat(document.getElementById('scene-area'), '不屈!', 'float-heal');
+        this.render();
+        window.Renderer.renderStats();
+        return;
+      }
+      if (window.PartySys) {
+        const save = window.PartySys.checkDeathSave(window.Game.hero);
+        if (save.saved) {
+          window.Game.addLog(save.msg, 'heal');
+          window.Components.showFloat(document.getElementById('scene-area'), '守护！', 'float-heal');
+          this.render();
+          window.Renderer.renderStats();
+          return;
+        }
+      }
+      this.handleDeath();
+    } else if (result.type === 'enemy_dead_from_status') {
+      this.handleVictory();
+    }
+  },
+
+  handleVictory() {
+    const bs = window.BattleSys;
+    const enemy = bs.currentEnemy;
+    const hero = window.Game.hero;
+
+    const rewards = bs.getVictoryRewards();
+    hero.gold += rewards.gold;
+    hero.xp += rewards.xp;
+    if (window.AchieveSys) window.AchieveSys.totalKills++;
+
+    window.Game.addLog('💀 击败了' + enemy.name + '！获得 ' + rewards.xp + ' 经验，' + rewards.gold + ' 金币', 'gold');
+
+    // Bloodlust passive: heal on kill
+    var bloodHeal = bs.processPostVictoryPassives(hero);
+    if (bloodHeal > 0) {
+      window.Game.addLog('🩸 嗜血！击杀回复了' + bloodHeal + '点生命！', 'heal');
+    }
+
+    if (bs.currentZone && window.Game.storyState) {
+      if (bs.currentZone === 'woods') {
+        window.AchieveSys.checkZoneClear('woods', enemy.name, window.Game.storyState.forest_cleared);
+      } else if (bs.currentZone === 'cavern') {
+        window.AchieveSys.checkZoneClear('cavern', enemy.name, window.Game.storyState.cavern_cleared);
+      }
+    }
+
+    window.Game.triggerStory('enemy_defeated|' + enemy.key);
+
+    const drops = bs.rollLootDrop(hero);
+    drops.forEach(d => window.Game.addLog('🎁 ' + d.text, 'loot'));
+
+    if (window.AchieveSys) window.AchieveSys.checkAll(hero);
+
+    // BOSS战斗特殊处理
+    if (enemy.boss) {
+      if (window.VfxSys) {
+        window.VfxSys.bossDefeat(document.getElementById('battle-area') || document.getElementById('scene-area'));
+      }
+      this._handleBossVictory(enemy, hero);
+      return;
+    }
+
+    // 普通胜利 — 敌人击败特效
+    if (window.VfxSys) {
+      window.VfxSys.enemyDefeat(document.getElementById('battle-area') || document.getElementById('scene-area'));
+    }
+    const levelUps = window.LevelSys.checkLevelUp(hero);
+    if (levelUps.length > 0) {
+      // 升级庆祝 VFX
+      if (window.VfxSys) {
+        window.VfxSys.screenFlash('rgba(255,240,180,0.2)', 500);
+        const gameEl = document.getElementById('game');
+        if (gameEl) window.VfxSys.emit(gameEl, 'spark', { count: 15, colors: ['#ffd700', '#ffec8b', '#fff8dc', '#ffffff'], distMin: 20, distMax: 80 });
+      }
+      if (window.AudioSys) window.AudioSys.playSfx('sfx_levelup');
+      levelUps.forEach(lu => {
+        const skillNames = lu.newSkills.map(k => {
+          const def = window.SkillSys.getSkillDef(k);
+          return def ? (window.Config ? window.Config.get(def.nameKey) : k) : k;
+        }).join('、');
+        const passiveNames = (lu.newPassives || []).map(k => {
+          const def = window.SkillSys.getSkillDef(k);
+          return def ? (window.Config ? window.Config.get(def.nameKey) : k) : k;
+        }).join('、');
+        let msg = '🎉 等级提升！Lv.' + lu.level + ' ' + lu.title + '！';
+        if (skillNames) msg += ' 学会了新技能：' + skillNames + '！';
+        if (passiveNames) msg += ' 获得被动：' + passiveNames + '！';
+        window.Game.addLog(msg, 'level');
+
+        const story = window.Game.getLevelStory(lu.level);
+        window.Renderer.setStory(story.text);
+        if (story.quest) window.Game.updateQuest(story.quest);
+        window.Game.triggerStory('level_up|' + lu.level);
+      });
+    }
+
+    bs.endBattle();
+    if (window.StatusFX) window.StatusFX.clearAll(hero);
+    // 播放胜利音效 + 恢复区域BGM
+    if (window.GameAudio) {
+      window.GameAudio.sfx('sfx_victory');
+      window.GameAudio.win();
+      this._restoreBGM();
+    }
+
+    if (hero.blessingStacks > 0) {
+      hero.blessingStacks--;
+      if (hero.blessingStacks === 0) {
+        window.Game.addLog('✨ 女神祝福的光芒消散了……', '');
+      }
+    }
+
+    window.Renderer.setScene('town');
+    window.Renderer.renderStats();
+    window.Game.saveGame(0);
+    window.Components.showSaveIndicator();
+    TownUI.show();
+  },
+
+  _handleBossVictory(enemy, hero) {
+    const bs = window.BattleSys;
+    const flags = window.Game.storyState;
+
+    // 暗影幼龙BOSS
+    if (enemy.key === 'shadow_whelp') {
+      flags.defeated_shadow_whelp = true;
+      if (!flags.met_elena) flags.met_elena = true;
+      window.Game.addLog('🐉 暗影幼龙被净化了！你放下了剑——用剑背把暗影从它体内逼了出来。', 'level');
+      window.Renderer.setStory('暗影幼龙倒在地上，眼底那圈几乎被暗影完全覆盖的金色——在你收回剑背的瞬间——终于完整地亮了。<br><br>它不是敌人。它是一条被暗影污染的亚龙——一条还保留着本性、但在黑暗中困了太久的生命。<br><br>在远处的云层之上，一条银白色的巨龙看到了这一切。她看到了一个在能杀时选择不杀的人。<br><br><span class="text-gold">银翼</span>——她已经等了三百年。');
+    }
+
+    // 荒野守护者BOSS（隐藏区域：东部荒野）
+    if (enemy.key === 'wild_guardian') {
+      flags.defeated_wild_guardian = true;
+      flags.eastern_wilds_entered = true;
+      window.Game.addLog('🏜 荒野守护者被击败了！石巨人体内的暗晶核心碎裂——辉光石的光芒重新亮起。', 'level');
+      window.Renderer.setStory('石巨人的左眼里——那块暗晶——在你最后一击时碎了。但暗晶碎裂后露出的不是空洞——是一块还在发光的、纯蓝色的辉光石核心。<br><br>三百年前，辉石匠人在守护者体内嵌入了两块核心——一块辉光，一块暗晶——让它永续运转。但当暗影议会用外力激活暗晶时，辉光核心被压制了。<br><br>你拔出了暗晶。辉光核心重新接管了石巨人的身体。它缓缓站起——这次不再攻击你，而是面向东方行了一个古老的军礼。<br><br>然后散成一地碎石。只留下那块纯净的辉光石核心——在荒野的暮色中微微发光。');
+    }
+
+    // 古代守护龙像BOSS（隐藏区域：古代龙神殿）
+    if (enemy.key === 'ancient_dragon_golem') {
+      flags.hidden_boss_defeated = Math.min(3, (flags.hidden_boss_defeated || 0) + 1);
+      flags.dragon_shrine_entered = true;
+      window.Game.addLog('🐉 古代守护龙像被击败了！暗晶外壳碎裂——辉光核心完好无损！', 'level');
+      window.Renderer.setStory('守护龙像胸腔里的辉光核心——那块拳头大的、还在发光的纯净辉光石——在你击碎暗晶外壳后完整地露了出来。<br><br>它没有爆炸。它只是静静地悬浮在空中——像一个等待了三百年的答案。<br><br>龙像是守护者，不是敌人。那些暗影议会留下的禁术只是暂时夺走了它的自由意志。你听到了——在核心深处——一声极淡的龙鸣。不是痛苦，是<span class="text-gold">感谢</span>。<br><br>辉光石核心缓缓落入你的手中。它和英雄之刃上的符文——产生了共鸣。');
+    }
+
+    // 塞尔瓦托之影BOSS（隐藏区域：古代龙神殿）
+    if (enemy.key === 'memory_of_selvator') {
+      flags.hidden_boss_defeated = Math.min(3, (flags.hidden_boss_defeated || 0) + 1);
+      window.Game.addLog('✨ 塞尔瓦托的幻影认可了你！"你合格了——比我强。"', 'level');
+      window.Renderer.setStory('塞尔瓦托的幻影收起了剑。<br><br>"你握剑的方式和我不同——这很好。"他在消散前最后看了你一眼——然后看了一眼你腰间的英雄之刃。<br><br>"那把剑在你手里比在我手里更亮。因为你不是在复仇——你是在<span class="text-gold">拯救</span>。这比复仇更难。也更重要。"<br><br>他伸出手。你碰了一下——是实的。不只是幻影。是初代勇者把最后一点真实的力量留在了这里，留给了三百年后那个会用这把剑完成他未竟之事的人。<br><br>"帮我告诉艾伦——他很勇敢。我在另一边等他。"然后他消失了。');
+    }
+
+    // 虚空之声BOSS
+    if (enemy.key === 'void_voice' || enemy.key === 'void_voice_peak') {
+      flags.defeated_void_voice = true;
+      flags.shadow_council_exposed = true;
+      window.Game.addLog('💀 虚空之声被击败了！深渊徽章碎裂——三百年的暗影终于消散！', 'level');
+      window.Renderer.setStory('深渊徽章——碎了。<br><br>虚空之声的面容在一瞬间老去了三百年。他没有诅咒，没有咒骂——只是看了一眼山顶上空的方向。那是他姐姐卡珊德拉所在的地方。然后闭上了眼睛。<br><br><span class="text-gold">虚空之声消逝。</span><br><br>暗影领域崩溃了。所有困住山顶的暗晶在同一时刻全部碎成粉末。月光重新照了下来。');
+    }
+
+    // 奈萨里奥BOSS——最终BOSS
+    if (enemy.key === 'netharion') {
+      flags.boss_defeated = true;
+      flags.netharion_purified = true;
+      flags.game_completed = true;
+      if (!flags.allen_sacrificed) flags.allen_sacrificed = true;
+
+      window.Game.addLog('✨ 暗影魔龙奈萨里奥被净化了！三百年的黑暗——终结了！', 'level');
+      if (window.AchieveSys) window.AchieveSys.earn('first_boss');
+
+      window.Renderer.setStory('奈萨里奥那双沉睡了三百年的金色龙睛——完全睁开了。暗红色褪尽。金色重聚。<br><br>他不是被消灭，不是被击倒——是<span class="text-gold">被自己的良知残火接回了家</span>。<br><br>"我不会离开裂隙，"他的声音低沉而悠远，"我将在这里值守——不是作为囚徒，而是作为守护者。裂隙永远不会关闭，但也不会再扩张。这就是我的使命。"<br><br>在山腰，艾伦长老在弥留之际看到天空中那道金色的龙影，笑了。<br><br>"塞尔瓦托——你看到了吗。那孩子做到了。"<br><br>然后他把右手按在自己心口，朝山顶的方向缓缓低了回头。再也不动了。<br><br><span class="text-gold">传说……成真了。</span>');
+
+      bs.endBattle();
+      hero.hp = hero.maxHp;
+      hero.blessingStacks = 0;
+      // 最终胜利音乐
+      if (window.AudioSys) {
+        window.AudioSys.playSfx('sfx_boss_death');
+        window.AudioSys.playBGM('bgm_story_sacrifice', 2.0);
+      }
+      window.Game.triggerStory('flag_set|game_completed');
+
+      // 结局 VFX——金色闪屏 + 缓慢过渡
+      if (window.VfxSys) {
+        window.VfxSys.screenFlash('rgba(240,200,100,0.3)', 1000);
+        const gameEl = document.getElementById('game');
+        if (gameEl) window.VfxSys.emit(gameEl, 'spark', { count: 20, colors: ['#ffd700','#f0c060','#fff8dc','#ffffff'], spreadAngle: Math.PI*2, distMin: 30, distMax: 120, durMin: 600, durMax: 1200 });
+      }
+
+      window.Renderer.renderStats();
+      window.Game.saveGame(0);
+      window.Components.showSaveIndicator();
+      window.Renderer.updateQuest('✅ 奈萨里奥被净化了——暗影魔龙不再存在。现在他是裂隙的守护者。');
+
+      window.Renderer.setPanel('🏆 传说诞生！', `
+        <div class="text-center p-20">
+          <h2 style="color:#f0c060;font-size:22px;">⚔ 龙脊传说 — 终章 ⚔</h2>
+          <p style="margin:12px 0;font-size:14px;line-height:1.8;">阿什福德村的少年里奥，没有杀死暗影魔龙——他用女神之泪净化了奈萨里奥，让他从暗影中解脱。</p>
+          <p style="margin:8px 0;color:#f0c060;">最终等级：${hero.level} | 金币：${hero.gold} | 称号：传说英雄</p>
+          <p style="margin:8px 0;color:#f0a040;">击杀敌人：${window.AchieveSys ? window.AchieveSys.totalKills : 0}</p>
+          <div class="quote-box">
+            "黎明守夜——<br>英雄之刃的全名终于完整。<br>前半截是初代勇者起的——剑在黎明时诞生。<br>后半截是这把剑自己取的——在三百年前击杀魔龙之后。<br><br>但它从那时就知道自己没有杀死奈萨里奥。<br>它在等自己的主人用后半截名字——完成未竟之事。<br><br><b style='color:#f0c060;'>英雄不是天生的，<br>而是选择成为的。<br>传说永存。</b>"
+          </div>
+          <button class="primary" onclick="window.UI.newGamePlus()" class="mt-12 text-lg">🔄 新游戏+（继承成就）</button>
+          <button onclick="window.UI.travelTo('ashford')" class="mt-8">🏘 回到阿什福德村</button>
+        </div>
+      `);
+      return;
+    }
+
+    // 通用BOSS处理
+    bs.endBattle();
+    if (window.StatusFX) window.StatusFX.clearAll(hero);
+    // BOSS胜利音效 + 恢复BGM
+    if (window.AudioSys) {
+      window.AudioSys.playSfx('sfx_boss_death');
+      window.AudioSys.playSfx('sfx_victory');
+    }
+    this._restoreBGM();
+    if (hero.blessingStacks > 0) {
+      hero.blessingStacks--;
+    }
+    window.Renderer.setScene('town');
+    window.Renderer.renderStats();
+    window.Game.saveGame(0);
+    window.Components.showSaveIndicator();
+    TownUI.show();
+  },
+
+  handleDeath() {
+    const result = window.BattleSys.handleDeath(window.Game.hero);
+    if (result.saved) {
+      window.Game.addLog(result.msg, 'heal');
+      this.render();
+      window.Renderer.renderStats();
+      return;
+    }
+    window.BattleSys.endBattle();
+    if (window.AchieveSys) window.AchieveSys.comboStreak = 0;
+    // 播放战败音效 + 死亡BGM
+    if (window.AudioSys) {
+      window.AudioSys.playSfx('sfx_defeat');
+      window.AudioSys.playBGM('bgm_story_sacrifice', 1.0);
+    }
+
+    // VFX 战败特效：红色闪屏 + 强烈震屏
+    if (window.VfxSys) {
+      window.VfxSys.screenFlash('rgba(180,20,20,0.4)', 800);
+      window.VfxSys.screenShake(4);
+    }
+    if (window.AudioSys) window.AudioSys.playSfx('sfx_death');
+
+    let lostItemsText = '';
+    if (result.lostGold > 0) lostItemsText += '失去了全部 <span class="gold">' + result.lostGold + ' 金币</span>';
+    if (result.lostWeapon || result.lostArmor) {
+      if (lostItemsText) lostItemsText += '，';
+      const lostEquip = [];
+      if (result.lostWeapon) {
+        const wName = window.Config ? window.Config.get(result.lostWeapon.nameKey) : (result.lostWeapon.name || '武器');
+        lostEquip.push(wName);
+      }
+      if (result.lostArmor) {
+        const aName = window.Config ? window.Config.get(result.lostArmor.nameKey) : (result.lostArmor.name || '防具');
+        lostEquip.push(aName);
+      }
+      lostItemsText += '以及 <span style="color:#f06060;">' + lostEquip.join('、') + '</span>';
+    }
+
+    window.Game.addLog('💀 你被击败了……' + (result.lostGold > 0 ? '损失了全部' + result.lostGold + '金币' : '') + (result.lostWeapon || result.lostArmor ? '和所有装备' : '') + '。', 'dmg');
+    window.Renderer.setStory('<span class="danger">你倒在了战场上，眼前一片黑暗……</span><br><br>当你再次睁开眼时，发现自己躺在<span class="text-gold">女神像</span>下。柔和的光芒从石像中散发出来，温暖地包裹着你。<br><br>"女神艾瑟琳又一次眷顾了你，"一个声音从身后传来，"但她的恩赐并非没有代价……你在战斗中获得的一切都已经消散了。"<br><br>' + (lostItemsText ? '你 ' + lostItemsText + '。<br><br>' : '') + '<span style="color:#c0a0f0;">但你的力量与经验——那些真正属于你的东西——永远不会被夺走。</span>');
+
+    window.Renderer.setScene('town');
+    window.Renderer.renderStats();
+    window.Game.saveGame(0);
+    window.Components.showSaveIndicator();
+
+    // 战败转场——缓慢压暗后在女神像前醒来
+    if (window.VfxSys) {
+      window.VfxSys.sceneTransition('fade', 800);
+      window.VfxSys.screenFlash('rgba(200,180,120,0.15)', 600);
+    }
+
+    TownUI.show();
+  },
+
+  /** 战斗结束后恢复区域 BGM + 环境音 */
+  _restoreBGM() {
+    if (!window.GameAudio) return;
+    const bs = window.BattleSys;
+    // 优先恢复城镇 BGM（如果是从城镇进入的）
+    if (bs.currentTown && window.Game.getTownDef(bs.currentTown)) {
+      window.GameAudio.switchTownBGM(bs.currentTown);
+      window.GameAudio.switchAmbience(bs.currentTown);
+    } else if (bs.currentZone) {
+      window.GameAudio.switchZoneBGM(bs.currentZone);
+      window.GameAudio.switchAmbience(bs.currentZone);
+    }
+  }
+};
