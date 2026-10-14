@@ -1,7 +1,7 @@
 // _story_nodes_audit.js — 盘点故事节点类型（临时）
 const fs = require('fs');
 const path = require('path');
-const dir = path.join('DragonRidgeLegend_Data', 'StreamingAssets', 'GeneratedData_Story');
+const dir = path.join(__dirname, '..', 'DragonRidgeLegend_Data', 'StreamingAssets', 'GeneratedData_Story');
 const typeCount = {};
 const choiceNodes = [];
 const unknownNodes = [];

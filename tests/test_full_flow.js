@@ -18,7 +18,7 @@ try { save = JSON.parse(fs.readFileSync(savePath, 'utf-8')); pass('存档', '加
 catch(e) { fail('存档', e.message); process.exit(1); }
 
 // ── 加载配置 ──
-const configDir = path.join(__dirname, 'DragonRidgeLegend_Data', 'StreamingAssets');
+const configDir = path.join(__dirname, '..', 'DragonRidgeLegend_Data', 'StreamingAssets');
 const configs = {};
 function loadConfigs(dir, prefix) {
   if (!fs.existsSync(dir)) return;
@@ -225,7 +225,7 @@ if (schedule) {
 
 // ── 立绘覆盖（区分数据缺 vs 美术缺） ──
 console.log('\n═══ 10. 立绘 ═══');
-const imgDir = path.join(__dirname, 'DragonRidgeLegend_Data', 'StreamingAssets', 'assets', 'images');
+const imgDir = path.join(__dirname, '..', 'DragonRidgeLegend_Data', 'StreamingAssets', 'assets', 'images');
 const enemyImgs = fs.existsSync(path.join(imgDir, 'enemies')) ? fs.readdirSync(path.join(imgDir, 'enemies')).map(f => f.replace('.png','')) : [];
 const npcImgs = fs.existsSync(path.join(imgDir, 'npc')) ? fs.readdirSync(path.join(imgDir, 'npc')).map(f => f.replace('.png','')) : [];
 
@@ -338,5 +338,5 @@ const report = [
   '',
   errors.length === 0 ? '结论: 全流程数据验证通过' : '结论: 需修复'
 ].join('\n');
-fs.writeFileSync(path.join(__dirname, 'flow_test_report.txt'), report, 'utf-8');
+fs.writeFileSync(path.join(__dirname, '..', 'flow_test_report.txt'), report, 'utf-8');
 console.log('\n📄 报告已写入 flow_test_report.txt');

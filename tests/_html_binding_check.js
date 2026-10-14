@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const html = fs.readFileSync(path.join('src', 'index.html'), 'utf-8') + '\n' + fs.readFileSync(path.join('src', 'test.html'), 'utf-8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.html'), 'utf-8') + '\n' + fs.readFileSync(path.join(__dirname, '..', 'src', 'test.html'), 'utf-8');
 const handlers = new Set();
 for (const m of html.matchAll(/on(?:click|input|change)="([^"]+)"/g)) {
   for (const f of m[1].matchAll(/([A-Za-z_$][\w$]*)\s*\(/g)) handlers.add(f[1]);
@@ -17,7 +17,7 @@ const js = [];
     if (e.isDirectory()) walk(f);
     else if (e.name.endsWith('.js')) js.push({ name: f, src: fs.readFileSync(f, 'utf-8') });
   }
-})('src');
+})(path.join(__dirname, '..', 'src'));
 const all = js.map(j => j.src).join('\n');
 
 for (const h of handlers) {

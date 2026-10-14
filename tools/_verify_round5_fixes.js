@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const ROOT = __dirname;
+const ROOT = path.join(__dirname, '..');
 let passCount = 0, failCount = 0;
 const failures = [];
 function assert(cond, msg) {

@@ -11,7 +11,7 @@ function check(name, cond, extra) {
 }
 
 // ── 桩环境 ─────────────────────────────────────────────
-const locZh = JSON.parse(fs.readFileSync(path.join(__dirname,
+const locZh = JSON.parse(fs.readFileSync(path.join(__dirname, '..',
   'DragonRidgeLegend_Data/StreamingAssets/GeneratedData_Loc/LocalText_zh-CN.json'), 'utf8'));
 
 global.window = global;
@@ -27,13 +27,13 @@ window.Events = (() => {
 
 // ── 加载被测模块 ───────────────────────────────────────
 function loadModule(rel, exposeAs) {
-  const code = fs.readFileSync(path.join(__dirname, rel), 'utf8');
+  const code = fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
   const fn = new Function(code + '\n;return typeof ' + exposeAs + ' !== "undefined" ? ' + exposeAs + ' : null;');
   return fn();
 }
 
 const ConfigLoader = (() => {
-  const code = fs.readFileSync(path.join(__dirname, 'src/engine/config_loader.js'), 'utf8');
+  const code = fs.readFileSync(path.join(__dirname, '..', 'src/engine/config_loader.js'), 'utf8');
   return new Function(code + '\n;return ConfigLoader;')();
 })();
 
@@ -77,12 +77,12 @@ check('正常 key 不受影响', typeof cfg.get('choice_greet_friendly') === 'st
 
 // ════════ C1/C2/C3: 城镇数据化 ════════
 console.log('【C1/C2/C3】城镇数据化');
-const townCfg = JSON.parse(fs.readFileSync(path.join(__dirname,
+const townCfg = JSON.parse(fs.readFileSync(path.join(__dirname, '..',
   'DragonRidgeLegend_Data/StreamingAssets/GeneratedData/TownConfig.json'), 'utf8'));
 window.Config = { getTable: (n) => (n === 'TownConfig' ? townCfg : {}) };
 
 const GameCore = (() => {
-  const code = fs.readFileSync(path.join(__dirname, 'src/engine/core.js'), 'utf8');
+  const code = fs.readFileSync(path.join(__dirname, '..', 'src/engine/core.js'), 'utf8');
   return new Function(code + '\n;return GameCore;')();
 })();
 const game = new GameCore();
@@ -105,7 +105,7 @@ check('capital NPC 数 7', cap.npcs.length === 7, String(cap.npcs.length));
 check('解锁顺序 order 正确 (ashford=1)', ash.order === 1);
 
 // 区域 minLvl 与 ZoneConfig 对齐
-const zoneCfg = JSON.parse(fs.readFileSync(path.join(__dirname,
+const zoneCfg = JSON.parse(fs.readFileSync(path.join(__dirname, '..',
   'DragonRidgeLegend_Data/StreamingAssets/GeneratedData/ZoneConfig.json'), 'utf8'));
 const townEntries = Object.entries(townCfg).filter(([k]) => !k.startsWith('_'));
 let align = true, misalign = [];

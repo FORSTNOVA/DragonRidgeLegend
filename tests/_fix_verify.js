@@ -17,7 +17,7 @@ global.setTimeout = setTimeout; global.clearTimeout = clearTimeout; global.setIn
 
 // ── gameAPI 桩：直接读盘上的 JSON（等价 main.js 的 load-all-configs） ──
 const fs = require('fs');
-const SA_ROOT = path.join(__dirname, 'DragonRidgeLegend_Data', 'StreamingAssets');
+const SA_ROOT = path.join(__dirname, '..', 'DragonRidgeLegend_Data', 'StreamingAssets');
 global.gameAPI = {
   loadAllConfigs: () => {
     const result = {};
@@ -57,9 +57,9 @@ const ENGINE = [
   'engine/sprite_system.js', 'engine/scene_backgrounds.js', 'engine/vfx_system.js',
   'engine/battle_system.js', 'engine/core.js'
 ];
-for (const f of ENGINE) require(path.join(__dirname, 'src', f));
+for (const f of ENGINE) require(path.join(__dirname, '..', 'src', f));
 // UI 模块（仅加载无副作用的逻辑模块，供故事播放器验证）
-require(path.join(__dirname, 'src', 'ui', 'story_ui.js'));
+require(path.join(__dirname, '..', 'src', 'ui', 'story_ui.js'));
 
 let pass = 0, fail = 0;
 function assert(cond, msg) {

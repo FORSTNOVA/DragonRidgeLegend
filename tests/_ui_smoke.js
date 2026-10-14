@@ -4,7 +4,7 @@ const path = require('path');
 const fs = require('fs');
 
 // ── 与 main.js 等价的 IPC 处理器（供冒烟窗口使用；存档写入临时目录） ──
-const DATA_PATH = path.join(__dirname, 'DragonRidgeLegend_Data');
+const DATA_PATH = path.join(__dirname, '..', 'DragonRidgeLegend_Data');
 const TMP_SAVES = path.join(require('os').tmpdir(), 'drl_smoke_saves');
 const TMP_GLOBAL = path.join(require('os').tmpdir(), 'drl_smoke_global');
 function ensureDir(d) { if (!fs.existsSync(d)) fs.mkdirSync(d, { recursive: true }); }
@@ -12,7 +12,7 @@ ensureDir(TMP_SAVES); ensureDir(TMP_GLOBAL);
 
 ipcMain.handle('get-launch-mode', () => ({ safeMode: false, debugMode: false }));
 ipcMain.handle('get-app-path', () => DATA_PATH);
-ipcMain.handle('get-root-dir', () => __dirname);
+ipcMain.handle('get-root-dir', () => path.join(__dirname, '..'));
 ipcMain.handle('get-userdata-path', () => require('os').tmpdir());
 ipcMain.handle('load-config', (e, tablePath) => {
   const full = path.join(DATA_PATH, 'StreamingAssets', tablePath);
@@ -79,7 +79,7 @@ app.whenReady().then(async () => {
   const win = new BrowserWindow({
     width: dims[0] || 820, height: dims[1] || 900, show: false,
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(__dirname, '..', 'preload.js'),
       contextIsolation: true, nodeIntegration: false, sandbox: false,
       backgroundThrottling: false
     }
@@ -89,7 +89,7 @@ app.whenReady().then(async () => {
     // CSP 安全警告为 Electron 开发期标准提示，非应用错误
     if (level >= 2 && message.indexOf('Content-Security-Policy') === -1) errs.push(message.slice(0, 200));
   });
-  await win.loadFile(path.join(__dirname, 'src', 'index.html'));
+  await win.loadFile(path.join(__dirname, '..', 'src', 'index.html'));
   // 安装错误捕获
   await win.webContents.executeJavaScript(
     `window.__smokeErrors=[]; window.addEventListener('error', function(ev){ window.__smokeErrors.push(String(ev.message)); }); true`, true);

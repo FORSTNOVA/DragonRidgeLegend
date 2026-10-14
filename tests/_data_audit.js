@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = __dirname;
+const ROOT = path.join(__dirname, '..');
 const SA = path.join(ROOT, 'DragonRidgeLegend_Data', 'StreamingAssets');
 
 // ── 加载全部 JSON ──

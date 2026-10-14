@@ -109,7 +109,7 @@ entries.forEach((e, i) => {
   chunks.push(data);
   offset += data.length;
 });
-const outDir = path.join(__dirname, 'build');
+const outDir = path.join(__dirname, '..', 'build');
 if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
 const out = path.join(outDir, 'icon.ico');
 fs.writeFileSync(out, Buffer.concat([header, dir, ...chunks]));

@@ -4,14 +4,14 @@ const path = require('path');
 const fs = require('fs');
 app.whenReady().then(async () => {
   const win = new BrowserWindow({ width: 400, height: 600, show: false,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false } });
-  const DATA = path.join(__dirname, 'DragonRidgeLegend_Data');
+    webPreferences: { preload: path.join(__dirname, '..', 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false } });
+  const DATA = path.join(__dirname, '..', 'DragonRidgeLegend_Data');
   ipcMain.handle('load-all-configs', () => {
     const r = {};
     (function scan(d, p) { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.isDirectory()) scan(path.join(d, e.name), p + '/' + e.name); else if (e.name.endsWith('.json')) { try { r[p + '/' + e.name] = JSON.parse(fs.readFileSync(path.join(d, e.name), 'utf-8')); } catch (x) {} } } })(path.join(DATA, 'StreamingAssets'), '');
     return r;
   });
-  ipcMain.handle('get-root-dir', () => __dirname);
+  ipcMain.handle('get-root-dir', () => path.join(__dirname, '..'));
   ipcMain.handle('get-launch-mode', () => ({ safeMode: false, debugMode: false }));
   ipcMain.handle('list-mods', () => []);
   ipcMain.handle('get-mod-config', () => null);
@@ -27,7 +27,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('delete-save', () => ({ success: true }));
   ipcMain.handle('set-window-size', () => true);
   ipcMain.handle('quit', () => app.quit());
-  await win.loadFile(path.join(__dirname, 'src', 'index.html'));
+  await win.loadFile(path.join(__dirname, '..', 'src', 'index.html'));
   await new Promise(r => setTimeout(r, 3000));
   const run = (c) => win.webContents.executeJavaScript(c, true);
   await run(`TitleUI.startNewGame(); true`);

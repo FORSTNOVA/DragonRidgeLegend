@@ -1,7 +1,7 @@
 // _peak_trigger_check.js — 临时检查 Story_Peak midNodes 的 triggerType
 const fs = require('fs');
 const path = require('path');
-const g = JSON.parse(fs.readFileSync(path.join('DragonRidgeLegend_Data', 'StreamingAssets', 'GeneratedData_Story', 'StoryGraph', 'Story_Peak.json'), 'utf-8')).story_peak;
+const g = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'DragonRidgeLegend_Data', 'StreamingAssets', 'GeneratedData_Story', 'StoryGraph', 'Story_Peak.json'), 'utf-8')).story_peak;
 console.log('=== Story_Peak midNodes ===');
 for (const [nid, n] of Object.entries(g.midNodes || {})) {
   console.log(nid, '| type=', n.type, '| triggerType=', n.triggerType || '-', '| next=', n.next || '-', '| enemyKey=', n.enemyKey || '-');
@@ -15,7 +15,7 @@ while (cur && i < 30) {
   cur = n.next; i++;
 }
 // obtained_hero_blade 在哪个图的哪个节点？
-const dir = path.join('DragonRidgeLegend_Data', 'StreamingAssets', 'GeneratedData_Story');
+const dir = path.join(__dirname, '..', 'DragonRidgeLegend_Data', 'StreamingAssets', 'GeneratedData_Story');
 function walk(d) {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {
     const f = path.join(d, e.name);

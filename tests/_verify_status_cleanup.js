@@ -44,7 +44,7 @@ window.LevelSys = { getStatusResist: () => 0, getCritRate: () => 0.1, getDodgeRa
 window.PartySys = { getActivePartyDefs: () => [] };
 
 function loadClass(file, className) {
-  const code = fs.readFileSync(path.join(__dirname, file), 'utf-8');
+  const code = fs.readFileSync(path.join(__dirname, '..', file), 'utf-8');
   return new Function(code + '\n;return ' + className + ';')();
 }
 
@@ -83,14 +83,14 @@ check('inBattle 置 false', bs.inBattle === false);
 
 // ════════ 2. 覆盖已知全部 hero 战斗状态字段（防 clearAll 遗漏） ════════
 console.log('【2】字段全集覆盖（防未来新增字段漏清）');
-const src = fs.readFileSync(path.join(__dirname, 'src/engine/status_effects.js'), 'utf-8') +
-  fs.readFileSync(path.join(__dirname, 'src/engine/battle_system.js'), 'utf-8') +
-  fs.readFileSync(path.join(__dirname, 'src/ui/battle_ui.js'), 'utf-8');
+const src = fs.readFileSync(path.join(__dirname, '..', 'src/engine/status_effects.js'), 'utf-8') +
+  fs.readFileSync(path.join(__dirname, '..', 'src/engine/battle_system.js'), 'utf-8') +
+  fs.readFileSync(path.join(__dirname, '..', 'src/ui/battle_ui.js'), 'utf-8');
 const heroStateFields = new Set();
 const re = /hero\.(fearTurns|exhaustionTurns|burnTurns|shadowErosion\w+|corruption\w+|stunTurns|poisonTurns|bleedTurns|atkBuff|defBuff|defDebuff\w*)/g;
 let m;
 while ((m = re.exec(src)) !== null) heroStateFields.add(m[1]);
-const clearAllSrc = fs.readFileSync(path.join(__dirname, 'src/engine/status_effects.js'), 'utf-8');
+const clearAllSrc = fs.readFileSync(path.join(__dirname, '..', 'src/engine/status_effects.js'), 'utf-8');
 const missingFromClearAll = [...heroStateFields].filter(f => !clearAllSrc.includes('target.' + f + ' = 0'));
 check('扫描到的 hero 状态字段(' + heroStateFields.size + ' 个)全部被 clearAll 清理',
   missingFromClearAll.length === 0, 'clearAll 遗漏: ' + missingFromClearAll.join(','));
@@ -107,7 +107,7 @@ check('死亡惩罚生效（掉金掉装备）', hero3.gold === 0 && hero3.weapo
 
 // ════════ 4. 五条结束路径全部经过 endBattle ════════
 console.log('【4】源码级：结束路径不可绕过 endBattle');
-const battleUiSrc = fs.readFileSync(path.join(__dirname, 'src/ui/battle_ui.js'), 'utf-8');
+const battleUiSrc = fs.readFileSync(path.join(__dirname, '..', 'src/ui/battle_ui.js'), 'utf-8');
 const endBattleCalls = (battleUiSrc.match(/\.endBattle\(\)/g) || []).length;
 check('battle_ui 全部结束路径调用 endBattle（≥5 处）', endBattleCalls >= 5, '仅 ' + endBattleCalls + ' 处');
 
@@ -134,7 +134,7 @@ const uiCodeLines = battleUiSrc.split('\n').filter(l => !/^\s*(\/\/|\*|\/\*)/.te
 const uiClearAll = uiCodeLines.filter(l => /StatusFX\.clearAll/.test(l)).length;
 check('battle_ui 中 StatusFX.clearAll 调用数 = 0（已收口）', uiClearAll === 0, uiClearAll + ' 处残留');
 const endBattleSrc = /endBattle\(\)\s*\{[\s\S]*?\n  \}/.exec(
-  fs.readFileSync(path.join(__dirname, 'src/engine/battle_system.js'), 'utf-8'));
+  fs.readFileSync(path.join(__dirname, '..', 'src/engine/battle_system.js'), 'utf-8'));
 check('endBattle 实现内部包含 clearAll 收口', endBattleSrc && endBattleSrc[0].includes('clearAll'));
 
 // 清理

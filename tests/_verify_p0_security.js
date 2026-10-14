@@ -9,7 +9,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { safeJoin, assertSimpleDirName, atomicWriteJson, readJsonWithRecovery } = require('./ipc_utils');
+const { safeJoin, assertSimpleDirName, atomicWriteJson, readJsonWithRecovery } = require('../ipc_utils');
 
 let pass = 0, fail = 0;
 const details = [];

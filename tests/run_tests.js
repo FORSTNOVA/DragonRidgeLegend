@@ -1,5 +1,5 @@
 // run_tests.js — 统一测试入口
-// 串联项目根目录的各验证脚本，输出汇总。
+// 串联 tests/ 目录的各验证脚本，输出汇总。
 // 用法：
 //   npm test              跑全部纯 Node 测试
 //   npm test -- --quick   只跑核心回归（跳过需 Electron 的脚本）
@@ -7,7 +7,7 @@
 const { spawnSync } = require('child_process');
 const path = require('path');
 
-const root = __dirname;
+const root = path.join(__dirname, '..');
 const quick = process.argv.includes('--quick');
 
 // name, 脚本, 是否需要 Electron/交互
@@ -42,7 +42,7 @@ for (const suite of SUITES) {
     results.push({ ...suite, status: 'skipped' });
     continue;
   }
-  const scriptPath = path.join(root, suite.file);
+  const scriptPath = path.join(__dirname, suite.file);
   let r;
   try {
     r = suite.electron

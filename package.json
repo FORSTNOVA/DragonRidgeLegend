@@ -11,11 +11,11 @@
     "start:debug": "node launch.js --devtools",
     "build:win": "electron-builder --win portable",
     "build:win:installer": "electron-builder --win",
-    "test": "node run_tests.js",
-    "test:quick": "node run_tests.js --quick",
-    "test:verify": "node _verify_optimization.js",
-    "test:level": "node verify_level_design_fixes.js",
-    "test:security": "node _verify_p0_security.js",
+    "test": "node tests/run_tests.js",
+    "test:quick": "node tests/run_tests.js --quick",
+    "test:verify": "node tests/_verify_optimization.js",
+    "test:level": "node tests/verify_level_design_fixes.js",
+    "test:security": "node tests/_verify_p0_security.js",
     "lint": "eslint ."
   },
   "build": {
