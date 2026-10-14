@@ -1,7 +1,7 @@
 # 龙脊传说 — 架构说明
 
 > 本文档描述当前代码库的真实结构。修改代码前请先读本文，避免重复逆向。
-> 最后核对：2026-10-09
+> 最后核对：2026-10-14（架构改造日：Git 初始化 + 数据化迁移 + 巨型文件拆分）
 
 ---
 
@@ -13,7 +13,8 @@
 | 渲染 | DOM + CSS，`src/ui/renderer.js` 为主渲染调度器 |
 | 打包 | electron-builder，`asar: true`，win x64，portable + nsis 双目标 |
 | 启动 | `npm start` → `launch.js` |
-| 代码量 | `src/` 43 个文件，约 11000 行 |
+| 代码量 | `src/` 45 个文件，约 11000 行；测试 11 套件在 `tests/`，一次性工具在 `tools/` |
+| 版本控制 | Git（2026-10-14 初始化，此前靠 `.backup_*` 手工备份，已入历史归档） |
 
 **`launch.js` 的存在原因**：VS Code 扩展宿主会注入 `ELECTRON_RUN_AS_NODE=1`，
 导致 `npm start` 直接以 Node 模式跑 Electron 而不启动窗口。`launch.js` 先 `delete`
@@ -61,21 +62,26 @@ Mod    getModsPath()   打包 → process.resourcesPath/../Mods
 ### 渲染层 `src/`（约 10500 行）
 
 **无 import/无依赖注入**。所有模块通过 `<script>` 标签按序加载，各自把单例挂到 `window`。
-`index.html:223-264` 的顺序即依赖顺序：
+`index.html` 的顺序即依赖顺序：
 
 ```
-Engine (26)   event_bus → config_loader → config_validator → save_manager → mod_manager
+Engine (28)   event_bus → config_loader → config_validator → save_manager → mod_manager
               → lua_runtime → status_effects → ending_system → random_events → level_system
               → skill_system → achievement_system → shop_system → party_system → time_system
               → mood_system → activity_system → npc_relation_system → story_engine
-              → dialogue_engine → audio_system → sprite_system → scene_backgrounds
-              → vfx_system → battle_system → core
+              → dialogue_engine → audio_system → audio_bgm → sprite_system → scene_backgrounds
+              → vfx_system → battle_system → battle_boss_ai → core
 UI (11)       components → renderer → town_ui → battle_ui → shop_ui → zone_ui
               → dialog_ui → story_ui → save_ui → goddess_ui → title_ui
 Bootstrap     app.js  →  debug_console.js
 ```
 
 ⚠️ **`core.js` 必须最后加载**：它在 `init()` 里要抓住前面所有模块的单例。
+
+⚠️ **`audio_bgm.js` / `battle_boss_ai.js` 必须在各自宿主之后**：
+二者是 2026-10-14 从 audio_system.js / battle_system.js 拆出的方法块，
+经 `Object.assign(window.AudioSys.constructor.prototype, {...})` 挂回原型——
+**调用点走原型查找，零行为变化**；但加载必须在宿主单例已创建之后。
 
 ---
 
@@ -102,16 +108,28 @@ currentTown     当前城镇 key
 
 ## 四、数据驱动层
 
-33 个 JSON 表位于 `DragonRidgeLegend_Data/StreamingAssets/`，分组：
+37 个 JSON 表位于 `DragonRidgeLegend_Data/StreamingAssets/`，分组：
 
 | 目录 | 内容 |
 |---|---|
-| `GeneratedData/` | 18 张主表：Zone/Enemy/EnemyPool/Skill/SkillEffects/Weapon/Armor/Consumable/Shop/Inn/Hero/LevelCurve/Title/GameParams/Activity/CalendarEvents/FatigueMood |
+| `GeneratedData/` | 19 张主表：Zone/Enemy/**EnemyTemplate**/EnemyPool/Skill/SkillEffects/Weapon/Armor/Consumable/Shop/Inn/Hero/LevelCurve/Title/GameParams/Activity/CalendarEvents/FatigueMood |
 | `GeneratedData_Loc/` | `LocalText_zh-CN.json`(388 条) / `LocalText_en.json` |
 | `GeneratedData_Npc/` | NpcConfig / NpcDialogue / NpcSchedule |
-| `GeneratedData_Story/` | StoryGraph(5) / ScenarioGraph(3) / DialogueConfig / QuestConfig |
+| `GeneratedData_Story/` | StoryGraph(5) / ScenarioGraph(3) / DialogueConfig / QuestConfig / **TownNarrative** / **LevelNarrative** |
 | `GeneratedData_Achievement/` | AchievementConfig / AchievementReward |
 | `assets/` | 目录结构占位（audio/images/fonts **当前为空**，音频为程序化合成） |
+
+**2026-10-14 数据化迁移（三处双源真相已消灭）**：
+
+| 新表 | 内容 | 原位置 |
+|---|---|---|
+| `EnemyTemplateConfig` | 42 个运行时敌人模板（属性/AI/剧情描述） | `battle_system.js` `_getEnemyTemplates()` 硬编码块 |
+| `TownNarrative` | 4 城镇 × 优先级分支叙事 + 通关通用条（`{townName}` 占位符） | `core.js` `getTownStoryText()` |
+| `LevelNarrative` | Lv2-19 升级叙事 + 通关默认条 | `core.js` `getLevelStory()` |
+
+三张表均为**表优先 + 代码兜底**：Mod 覆盖表即可改内容；表缺失时回退内置逻辑，
+游戏仍可运行。新增/修改内容请改 JSON，不要改代码里的兜底块。
+EnemyConfig（9 条旧格式 `enemy_*` key）保留给旧管道兼容，运行时敌人走 EnemyTemplateConfig。
 
 **加载机制**：`loadAllConfigs` 递归扫描整个 StreamingAssets，按**文件名**建表名：
 
@@ -164,13 +182,13 @@ Mod 作者目前只能用 JSON 覆盖（config/files）和资源（assets）。
 
 ## 六、音频：程序化合成
 
-`audio_system.js`（1670 行，全项目最大单文件）用 WebAudio 振荡器 + 噪声 **实时合成**
-全部音频：`assets/audio/` 目录为空。
+`audio_system.js`（1580 行）+ `audio_bgm.js`（374 行，2026-10-14 拆出）用 WebAudio
+振荡器 + 噪声 **实时合成**全部音频：`assets/audio/` 目录为空。
 
-- **BGM**：16 种风格，振荡器 + 和弦琶音 + A/B 乐句交替
+- **BGM**：16 种风格，振荡器 + 和弦琶音 + A/B 乐句交替（生成器在 `audio_bgm.js`）
 - **SFX**：50+ 个，全部三角波/锯齿波/噪声组合生成
 - **环境音**：按 zone 映射，冬季/秋季自动切夜间变体，春季切雨天变体
-- **自适应参数**：`setParam('storyTension', 0.8)` 让剧情张力影响 BGM
+- **自适应参数**：`setParam('storyTension', 0.8)` 让剧情张力影响 BGM（在 `audio_bgm.js`）
 
 设计意图见 `AUDIO_SYSTEM.md`。**不是**音频文件播放，因此无资源体积与加载延迟。
 
@@ -215,8 +233,10 @@ window.BattleSys   97 次
 ```
 
 **这是刻意选择，不是缺陷**。在 11k 行规模下，全局单例直调是高效且能跑的做法。
-代价是**修改 `core.js` 状态结构有 22 处回归面**，`battle_system.js`（1703 行）与
-`town_ui.js`（747 行）是同类高风险文件。
+代价是**修改 `core.js` 状态结构有多文件回归面**。文件拆分后（2026-10-14）：
+`battle_system.js` 1434 行 + `battle_boss_ai.js` 542 行、
+`audio_system.js` 1580 行 + `audio_bgm.js` 374 行——单文件职责更单一，
+但 `battle_ui.js`（1279 行）与 `town_ui.js`（855 行）仍是 UI 层高风险文件。
 
 ### 渐进解耦：事件总线已接线（2026-10-09）
 
@@ -279,7 +299,7 @@ Renderer.bindEvents()                       app.js bootstrap 中启动
 
 ## 十一、测试
 
-统一入口：
+统一入口（脚本已归位于 `tests/`，2026-10-14；一次性工具在 `tools/`）：
 
 ```bash
 npm test              # 全部 11 个套件
@@ -290,17 +310,17 @@ npm run test:level    # 只跑关卡设计 5 项
 npm run lint          # ESLint 真错误检查（应为 0）
 ```
 
-| 套件 | 内容 | 依赖 |
+| 套件（tests/ 下） | 内容 | 依赖 |
 |---|---|---|
 | `_verify_optimization.js` | 52 项：本地化 fallback / 事件广播 / 城镇数据化 / fallback 路径一致性 | 纯 Node |
 | `_verify_p0_security.js` | 45 项：safeJoin 穿越拦截 / 单级名校验 / 原子写+备份 / 损坏恢复+.corrupt | 纯 Node |
 | `_verify_status_cleanup.js` | 11 项：endBattle 清场全覆盖 / 免死计数 / 五条结束路径不可绕过 / 无散落 clearAll | 纯 Node |
 | `verify_level_design_fixes.js` | 5 项：隐藏区域解锁 / 英雄之刃链路 / BOSS 保证 / 难度曲线 | 纯 Node |
-| `_data_audit.js` | 数据引用完整性（本地化 key 命中、配置引用） | 纯 Node |
+| `_data_audit.js` | 数据引用完整性（本地化 key 命中、配置引用、EnemyTemplateConfig/TownNarrative/LevelNarrative 字段完整性） | 纯 Node |
 | `_story_nodes_audit.js` | 剧情节点类型分布与分支检查 | 纯 Node |
 | `_peak_trigger_check.js` | Story_Peak 节点链与 triggerType | 纯 Node |
 | `_html_binding_check.js` | HTML 内联处理器与 DOM id 绑定 | 纯 Node |
-| `_fix_verify.js` | 50 断言修复回归桩 | 纯 Node |
+| `_fix_verify.js` | 50 断言修复回归桩（ENGINE 清单含 audio_bgm/battle_boss_ai） | 纯 Node |
 | `test_full_flow.js` | 34 项全流程 | **读 AppData 真实存档 Slot_1** |
 | `_ui_smoke.js` | 多分辨率 UI 冒烟 | Electron |
 

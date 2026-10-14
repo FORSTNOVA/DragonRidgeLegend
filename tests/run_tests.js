@@ -43,11 +43,16 @@ for (const suite of SUITES) {
     continue;
   }
   const scriptPath = path.join(__dirname, suite.file);
+  // 某些宿主（Kimi 等）会把 node 做成自身别名并向环境注入 ELECTRON_RUN_AS_NODE=1，
+  // 导致这里派生的 electron 以纯 Node 模式启动、ipcMain 为 undefined 而崩溃。
+  // 派生子进程前剔除该变量，保证在任意宿主里 `npm test` 结果一致。
+  const cleanEnv = { ...process.env };
+  delete cleanEnv.ELECTRON_RUN_AS_NODE;
   let r;
   try {
     r = suite.electron
-      ? spawnSync('npx', ['electron', scriptPath, ...(suite.args || [])], { cwd: root, encoding: 'utf8', timeout: 120000, shell: true })
-      : spawnSync(process.execPath, [scriptPath], { cwd: root, encoding: 'utf8', timeout: 60000 });
+      ? spawnSync('npx', ['electron', scriptPath, ...(suite.args || [])], { cwd: root, encoding: 'utf8', timeout: 120000, shell: true, env: cleanEnv })
+      : spawnSync(process.execPath, [scriptPath], { cwd: root, encoding: 'utf8', timeout: 60000, env: cleanEnv });
   } catch (e) {
     console.log(`[${idx}/${total}] ❌ ${suite.name}`);
     console.log(`        执行异常: ${e.message}`);
