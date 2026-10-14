@@ -13,6 +13,7 @@ Mods/
 # 一次性输出残留
 _run_out*.txt
 _*_out.txt
+flow_test_report.txt
 
 # 系统文件
 Thumbs.db

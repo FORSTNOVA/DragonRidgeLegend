@@ -39,24 +39,16 @@ function findCfg(filename) {
   return null;
 }
 
-// ── 提取 battle_system 模板 key 列表 ──
+// ── 提取敌人模板 key 列表 ──
 function getEnemyTemplateKeys() {
-  // 从 battle_system.js 的 _getEnemyTemplates() 静态提取
-  return new Set([
-    'shadow_slime','forest_boar','goblin_scout','shadow_ranger','shadow_wolf_pup',
-    'goblin_warrior','skeleton_guard','dark_mage','dark_cultist',
-    'shadow_wolf','rock_golem','shadow_whelp',
-    'bandit_scout','corrupt_knight',
-    'shadow_stalker','corrupted_mage','shadow_beast',
-    'ancient_guardian','dragon_spirit',
-    'shadow_knight','royal_traitor',
-    'shadow_elite','dark_bishop',
-    'void_knight','void_voice','netharion',
-    'venom_spider','forest_spirit','wild_guardian',
-    'dragon_tooth_soldier','rift_creature','dragon_blood_berserker','ancient_dragon_golem','memory_of_selvator',
-    'mountain_bandit','wind_drake','shadow_assassin','corrupt_priest','flesh_golem','crystal_scorpion','void_spawn',
-    'fire_lizard'
-  ]);
+  // 从 EnemyTemplateConfig.json 读取（单一事实源，2026-10-14 起模板已数据化）
+  try {
+    const t = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'DragonRidgeLegend_Data', 'StreamingAssets', 'GeneratedData', 'EnemyTemplateConfig.json'), 'utf8'));
+    return new Set(Object.keys(t));
+  } catch (e) {
+    console.log('⚠️  EnemyTemplateConfig.json 读取失败:', e.message);
+    return new Set();
+  }
 }
 
 // ── Hero ──

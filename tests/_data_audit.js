@@ -25,7 +25,7 @@ function report(sev, cat, msg) { issues[sev].push(`[${cat}] ${msg}`); }
 function table(name) { return configs[name]; }
 
 // ── 0. 基础表存在性 ──
-const REQUIRED = ['GameParams', 'HeroConfig', 'EnemyConfig', 'EnemyPoolConfig', 'WeaponConfig',
+const REQUIRED = ['GameParams', 'HeroConfig', 'EnemyConfig', 'EnemyTemplateConfig', 'EnemyPoolConfig', 'WeaponConfig',
   'ArmorConfig', 'SkillConfig', 'SkillEffects', 'LevelCurve', 'ZoneConfig', 'QuestConfig',
   'ActivityConfig', 'ShopConfig', 'ConsumableConfig', 'InnConfig', 'TitleConfig',
   'FatigueMoodConfig', 'CalendarEvents', 'NpcConfig', 'NpcDialogue', 'NpcSchedule',
@@ -80,13 +80,8 @@ if (locMissList.length) report('med', '本地化缺失key', locMissList.join('\n
 // ── 2. EnemyPoolConfig 编队引用检查 ──
 const enemyCfg = table('EnemyConfig') || {};
 const poolCfg = table('EnemyPoolConfig') || {};
-const tmplKeys = new Set(['shadow_slime','forest_boar','goblin_scout','shadow_ranger','shadow_wolf_pup',
-  'goblin_warrior','skeleton_guard','dark_mage','dark_cultist','shadow_wolf','rock_golem','shadow_whelp',
-  'bandit_scout','corrupt_knight','shadow_stalker','corrupted_mage','shadow_beast','ancient_guardian',
-  'dragon_spirit','shadow_knight','royal_traitor','shadow_elite','dark_bishop','void_knight','void_voice',
-  'netharion','venom_spider','forest_spirit','wild_guardian','dragon_tooth_soldier','rift_creature',
-  'dragon_blood_berserker','ancient_dragon_golem','memory_of_selvator','mountain_bandit','wind_drake',
-  'shadow_assassin','corrupt_priest','flesh_golem','crystal_scorpion','void_spawn','fire_lizard']);
+// 模板 key 直接读 EnemyTemplateConfig 表（单一事实源），不再维护硬编码列表
+const tmplKeys = new Set(Object.keys(table('EnemyTemplateConfig') || {}));
 for (const [zone, pool] of Object.entries(poolCfg)) {
   if (pool.formations) {
     pool.formations.forEach((fm, i) => {
@@ -97,6 +92,14 @@ for (const [zone, pool] of Object.entries(poolCfg)) {
       });
     });
   }
+}
+// EnemyTemplateConfig 字段完整性（2026-10-14 模板数据化后新增的审计项）
+const tmplCfg = table('EnemyTemplateConfig') || {};
+for (const [id, t] of Object.entries(tmplCfg)) {
+  for (const f of ['name', 'hp', 'atk', 'def', 'xp', 'gold', 'special', 'boss', 'story']) {
+    if (t[f] === undefined) report('med', 'EnemyTemplateConfig', `${id} 缺字段 '${f}'`);
+  }
+  if (!Array.isArray(t.gold) || (t.gold && t.gold.length !== 2)) report('med', 'EnemyTemplateConfig', `${id} gold 应为 [min,max] 数组`);
 }
 // ZoneConfig.enemyPoolKey -> EnemyPoolConfig
 const zoneCfg = table('ZoneConfig') || {};

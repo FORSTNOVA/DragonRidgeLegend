@@ -1,0 +1,606 @@
+{
+  "shadow_slime": {
+    "name": "暗影史莱姆",
+    "hp": 18,
+    "atk": 4,
+    "def": 1,
+    "xp": 15,
+    "gold": [
+      8,
+      15
+    ],
+    "special": "0",
+    "boss": false,
+    "story": "一团泛着暗紫色光晕的粘液状生物——被从封印裂隙泄漏的暗影能量污染的普通史莱姆。它没有眼睛，但你能感觉到它在看着你。"
+  },
+  "forest_boar": {
+    "name": "暗影野猪",
+    "hp": 25,
+    "atk": 6,
+    "def": 3,
+    "xp": 22,
+    "gold": [
+      12,
+      20
+    ],
+    "special": "charge",
+    "boss": false,
+    "story": "一头被暗影侵蚀的野猪，獠牙上缠绕着不祥的黑色雾气。它的眼睛里没有野兽的凶光——只有暗影的空洞。"
+  },
+  "goblin_scout": {
+    "name": "地精斥候",
+    "hp": 30,
+    "atk": 8,
+    "def": 4,
+    "xp": 30,
+    "gold": [
+      18,
+      28
+    ],
+    "special": "poisonDart",
+    "boss": false,
+    "dodge": 0.15,
+    "story": "一个瘦小的地精潜伏在树丛后。它的腰间挂着一排淬毒的吹箭——这是暗影议会低级仆从的标准装备。"
+  },
+  "shadow_ranger": {
+    "name": "暗影游侠",
+    "hp": 38,
+    "atk": 11,
+    "def": 5,
+    "xp": 38,
+    "gold": [
+      22,
+      35
+    ],
+    "special": "shadowStep",
+    "boss": false,
+    "dodge": 0.18,
+    "story": "一个披着破旧斗篷的弓手——曾经是边境哨所的猎人，被暗影议会的金币收买。他的箭头上裹着暗紫色的布条——上面浸的不是毒，是暗影液。他在瞄准时还会犹豫，但已经回不去了。"
+  },
+  "shadow_wolf_pup": {
+    "name": "暗影狼崽",
+    "hp": 45,
+    "atk": 13,
+    "def": 6,
+    "xp": 45,
+    "gold": [
+      25,
+      40
+    ],
+    "special": "packTactics",
+    "boss": false,
+    "dodge": 0.12,
+    "story": "一只被暗影侵蚀的幼狼——它的毛发上已经开始长出暗紫色的晶簇，但体型还只有成年狼的一半。它的眼睛里还残留着野生动物的恐惧——它不是自愿变成这样的。"
+  },
+  "goblin_warrior": {
+    "name": "地精战士",
+    "hp": 40,
+    "atk": 11,
+    "def": 5,
+    "xp": 40,
+    "gold": [
+      25,
+      40
+    ],
+    "special": "rage",
+    "boss": false,
+    "story": "全副武装的地精战士——盔甲上刻着暗影议会的标记。它的战斧比它自己还重。"
+  },
+  "skeleton_guard": {
+    "name": "骷髅守卫",
+    "hp": 50,
+    "atk": 13,
+    "def": 7,
+    "xp": 50,
+    "gold": [
+      30,
+      50
+    ],
+    "special": "boneArmor",
+    "boss": false,
+    "story": "一具披着锈蚀铠甲的骷髅。它的眼眶里燃烧着暗紫色的火焰——那是被暗影力量强行拉回现世的亡魂。"
+  },
+  "dark_mage": {
+    "name": "暗影法师",
+    "hp": 38,
+    "atk": 16,
+    "def": 4,
+    "xp": 55,
+    "gold": [
+      35,
+      55
+    ],
+    "special": "darkBolt",
+    "boss": false,
+    "story": "一个披着黑袍的人类法师——但他眼睛里的光芒已经完全被暗影吞噬。他曾经是辉石学院的学生。"
+  },
+  "dark_cultist": {
+    "name": "暗影信徒",
+    "hp": 55,
+    "atk": 15,
+    "def": 6,
+    "xp": 60,
+    "gold": [
+      40,
+      65
+    ],
+    "special": "shadowCurse",
+    "boss": false,
+    "story": "暗影议会的低级成员——为了力量将灵魂出卖给了暗影。他的脸上还残留着正常人的五官，但那已经是面具了。"
+  },
+  "shadow_wolf": {
+    "name": "暗影狼",
+    "hp": 60,
+    "atk": 17,
+    "def": 8,
+    "xp": 70,
+    "gold": [
+      50,
+      80
+    ],
+    "special": "packTactics",
+    "boss": false,
+    "dodge": 0.1,
+    "story": "一群被暗影操控的森林狼。它们的毛皮上长出了暗紫色的晶簇——不是装饰，是暗影能量在它们体内结晶化的表现。"
+  },
+  "rock_golem": {
+    "name": "岩石魔像",
+    "hp": 90,
+    "atk": 20,
+    "def": 14,
+    "xp": 85,
+    "gold": [
+      60,
+      100
+    ],
+    "special": "boulderThrow",
+    "boss": false,
+    "story": "一头由矿石和岩石拼接而成的魔像——暗影议会用禁术将矿石活化做成的守卫。它的核心是一块拳头大的暗晶。"
+  },
+  "shadow_whelp": {
+    "name": "暗影幼龙",
+    "hp": 150,
+    "atk": 24,
+    "def": 16,
+    "xp": 150,
+    "gold": [
+      200,
+      350
+    ],
+    "special": "shadowFlame",
+    "boss": true,
+    "story": "一条被暗影污染的亚龙——不是真正的龙族，而是一条在暗影泄漏区长大的火蜥蜴。它的眼睛里有一丝极淡的金色——那是还没有被完全吞噬的本性。"
+  },
+  "bandit_scout": {
+    "name": "暗影斥候",
+    "hp": 75,
+    "atk": 19,
+    "def": 9,
+    "xp": 80,
+    "gold": [
+      65,
+      100
+    ],
+    "special": "shadowStep",
+    "boss": false,
+    "dodge": 0.2,
+    "story": "暗影议会的斥候——轻甲、匕首、暗影步。他走路的姿势像猫，但踩过的石头上会留下黑色的腐蚀脚印。"
+  },
+  "corrupt_knight": {
+    "name": "堕落骑士",
+    "hp": 110,
+    "atk": 24,
+    "def": 14,
+    "xp": 100,
+    "gold": [
+      80,
+      130
+    ],
+    "special": "shieldBash",
+    "boss": false,
+    "story": "一位曾经宣誓效忠辉石城的骑士。他的铠甲上还刻着辉石城的徽章——但已经被人用剑刃从中间划掉了。"
+  },
+  "shadow_stalker": {
+    "name": "暗影潜行者",
+    "hp": 100,
+    "atk": 26,
+    "def": 11,
+    "xp": 110,
+    "gold": [
+      90,
+      140
+    ],
+    "special": "shadowAmbush",
+    "boss": false,
+    "dodge": 0.25,
+    "story": "一个完全消失在暗影中的刺客——你只能看到地面上那一滩不断移动的、比影子更黑的影子。"
+  },
+  "corrupted_mage": {
+    "name": "堕暗法师",
+    "hp": 80,
+    "atk": 32,
+    "def": 8,
+    "xp": 125,
+    "gold": [
+      100,
+      160
+    ],
+    "special": "darkStorm",
+    "boss": false,
+    "story": "前辉石学院法师——梅林院长的学生之一。暗影议会用他父亲的命要挟他堕落。但他父亲十年前就已经死了——没有人告诉他。"
+  },
+  "shadow_beast": {
+    "name": "暗影巨兽",
+    "hp": 160,
+    "atk": 30,
+    "def": 18,
+    "xp": 160,
+    "gold": [
+      150,
+      250
+    ],
+    "special": "devourShadow",
+    "boss": false,
+    "story": "一头由暗影凝结而成的巨型生物——没有固定的形状，只有一张永远张开的嘴。"
+  },
+  "ancient_guardian": {
+    "name": "遗迹守护者",
+    "hp": 180,
+    "atk": 34,
+    "def": 20,
+    "xp": 180,
+    "gold": [
+      180,
+      280
+    ],
+    "special": "ancientWrath",
+    "boss": false,
+    "story": "远古龙族留下的石像守卫——三百年没有被激活。但暗影的力量正在渗入它的核心。它的眼睛本该是金色——现在有一只是暗紫色。"
+  },
+  "dragon_spirit": {
+    "name": "龙魂残影",
+    "hp": 120,
+    "atk": 40,
+    "def": 12,
+    "xp": 200,
+    "gold": [
+      200,
+      300
+    ],
+    "special": "dragonEcho",
+    "boss": false,
+    "dodge": 0.15,
+    "story": "一条远古龙族残留在遗迹中的灵魂回响——没有被完全腐蚀，但已经无法分辨敌我。你能感觉到它在痛苦。"
+  },
+  "shadow_knight": {
+    "name": "暗影骑士·莫德雷德",
+    "hp": 200,
+    "atk": 36,
+    "def": 22,
+    "xp": 220,
+    "gold": [
+      200,
+      350
+    ],
+    "special": "deathCharge",
+    "boss": true,
+    "story": "暗影议会的中级指挥官——全身板甲，坐骑是一匹被暗影寄生的噩梦马。他的头盔下没有脸——只有两团紫色的光。",
+    "_mordredPhase": 0,
+    "_mordredFrenzyTurns": 0
+  },
+  "royal_traitor": {
+    "name": "叛国王军",
+    "hp": 180,
+    "atk": 34,
+    "def": 18,
+    "xp": 200,
+    "gold": [
+      180,
+      300
+    ],
+    "special": "formationStrike",
+    "boss": false,
+    "story": "被宰相收买的王国军士兵。他们的剑本该守护王都——现在指向了不该指向的人。"
+  },
+  "shadow_elite": {
+    "name": "暗影精锐",
+    "hp": 240,
+    "atk": 40,
+    "def": 24,
+    "xp": 260,
+    "gold": [
+      250,
+      400
+    ],
+    "special": "shadowBlade",
+    "boss": false,
+    "story": "暗影议会的精锐护卫——每一个都是被虚空之声亲自转化的前冒险者。他们还记得自己曾经是谁——这才是最可怕的。"
+  },
+  "dark_bishop": {
+    "name": "暗影主教",
+    "hp": 160,
+    "atk": 48,
+    "def": 10,
+    "xp": 280,
+    "gold": [
+      280,
+      450
+    ],
+    "special": "voidBolt",
+    "boss": false,
+    "story": "龙息教会的叛教者——用女神艾瑟琳的神术公式逆向推导出了暗影法术。他胸前的女神徽章被熔掉了一半，另一半镶着一块暗晶。"
+  },
+  "void_knight": {
+    "name": "虚空骑士",
+    "hp": 300,
+    "atk": 46,
+    "def": 26,
+    "xp": 320,
+    "gold": [
+      350,
+      500
+    ],
+    "special": "voidSlash",
+    "boss": false,
+    "story": "虚空之声的近卫——最强大的暗影骑士。他的剑刃上缠着你从未见过的黑暗——不是雾气，是液态的暗影。"
+  },
+  "void_voice": {
+    "name": "⚡ 虚空之声",
+    "hp": 500,
+    "atk": 50,
+    "def": 20,
+    "xp": 500,
+    "gold": [
+      500,
+      1000
+    ],
+    "special": "voidAnnihilate",
+    "boss": true,
+    "story": "虚空之声——暗影议会的真正主人。三百年前将自己的心脏变成了暗影容器的人。他是卡珊德拉先知的孪生弟弟。他等了三百年——不是为了力量，是为了向这个没有救他姐姐的世界复仇。"
+  },
+  "netharion": {
+    "name": "🐉 暗影魔龙奈萨里奥",
+    "hp": 200,
+    "atk": 25,
+    "def": 15,
+    "xp": 800,
+    "gold": [
+      1000,
+      2000
+    ],
+    "special": "dragonCataclysm",
+    "boss": true,
+    "attackType": "melee",
+    "story": "远古黑龙奈萨里奥——曾经的世界守护者，被暗影吞噬了三百年。在他被净化之前，他是这个大陆上最危险的存在。但在他眼底深处——有一丝等待了三百年、从未熄灭的金色残火。<br><br><span style=\"color:#f0c060;\">不是杀死——是净化。</span>"
+  },
+  "venom_spider": {
+    "name": "毒雾蜘蛛",
+    "hp": 45,
+    "atk": 12,
+    "def": 5,
+    "xp": 42,
+    "gold": [
+      28,
+      45
+    ],
+    "special": "venomBite",
+    "boss": false,
+    "dodge": 0.12,
+    "story": "一只被暗影能量催化变异的巨型蜘蛛。它的毒囊里不仅有毒液——还有从暗晶矿脉渗透出来的暗影物质。被它咬过的伤口不会立刻疼，而是在三小时后才开始发黑。"
+  },
+  "forest_spirit": {
+    "name": "森林之灵（暴走）",
+    "hp": 70,
+    "atk": 18,
+    "def": 8,
+    "xp": 65,
+    "gold": [
+      45,
+      75
+    ],
+    "special": "natureRage",
+    "boss": false,
+    "story": "一棵被暗影污染的千年古树——原本是低语森林的守护之灵。它的树皮上还残留着曾经的翠绿色纹路，但大部分已经被暗紫色的晶簇覆盖。它不是自愿的——你能感觉到树干深处微弱的求救。"
+  },
+  "wild_guardian": {
+    "name": "🏜 荒野守护者",
+    "hp": 200,
+    "atk": 28,
+    "def": 18,
+    "xp": 180,
+    "gold": [
+      250,
+      400
+    ],
+    "special": "earthShatter",
+    "boss": true,
+    "story": "东部荒野深处的古代石巨人——上一次龙族战争时留下的守护兵器。三百年来它一直沉睡——直到暗影议会的斥候用暗晶强行激活了它的核心。<br><br>它的左眼里本该是辉光石的蓝色——现在亮着暗紫色的光。右眼已经碎了——从碎片的位置看，是被什么东西从内部打破的。"
+  },
+  "dragon_tooth_soldier": {
+    "name": "龙牙兵",
+    "hp": 200,
+    "atk": 38,
+    "def": 22,
+    "xp": 200,
+    "gold": [
+      200,
+      320
+    ],
+    "special": "boneLance",
+    "boss": false,
+    "story": "由古代龙族牙齿化成的守卫——龙牙的形状仍然清晰可辨。但牙质已经被暗影侵蚀出了黑色的裂纹。它们还保留着生前最后一刻的姿势——守护神殿入口。"
+  },
+  "rift_creature": {
+    "name": "裂隙魔物",
+    "hp": 130,
+    "atk": 44,
+    "def": 10,
+    "xp": 230,
+    "gold": [
+      220,
+      350
+    ],
+    "special": "riftSlash",
+    "boss": false,
+    "dodge": 0.18,
+    "story": "从世界裂隙中涌出的异界生物——它的身体结构不符合艾尔德兰大陆的任何物理法则。它没有固定的形态，每一次闪烁都会变成不同的样子。唯一不变的是它身上的暗紫色光芒——和龙脊峰顶的裂隙一模一样。"
+  },
+  "dragon_blood_berserker": {
+    "name": "龙血狂战士",
+    "hp": 280,
+    "atk": 50,
+    "def": 16,
+    "xp": 280,
+    "gold": [
+      280,
+      420
+    ],
+    "special": "bloodFrenzy",
+    "boss": false,
+    "story": "三百年前接触过龙血的古代战士——被封印在神殿深处。暗影议会的入侵惊醒了他们。他们身上的龙血本该是金色的——现在却泛着不祥的紫色。"
+  },
+  "ancient_dragon_golem": {
+    "name": "🐉 古代守护龙像",
+    "hp": 450,
+    "atk": 52,
+    "def": 28,
+    "xp": 400,
+    "gold": [
+      500,
+      800
+    ],
+    "special": "dragonJudgment",
+    "boss": true,
+    "story": "远古龙族用纯辉光石铸造的终极守护者——体形是一头成年的石龙。三百年来它守护着龙之契约的秘密。但在暗影议会的禁术侵蚀下，它的辉光核心正在被暗晶替代。<br><br>在它胸腔的位置——有一块纯净的、还在发光的辉光石。那是它在等你取的。"
+  },
+  "mountain_bandit": {
+    "name": "山贼残党",
+    "hp": 65,
+    "atk": 20,
+    "def": 10,
+    "xp": 75,
+    "gold": [
+      70,
+      110
+    ],
+    "special": "ambush",
+    "boss": false,
+    "story": "一群逃入山中的盗贼——他们的首领在被捕前曾是A级冒险者。他们没有暗影的力量，但他们的刀法——是实战淬炼出来的。"
+  },
+  "wind_drake": {
+    "name": "风翼龙",
+    "hp": 140,
+    "atk": 30,
+    "def": 15,
+    "xp": 140,
+    "gold": [
+      180,
+      280
+    ],
+    "special": "windGust",
+    "boss": false,
+    "dodge": 0.2,
+    "story": "一头野生的亚龙——不是龙族，但体内有稀薄的龙血。它的翼展能卷起足以掀翻马车的狂风。"
+  },
+  "shadow_assassin": {
+    "name": "暗影刺客",
+    "hp": 120,
+    "atk": 42,
+    "def": 8,
+    "xp": 210,
+    "gold": [
+      200,
+      320
+    ],
+    "special": "assassinate",
+    "boss": false,
+    "dodge": 0.3,
+    "story": "暗影议会培养的专业刺客——无声、无形、致命。但此刻他犹豫了——因为你身后站着银翼。"
+  },
+  "corrupt_priest": {
+    "name": "堕落祭司",
+    "hp": 140,
+    "atk": 44,
+    "def": 12,
+    "xp": 240,
+    "gold": [
+      240,
+      380
+    ],
+    "special": "profaneLight",
+    "boss": false,
+    "story": "龙息教会的高阶祭司——他将艾瑟琳女神的祝福术逆向推导成了亵渎之光的公式。他的法袍上还别着女神徽章——但女神像的眼睛被他用暗晶熔掉了。"
+  },
+  "flesh_golem": {
+    "name": "血肉魔像",
+    "hp": 350,
+    "atk": 44,
+    "def": 20,
+    "xp": 300,
+    "gold": [
+      300,
+      480
+    ],
+    "special": "fleshMend",
+    "boss": false,
+    "story": "暗影议会用俘获的冒险者尸体缝合而成的怪物——其中一具尸体上还穿着辉石城骑士团的铠甲。你认得那个徽章。那是艾德蒙团长曾经的副官。"
+  },
+  "crystal_scorpion": {
+    "name": "晶蝎",
+    "hp": 110,
+    "atk": 28,
+    "def": 16,
+    "xp": 130,
+    "gold": [
+      130,
+      200
+    ],
+    "special": "crystalShard",
+    "boss": false,
+    "story": "在辉石平原上挖洞而居的巨型蝎子——它的甲壳吸收了辉光石碎屑，在阳光下会反射出琥珀色的光芒。但最近——它身上开始长出暗紫色的晶簇。"
+  },
+  "void_spawn": {
+    "name": "虚空幼体",
+    "hp": 260,
+    "atk": 48,
+    "def": 14,
+    "xp": 340,
+    "gold": [
+      320,
+      500
+    ],
+    "special": "voidLash",
+    "boss": false,
+    "dodge": 0.22,
+    "story": "虚空之声在龙脊峰顶分裂出的暗影碎片——每一个都含有他的一点意志。它们不会说话，但你能听到它们在同时重复同一句话——<br><br><em>\"姐姐......我疼......\"</em>"
+  },
+  "memory_of_selvator": {
+    "name": "✨ 塞尔瓦托之影",
+    "hp": 350,
+    "atk": 40,
+    "def": 24,
+    "xp": 350,
+    "gold": [
+      0,
+      0
+    ],
+    "special": "heroicBlade",
+    "boss": true,
+    "story": "初代勇者留在古代神殿中的一道幻影——不是幽灵，是塞尔瓦托三百年前用最后一次龙之契约的力量留下的记忆结晶。他站在祭坛前，手里的剑和你腰间的一模一样。<br><br><span style=\"color:#f0c060;\">\"来——让我看看三百年后的勇者，够不够资格。」</span>"
+  },
+  "fire_lizard": {
+    "name": "火蜥蜴",
+    "hp": 35,
+    "atk": 36,
+    "def": 22,
+    "xp": 25,
+    "gold": [
+      30,
+      50
+    ],
+    "special": "0",
+    "boss": false,
+    "attackType": "melee",
+    "story": "从龙脊峰火山口爬出的火蜥蜴——它们的鳞片上还沾着熔岩。这些生物是奈萨里奥暗影吐息孵化出来的——每一条都是三百年前那场战争留下的余烬。"
+  }
+}

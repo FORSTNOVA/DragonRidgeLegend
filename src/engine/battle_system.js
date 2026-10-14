@@ -144,6 +144,23 @@ class BattleSystem {
   // ── 敌人模板（扩展版） ──────────────────────
 
   _getEnemyTemplates() {
+    // 数据驱动（2026-10-14）：42 个敌人模板已迁移至
+    // DragonRidgeLegend_Data/.../GeneratedData/EnemyTemplateConfig.json。
+    // 该表优先于内置 fallback——Mod 覆盖此表即可调整敌人属性或新增敌人；
+    // 表缺失/为空时回退内置模板，保证数据损坏时游戏仍可运行。
+    // 注意：单一事实源是 JSON 表，_builtinEnemyTemplates() 仅作兜底，
+    //       新增/修改敌人请改 JSON，不要改下方内置块。
+    var table = (window.Config && window.Config.getTable)
+      ? window.Config.getTable('EnemyTemplateConfig') : null;
+    if (table && Object.keys(table).length > 0) {
+      // 深拷贝：消费方仅做读取，防止意外写穿共享配置表
+      return JSON.parse(JSON.stringify(table));
+    }
+    return this._builtinEnemyTemplates();
+  }
+
+  // 内置兜底模板（单一事实源在 EnemyTemplateConfig.json，仅在表缺失时使用）
+  _builtinEnemyTemplates() {
     return {
       // 低语森林（Lv 1-4）
       shadow_slime: { name: '暗影史莱姆', hp: 18, atk: 4, def: 1, xp: 15, gold: [8, 15], special: '0', boss: false, story: '一团泛着暗紫色光晕的粘液状生物——被从封印裂隙泄漏的暗影能量污染的普通史莱姆。它没有眼睛，但你能感觉到它在看着你。' },
