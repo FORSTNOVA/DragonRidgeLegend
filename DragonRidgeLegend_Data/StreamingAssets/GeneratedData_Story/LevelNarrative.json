@@ -1,0 +1,78 @@
+{
+  "2": {
+    "text": "一股温暖的力量在体内涌动着。<span class=\"highlight\">艾伦长老</span>的声音在你脑海中回响：<em>\"你终于感受到了……那是属于你的力量。\"</em><br><br>你学会了 <span style=\"color:#c0a0f0;\">【强力一击】</span>！",
+    "quest": "quest_forest_continue"
+  },
+  "3": {
+    "text": "你的剑法越来越纯熟。在战斗中，你领悟了 <span style=\"color:#c0a0f0;\">【旋风斩】</span>——回旋的剑刃能撕裂敌人的防御。<br><br>低语森林已经无法满足你了。暗影洞窟的入口就在前方……",
+    "quest": "quest_cavern_start"
+  },
+  "4": {
+    "text": "你的气势发生了翻天覆地的变化。现在，仅仅是你的 <span style=\"color:#c0a0f0;\">【战斗怒吼】</span> 就足以震慑敌人。<br><br><span class=\"highlight\">艾伦长老</span>将一把残破但隐隐发光的古剑放在你手中。英雄之刃——初代勇者<span style=\"color:#f0c060;\">塞尔瓦托</span>的佩剑。",
+    "quest": "quest_cavern_deeper"
+  },
+  "5": {
+    "text": "你触碰到了力量的边缘。在最危急的时刻，你感觉到内心深处沉睡的力量——<span style=\"color:#f0a040;\">【绝地反击】</span>。<br><br>磐石镇的商队已经抵达村口。<span class=\"highlight\">伊莎贝尔</span>派人送来了冒险者公会的入会邀请。新的世界在等着你。",
+    "quest": "quest_boulder_start"
+  },
+  "6": {
+    "text": "<span class=\"highlight\">伊莎贝尔</span>在冒险者公会为你晋升了等级。\"E级冒险者，里奥。从现在起你可以接取跨区域任务了。\"<br><br><span class=\"highlight\">艾琳娜</span>在公会门口等你，手里拿着一张北矿脉的调查委托书。\"组队吗？\"",
+    "quest": "quest_boulder_mines"
+  },
+  "7": {
+    "text": "在暗影洞窟的深处，你遭遇了暗影议会的第一个真正成员。<span class=\"highlight\">莫德雷德</span>——骄傲的银发剑士——向你发起了一场单挑。<br><br>这场战斗的结果将决定很多东西。<br><br>你学会了 <span style=\"color:#c0a0f0;\">【龙气斩】</span>！",
+    "quest": "quest_boulder_continue"
+  },
+  "8": {
+    "text": "英雄之刃在你手中发出了第一缕微光——不是反射的阳光，而是<span style=\"color:#f0c060;\">它自己从剑骨深处渗出来的光</span>。剑开始觉醒了。<br><br><span class=\"highlight\">伊莎贝尔</span>看着你的剑，摘下眼镜擦了擦：\"有意思。这把剑上一次亮——是三百年前。\"",
+    "quest": "quest_luminara_start"
+  },
+  "9": {
+    "text": "在磐石镇北矿脉的尽头，一头<span class=\"highlight\">暗影幼龙</span>在黑暗中睁开了眼睛。它不是敌人——它是一条被暗影污染的亚龙。你放下了剑，用剑背把它体内的暗影逼了出来。<br><br>远处，云层之上——一条银白色的巨龙看到了这一切。她是<span style=\"color:#f0c060;\">银翼</span>，奈萨里奥的妻子。她已经等了三百年。",
+    "quest": "quest_luminara_road"
+  },
+  "10": {
+    "text": "<span class=\"highlight\">辉石城</span>的大门在你面前打开。辉石的光芒照着你的脸——温暖、古老、带着某种说不清的熟悉。<br><br>在辉石学院门口，<span class=\"highlight\">梅林院长</span>已经在等着了。\"你父亲——曾经是我最好的学生。\"",
+    "quest": "quest_luminara_begin"
+  },
+  "11": {
+    "text": "龙之契约的第一道契印烙在了你的心口。<span class=\"highlight\">银翼</span>的生命力开始与你的命印共鸣。你学会了 <span style=\"color:#f0c060;\">【龙息斩】</span>！<br><br>但在辉石城的阴影里——<span class=\"highlight\">克劳德</span>的密探正在观察你的一举一动。暗影议会已经注意到了你的存在。",
+    "quest": "quest_luminara_deeper"
+  },
+  "12": {
+    "text": "在辉石学院的古籍室，你翻开了一本龙鳞装订的古书。书页上记载着三百年前那场战争的真相——<br><br><span style=\"color:#f0c060;\">暗影魔龙奈萨里奥</span>，原本是<span style=\"color:#60c0f0;\">世界的守护者</span>。他为了涵容世界裂隙中的暗影，主动将黑暗吸入体内。他不是恶龙——他是被暗影吞噬的英雄。",
+    "quest": "quest_luminara_truth"
+  },
+  "13": {
+    "text": "<span class=\"highlight\">艾德蒙团长</span>在城墙上将手放在你肩上。\"小子，这个世界上有一些仗——不是靠一个人打的。\"<br><br>辉石城保卫战即将打响。暗影议会的军队已经开始在城外集结。<br><br>你学会了 <span style=\"color:#c0a0f0;\">【剑阵·守护】</span>！",
+    "quest": "quest_luminara_defense"
+  },
+  "14": {
+    "text": "辉石城保卫战——胜利了。但代价是<span class=\"highlight\">艾德蒙团长</span>的牺牲。他把<span class=\"highlight\">守誓剑</span>和辉石城的未来交给了莫德雷德。<br><br>\"接替我的不是军衔最高的人，是该站出来的那个人。\"<br><br>辉石城教堂的钟声在为英雄送行。而你——必须继续前进。王都在等着你。",
+    "quest": "quest_capital_start"
+  },
+  "15": {
+    "text": "<span class=\"highlight\">王都艾尔德兰</span>。白垩色的皇宫尖塔在你眼前展开。但在这座千年古都的华美外表下，腐败的气味已经渗透了每一块石砖。<br><br><span class=\"highlight\">艾德里安王子</span>在偏殿等着你。而他说的第一句话是——\"我父王被架空了。\"",
+    "quest": "quest_capital_begin"
+  },
+  "16": {
+    "text": "在神殿区的最深处，<span class=\"highlight\">卡珊德拉先知</span>为你打开了预言。她看到了一道金色的光——还有在光芒前面，一个没有武器的老人替你挡住了整片黑暗。<br><br>你知道那个老人是谁。你的眼眶在发烫。<br><br>你学会了 <span style=\"color:#f0c060;\">【黎明剑光】</span>！",
+    "quest": "quest_capital_conspiracy"
+  },
+  "17": {
+    "text": "暗影议会的真面目终于暴露——<span class=\"highlight\">宰相克劳德</span>叛国，<span class=\"highlight\">财务大臣奥托</span>私通暗影议会，国库被掏空。<br><br>而在王都地下，<span class=\"highlight\">虚空之声</span>的真身正在等待着你。他是卡珊德拉的孪生弟弟——三百年前把自己的心脏变成了暗影容器的人。",
+    "quest": "quest_capital_reckoning"
+  },
+  "18": {
+    "text": "封印崩塌的倒计时归零了。龙脊峰顶的黑色裂隙开始扩张，天穹被撕开了一道口子。<br><br>联军分三路向龙脊峰进发。莫德雷德带领骑士团从山腰突破。艾德里安坐镇后方调度。而你——必须独自登上山顶。<br><br>只有被龙之契约选中的人，才能进入<span style=\"color:#f0c060;\">封印之间</span>。",
+    "quest": "quest_peak_final"
+  },
+  "19": {
+    "text": "龙脊峰顶。虚空之声在你面前化为灰烬。深渊徽章碎裂的声音像是三百年的噩梦终于醒来。<br><br>但就在此时——山底，<span class=\"highlight\">艾伦长老</span>倒在了暗晶潮涌中。他用尽最后一缕生命，为你的最后一剑清出了道路。他在闭眼前的最后一句话是对三百年前的祖先说的——<br><br>\"塞尔瓦托——你看到了吗。那孩子做到了。\"",
+    "quest": "quest_peak_purify"
+  },
+  "_completed": {
+    "text": "<span class=\"highlight\">奈萨里奥</span>在金色裂隙中睁开了那双恢复清澈的龙睛。三百年了。<br><br>\"我不会离开裂隙，\"他说，\"我将在这里值守——不是作为囚徒，而是作为守护者。\"<br><br>在阿什福德村，新的女神像已经被修缮。艾伦长老的石碑立在女神像旁，上面只有一行字——<br><br><span style=\"color:#f0c060;\">\"艾伦——阿什福德村长老，守护了这个村子与他能守护的一切。\"</span><br><br>而你。你还差最后一件事要完成——回家。石屋密室里最后一个暗格，等了三百年的东西。<br><br><span style=\"color:#f0c060;\">黎明守夜</span>——传说永存。",
+    "quest": "quest_epilogue"
+  }
+}

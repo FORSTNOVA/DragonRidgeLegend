@@ -29,7 +29,7 @@ const REQUIRED = ['GameParams', 'HeroConfig', 'EnemyConfig', 'EnemyTemplateConfi
   'ArmorConfig', 'SkillConfig', 'SkillEffects', 'LevelCurve', 'ZoneConfig', 'QuestConfig',
   'ActivityConfig', 'ShopConfig', 'ConsumableConfig', 'InnConfig', 'TitleConfig',
   'FatigueMoodConfig', 'CalendarEvents', 'NpcConfig', 'NpcDialogue', 'NpcSchedule',
-  'DialogueConfig', 'AchievementConfig', 'AchievementReward', 'LocalText_zh-CN', 'LocalText_en'];
+  'DialogueConfig', 'AchievementConfig', 'AchievementReward', 'TownNarrative', 'LevelNarrative', 'LocalText_zh-CN', 'LocalText_en'];
 for (const t of REQUIRED) if (!table(t)) report('high', '表缺失', t);
 
 // ── 1. 本地化 key 收集 ──

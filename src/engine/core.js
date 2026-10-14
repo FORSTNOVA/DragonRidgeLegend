@@ -632,79 +632,33 @@ class GameCore {
     return node;
   }
 
+  // 城镇叙事文本 —— 数据驱动（2026-10-14）：文本已迁移至
+  // GeneratedData_Story/TownNarrative.json（由 core.js 原硬编码块程序化提取，零转录漂移）。
+  // 结构：_global_completed 为通关后全城镇通用条（{townName} 运行时替换），
+  //       每个城镇一个有序数组，按 requireFlags / minLevel 从上到下匹配，首条命中返回。
+  // Mod 覆盖 TownNarrative.json 即可改写叙事；表缺失时回退通用文案。
   getTownStoryText() {
     const hero = this.hero;
     const flags = this.storyState;
-    const town = this.currentTown;
+    const table = window.Config ? window.Config.getTable('TownNarrative') : null;
 
-    // 通用——完成后
-    if (flags.game_completed) {
-      return '英雄<span class="highlight">里奥</span>站在' + this.getTownDef(this.currentTown).name + '的最高处，望着远方的龙脊峰。那道金色的裂隙在晚霞中微微明灭——<span style="color:#f0c060;">奈萨里奥</span>在那里守护着世界的裂隙。<br><br>银翼在天际划过一道淡淡的航迹。而在他身旁，<span class="highlight">艾琳娜</span>的银发被晚风吹起。<br><br>"故事还没有结束，"他微笑着说，"世界上还有很多需要守护的东西。"<br><br><span style="color:#f0c060;">黎明守夜——传说永存。</span>';
+    if (flags && flags.game_completed && table && table._global_completed) {
+      var townName = this.getTownDef(this.currentTown).name;
+      return table._global_completed.split('{townName}').join(townName);
     }
 
-    // ── 阿什福德村 ──────────────────────────
-    if (town === 'ashford') {
-      if (flags.netharion_purified) {
-        return '<span class="highlight">艾伦长老</span>已经不在了。但石屋地下密室里的英雄之刃仍然安静地躺在石台上，等待下一个命定之人。<br><br>你站在古井旁，看着阿什福德村的炊烟在暮色中升起。米娅的面包房炉火正旺，老伊森依然坐在井边给村童们讲故事。<br><br>"你知道吗——最后那一战，那道金色的光，不是剑自己发的。"老伊森对孩子们说，"是持剑的人，把他自己的心打开了一道口子。"';
+    if (table && Array.isArray(table[this.currentTown])) {
+      var entries = table[this.currentTown];
+      for (var i = 0; i < entries.length; i++) {
+        var e = entries[i];
+        if (e.requireFlags && !e.requireFlags.every(function(f) { return flags && flags[f]; })) continue;
+        if (e.minLevel && (!hero || hero.level < e.minLevel)) continue;
+        return e.text;
       }
-      if (flags.obtained_hero_blade) {
-        return '<span class="highlight">艾伦长老</span>将手放在你的肩上，眼中闪过复杂的光芒。"里奥，这把剑……曾经属于初代勇者<span style="color:#f0c060;">塞尔瓦托</span>。它选择了你——不是因为血统，而是因为你值得。"<br><br>剑身微微发光，仿佛在回应长老的话语。<br><br>"暗影魔龙的封印正在崩塌。去吧，去磐石镇——那里有冒险者公会，有你的伙伴，有你必须面对的真相。"';
-      }
-      if (hero.level >= 4) {
-        return '你的名声已经传遍了整个村庄。村民们用敬畏的目光看着你——那个曾经只会做梦的少年，如今已是真正的战士。<br><br><span class="highlight">艾伦长老</span>的表情依然严肃："低语森林的暗影生物只是开始。更深的黑暗在暗影洞窟中蠢动。准备好面对它，里奥。"';
-      }
-      if (hero.level >= 2) {
-        return '初战告捷！你带着战利品回到村庄。<span class="highlight">艾伦长老</span>看着你手中的剑，满意地点了点头："看来你已经不再是那个只会挥舞木棍的少年了。但记住——真正的勇气不是不害怕，而是带着恐惧依然前行。"<br><br>铁匠汉斯远远朝你喊道："小子！要不要看看我新打造的装备？"';
-      }
-      return '你是<span class="highlight">里奥</span>，阿什福德村的一个普通少年。你从小就梦想着成为传说中的英雄。<br><br>如今，暗影魔龙的封印正在崩塌，黑暗生物开始出现在森林边缘。<span class="highlight">艾伦长老</span>将一把训练剑交到你手中："去吧，里奥。去成为你想成为的人——英雄不在于力量的大小，而在于面对恐惧时是否依然选择前进。"';
     }
-
-    // ── 磐石镇 ──────────────────────────────
-    if (town === 'boulder') {
-      if (flags.dragon_contract) {
-        return '你站在磐石镇的广场上，心口的龙纹微微发烫。<span class="highlight">银翼</span>——那条银白色的远古巨龙——在云层之上盘旋。她选择了你作为龙之契约的继承者。<br><br><span class="highlight">艾琳娜</span>站在你身边，她的共鸣器在掌心微微发光。"磐石镇北矿脉的调查还差最后一份报告，"她笑着说，"然后我们就可以去辉石城了。"<br><br>冒险者公会的大厅里，<span class="highlight">伊莎贝尔</span>正在为新一批冒险者登记。她抬头看了你一眼，意味深长地笑了笑。';
-      }
-      if (flags.blade_awakened) {
-        return '英雄之刃在你手中发出温热的光芒。剑身上的符文不再是死寂的刻痕——它们在流动，在呼吸，在回应你的心跳。<br><br>"剑醒了，"<span class="highlight">伊莎贝尔</span>在柜台后放下手中的账本，难得地露出了认真的表情，"这意味着你已经被它认可。但也意味着——暗影议会已经知道了你的存在。"<br><br>她推过来一份悬赏令：磐石镇北矿脉——暗影幼龙出没。';
-      }
-      if (flags.met_elena && flags.met_mordred) {
-        return '<span class="highlight">伊莎贝尔</span>坐在冒险者公会柜台后，修长的手指翻着一本羊皮纸账本。她抬了抬银框眼镜，将三份悬赏令推到你面前。<br><br>"北矿山道的暗影狼群、山麓古道的土匪营地、还有一份——"她顿了顿，"D级冒险者<span class="highlight">艾琳娜</span>正在招募队友前往辉石城。她说想见见那个从阿什福德村来的少年。"<br><br>而在铁匠铺门口，一个背着巨剑的银发剑士——<span class="highlight">莫德雷德</span>——正冷冷地看着你。';
-      }
-      return '你沿着山道抵达了<span class="highlight">磐石镇</span>。这里的规模远超阿什福德村——石砌的街道、叮当作响的铁匠铺、人来人往的冒险者公会大厅。<br><br>空气中混合着矿石的焦味和马匹的汗味。一个戴着银框眼镜的女性坐在公会柜台后，头也不抬地说："新来的？去填表。E级冒险者从北矿山道的清剿任务开始。"<br><br>她叫<span class="highlight">伊莎贝尔</span>——冒险者公会磐石镇分部的负责人。';
-    }
-
-    // ── 辉石城 ──────────────────────────────
-    if (town === 'luminara') {
-      if (flags.edmond_sacrificed) {
-        return '辉石城保卫战的硝烟已经散去。城墙上还残留着暗影生物腐蚀过的痕迹，但辉石的光芒重新照亮了整座城市。<br><br><span class="highlight">艾德蒙团长</span>已经不在了。他把<span class="highlight">守誓剑</span>留给了莫德雷德，把辉石城的未来留给了你。<br><br>"他不是军衔最高的人，但他是在所有人都犹豫时，第一个站出来的人。"莫德雷德握着守誓剑说。<br><br>在辉石学院的高塔上，<span class="highlight">梅林院长</span>正在等待你的到来。关于龙之契约——他有话要说。';
-      }
-      if (flags.dragon_contract) {
-        return '龙之契约在你心口烙下了三道完整的契印。你感受得到——<span class="highlight">银翼</span>就在云层之上，她的生命力与你的命印交织在一起。<br><br><span class="highlight">梅林院长</span>从古籍中抬起头："龙之契约已经三百年没有出现在大陆上了。你是继初代勇者塞尔瓦托之后，第一个完整缔结契约的人。"<br><br>他顿了顿，目光变得深邃："这意味着——你有资格知道暗影魔龙<span class="highlight">奈萨里奥</span>的真相。"';
-      }
-      if (flags.met_merlin) {
-        return '<span class="highlight">辉石城</span>——王国的军事重镇，辉光石的开采与加工中心。城墙上镶嵌的辉石永夜不熄，将整座城市笼罩在温暖的琥珀色光芒中。<br><br>辉石学院的高塔直入云霄。学院图书馆里收藏着整个大陆最完整的龙族古籍。<span class="highlight">梅林院长</span>——一位须发皆白的老学者——正在等你去上课。<br><br>"关于你的父亲，"他在你进门时说，"我有一些事情必须告诉你。"';
-      }
-      return '你踏入了<span class="highlight">辉石城</span>的大门。城墙高耸入云，镶嵌在城垛上的辉光石将整座城市照亮如同白昼。这座军事重镇承载着王国东境的防线——也承载着你父亲的下落。<br><br>在城门口，一个穿着辉石学院法袍的年轻学者拦住了你："你就是里奥？梅林院长让我来接你。他说——你父亲当年的研究室，至今还保留着原样。"<br><br>你攥紧了手中的剑。父亲。这个你从小就在问的词。';
-    }
-
-    // ── 王都艾尔德兰 ──────────────────────────
-    if (town === 'capital') {
-      if (flags.shadow_council_exposed) {
-        return '暗影议会的阴谋已经暴露在阳光之下。财务大臣<span class="highlight">奥托</span>被收押，宰相<span class="highlight">克劳德</span>叛国案正在最高审判所审理。<br><br><span class="highlight">艾德里安王子</span>站在你身边，望着王座厅中重新拿起权杖的老国王："父王说等你忙完了，王都有一场晚宴。不是什么授爵典礼——就请几个人的晚饭。厨师是从辉石城雇来的，听说你会来。"<br><br>但龙脊峰的方向，那道黑色的裂隙正在扩张。时间不多了。';
-      }
-      if (flags.met_adrian) {
-        return '<span class="highlight">王都艾尔德兰</span>——王国的心脏，千年王权的所在地。白垩色的皇宫尖塔刺破云层，神殿区的钟声整点敲响，贵族区的花园里盛开着永不凋谢的魔法玫瑰。<br><br>但在这辉煌的外表下，暗流涌动。<br><br><span class="highlight">艾德里安王子</span>在偏殿接见了你："父王最近……不太对劲。政务全部交给了宰相克劳德和财务大臣奥托。我需要一个我能信任的人。"他直视着你的眼睛，"一个不属于王都任何派系的人。"';
-      }
-      if (flags.met_cassandra) {
-        return '在神殿区的深处，<span class="highlight">卡珊德拉先知</span>的白缎蒙眼布在你进门时微微发光。她是虚空之声的孪生姐姐——也是整个王国唯一能窥见命运之线的人。<br><br>"我在预言中看到了一道金色的光，"她说，声音像从很远的地方传来，"那道光来自一把剑。剑的名字只被看到了前半截——<span style="color:#f0c060;">黎明</span>。后半截在黑暗中。但我知道——那后半截名字只有你能找到。"<br><br>然后她的声音忽然碎了："但是……在你和光之间——有一个老人。他背对着你，手里没有武器。他在为你挡住一整片黑暗。"';
-      }
-      return '你穿过了<span class="highlight">王都艾尔德兰</span>的城门。这是你见过的最宏伟的城市——宽阔的白石大道、高耸的尖塔、川流不息的人群。但不知为何，每个人脸上都带着一种小心翼翼的表情。<br><br>在城门公告栏上，一张通缉令引起了你的注意。被通缉的人名叫<span class="highlight">赛德</span>——原辉石城骑士团副团长，被指控叛国。悬赏金额是你从未见过的数字。<br><br>但你知道这个名字。艾德蒙团长在牺牲前提到过——赛德是被陷害的。';
-    }
-
     return '你站在未知的土地上。传说在等待着你。';
   }
 
-  // 为旧存档追溯授予技能/被动
   _grantRetroactiveUnlocks(hero) {
     if (!window.SkillSys) return;
     hero.passives = hero.passives || [];
@@ -730,108 +684,19 @@ class GameCore {
     }
   }
 
+  // 等级叙事文本 —— 数据驱动（2026-10-14）：迁移至 GeneratedData_Story/LevelNarrative.json。
+  // 结构：按等级 key 存 {text, quest}；_completed 为通关后（Lv>19）默认条。
   getLevelStory(level) {
-    switch (level) {
-      case 2:
-        return {
-          text: '一股温暖的力量在体内涌动着。<span class="highlight">艾伦长老</span>的声音在你脑海中回响：<em>"你终于感受到了……那是属于你的力量。"</em><br><br>你学会了 <span style="color:#c0a0f0;">【强力一击】</span>！',
-          quest: 'quest_forest_continue'
-        };
-      case 3:
-        return {
-          text: '你的剑法越来越纯熟。在战斗中，你领悟了 <span style="color:#c0a0f0;">【旋风斩】</span>——回旋的剑刃能撕裂敌人的防御。<br><br>低语森林已经无法满足你了。暗影洞窟的入口就在前方……',
-          quest: 'quest_cavern_start'
-        };
-      case 4:
-        return {
-          text: '你的气势发生了翻天覆地的变化。现在，仅仅是你的 <span style="color:#c0a0f0;">【战斗怒吼】</span> 就足以震慑敌人。<br><br><span class="highlight">艾伦长老</span>将一把残破但隐隐发光的古剑放在你手中。英雄之刃——初代勇者<span style="color:#f0c060;">塞尔瓦托</span>的佩剑。',
-          quest: 'quest_cavern_deeper'
-        };
-      case 5:
-        return {
-          text: '你触碰到了力量的边缘。在最危急的时刻，你感觉到内心深处沉睡的力量——<span style="color:#f0a040;">【绝地反击】</span>。<br><br>磐石镇的商队已经抵达村口。<span class="highlight">伊莎贝尔</span>派人送来了冒险者公会的入会邀请。新的世界在等着你。',
-          quest: 'quest_boulder_start'
-        };
-      case 6:
-        return {
-          text: '<span class="highlight">伊莎贝尔</span>在冒险者公会为你晋升了等级。"E级冒险者，里奥。从现在起你可以接取跨区域任务了。"<br><br><span class="highlight">艾琳娜</span>在公会门口等你，手里拿着一张北矿脉的调查委托书。"组队吗？"',
-          quest: 'quest_boulder_mines'
-        };
-      case 7:
-        return {
-          text: '在暗影洞窟的深处，你遭遇了暗影议会的第一个真正成员。<span class="highlight">莫德雷德</span>——骄傲的银发剑士——向你发起了一场单挑。<br><br>这场战斗的结果将决定很多东西。<br><br>你学会了 <span style="color:#c0a0f0;">【龙气斩】</span>！',
-          quest: 'quest_boulder_continue'
-        };
-      case 8:
-        return {
-          text: '英雄之刃在你手中发出了第一缕微光——不是反射的阳光，而是<span style="color:#f0c060;">它自己从剑骨深处渗出来的光</span>。剑开始觉醒了。<br><br><span class="highlight">伊莎贝尔</span>看着你的剑，摘下眼镜擦了擦："有意思。这把剑上一次亮——是三百年前。"',
-          quest: 'quest_luminara_start'
-        };
-      case 9:
-        return {
-          text: '在磐石镇北矿脉的尽头，一头<span class="highlight">暗影幼龙</span>在黑暗中睁开了眼睛。它不是敌人——它是一条被暗影污染的亚龙。你放下了剑，用剑背把它体内的暗影逼了出来。<br><br>远处，云层之上——一条银白色的巨龙看到了这一切。她是<span style="color:#f0c060;">银翼</span>，奈萨里奥的妻子。她已经等了三百年。',
-          quest: 'quest_luminara_road'
-        };
-      case 10:
-        return {
-          text: '<span class="highlight">辉石城</span>的大门在你面前打开。辉石的光芒照着你的脸——温暖、古老、带着某种说不清的熟悉。<br><br>在辉石学院门口，<span class="highlight">梅林院长</span>已经在等着了。"你父亲——曾经是我最好的学生。"',
-          quest: 'quest_luminara_begin'
-        };
-      case 11:
-        return {
-          text: '龙之契约的第一道契印烙在了你的心口。<span class="highlight">银翼</span>的生命力开始与你的命印共鸣。你学会了 <span style="color:#f0c060;">【龙息斩】</span>！<br><br>但在辉石城的阴影里——<span class="highlight">克劳德</span>的密探正在观察你的一举一动。暗影议会已经注意到了你的存在。',
-          quest: 'quest_luminara_deeper'
-        };
-      case 12:
-        return {
-          text: '在辉石学院的古籍室，你翻开了一本龙鳞装订的古书。书页上记载着三百年前那场战争的真相——<br><br><span style="color:#f0c060;">暗影魔龙奈萨里奥</span>，原本是<span style="color:#60c0f0;">世界的守护者</span>。他为了涵容世界裂隙中的暗影，主动将黑暗吸入体内。他不是恶龙——他是被暗影吞噬的英雄。',
-          quest: 'quest_luminara_truth'
-        };
-      case 13:
-        return {
-          text: '<span class="highlight">艾德蒙团长</span>在城墙上将手放在你肩上。"小子，这个世界上有一些仗——不是靠一个人打的。"<br><br>辉石城保卫战即将打响。暗影议会的军队已经开始在城外集结。<br><br>你学会了 <span style="color:#c0a0f0;">【剑阵·守护】</span>！',
-          quest: 'quest_luminara_defense'
-        };
-      case 14:
-        return {
-          text: '辉石城保卫战——胜利了。但代价是<span class="highlight">艾德蒙团长</span>的牺牲。他把<span class="highlight">守誓剑</span>和辉石城的未来交给了莫德雷德。<br><br>"接替我的不是军衔最高的人，是该站出来的那个人。"<br><br>辉石城教堂的钟声在为英雄送行。而你——必须继续前进。王都在等着你。',
-          quest: 'quest_capital_start'
-        };
-      case 15:
-        return {
-          text: '<span class="highlight">王都艾尔德兰</span>。白垩色的皇宫尖塔在你眼前展开。但在这座千年古都的华美外表下，腐败的气味已经渗透了每一块石砖。<br><br><span class="highlight">艾德里安王子</span>在偏殿等着你。而他说的第一句话是——"我父王被架空了。"',
-          quest: 'quest_capital_begin'
-        };
-      case 16:
-        return {
-          text: '在神殿区的最深处，<span class="highlight">卡珊德拉先知</span>为你打开了预言。她看到了一道金色的光——还有在光芒前面，一个没有武器的老人替你挡住了整片黑暗。<br><br>你知道那个老人是谁。你的眼眶在发烫。<br><br>你学会了 <span style="color:#f0c060;">【黎明剑光】</span>！',
-          quest: 'quest_capital_conspiracy'
-        };
-      case 17:
-        return {
-          text: '暗影议会的真面目终于暴露——<span class="highlight">宰相克劳德</span>叛国，<span class="highlight">财务大臣奥托</span>私通暗影议会，国库被掏空。<br><br>而在王都地下，<span class="highlight">虚空之声</span>的真身正在等待着你。他是卡珊德拉的孪生弟弟——三百年前把自己的心脏变成了暗影容器的人。',
-          quest: 'quest_capital_reckoning'
-        };
-      case 18:
-        return {
-          text: '封印崩塌的倒计时归零了。龙脊峰顶的黑色裂隙开始扩张，天穹被撕开了一道口子。<br><br>联军分三路向龙脊峰进发。莫德雷德带领骑士团从山腰突破。艾德里安坐镇后方调度。而你——必须独自登上山顶。<br><br>只有被龙之契约选中的人，才能进入<span style="color:#f0c060;">封印之间</span>。',
-          quest: 'quest_peak_final'
-        };
-      case 19:
-        return {
-          text: '龙脊峰顶。虚空之声在你面前化为灰烬。深渊徽章碎裂的声音像是三百年的噩梦终于醒来。<br><br>但就在此时——山底，<span class="highlight">艾伦长老</span>倒在了暗晶潮涌中。他用尽最后一缕生命，为你的最后一剑清出了道路。他在闭眼前的最后一句话是对三百年前的祖先说的——<br><br>"塞尔瓦托——你看到了吗。那孩子做到了。"',
-          quest: 'quest_peak_purify'
-        };
-      default:
-        if (this.storyState && this.storyState.game_completed) {
-          return {
-            text: '<span class="highlight">奈萨里奥</span>在金色裂隙中睁开了那双恢复清澈的龙睛。三百年了。<br><br>"我不会离开裂隙，"他说，"我将在这里值守——不是作为囚徒，而是作为守护者。"<br><br>在阿什福德村，新的女神像已经被修缮。艾伦长老的石碑立在女神像旁，上面只有一行字——<br><br><span style="color:#f0c060;">"艾伦——阿什福德村长老，守护了这个村子与他能守护的一切。"</span><br><br>而你。你还差最后一件事要完成——回家。石屋密室里最后一个暗格，等了三百年的东西。<br><br><span style="color:#f0c060;">黎明守夜</span>——传说永存。',
-            quest: 'quest_epilogue'
-          };
-        }
-        return null;
+    const table = window.Config ? window.Config.getTable('LevelNarrative') : null;
+    if (!table) return null;
+    var entry = table[String(level)];
+    if (entry) return { text: entry.text, quest: entry.quest || null };
+    if (this.storyState && this.storyState.game_completed && table._completed) {
+      return { text: table._completed.text, quest: table._completed.quest || null };
     }
+    return null;
   }
+
 }
 
 window.Game = new GameCore();

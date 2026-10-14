@@ -8,9 +8,9 @@ class ConfigValidator {
     if (!cfg) return [{ level: 'fatal', msg: 'Config not loaded' }];
 
     var required = [
-      'GameParams', 'HeroConfig', 'EnemyConfig', 'EnemyPoolConfig',
+      'GameParams', 'HeroConfig', 'EnemyConfig', 'EnemyTemplateConfig', 'EnemyPoolConfig',
       'WeaponConfig', 'ArmorConfig', 'SkillConfig', 'LevelCurve',
-      'ZoneConfig', 'QuestConfig', 'ActivityConfig'
+      'ZoneConfig', 'QuestConfig', 'ActivityConfig', 'TownNarrative', 'LevelNarrative'
     ];
     for (var i = 0; i < required.length; i++) {
       if (!cfg.configs[required[i]]) issues.push({ level: 'error', msg: 'Missing table: ' + required[i] });
