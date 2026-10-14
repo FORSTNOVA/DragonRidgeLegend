@@ -1,0 +1,44 @@
+{
+  "scenario_elena": {
+    "scenarioKey": "scenario_elena",
+    "nameKey": "scenario_name_elena",
+    "startNode": "node_elena_meet",
+    "triggerType": "zone_enter|woods|repeat",
+    "triggerCondition": "flag|forest_entered|not_flag|met_elena|random|0.3",
+    "nodes": {
+      "node_elena_meet": {
+        "type": "dialogue",
+        "speaker": "npc_elena",
+        "textKey": "dialogue_elena_first_meet",
+        "next": "node_leo_response"
+      },
+      "node_leo_response": {
+        "type": "branch",
+        "choices": [
+          {"textKey": "choice_greet_friendly", "next": "node_elena_friendly"},
+          {"textKey": "choice_challenge", "next": "node_elena_challenge"}
+        ]
+      },
+      "node_elena_friendly": {
+        "type": "dialogue",
+        "speaker": "npc_elena",
+        "textKey": "dialogue_elena_friendly_response",
+        "next": "node_elena_join"
+      },
+      "node_elena_challenge": {
+        "type": "dialogue",
+        "speaker": "npc_elena",
+        "textKey": "dialogue_elena_challenge_response",
+        "next": "node_elena_join"
+      },
+      "node_elena_join": {
+        "type": "action",
+        "action": "set_flag|met_elena",
+        "next": "node_end"
+      },
+      "node_end": {
+        "type": "end"
+      }
+    }
+  }
+}

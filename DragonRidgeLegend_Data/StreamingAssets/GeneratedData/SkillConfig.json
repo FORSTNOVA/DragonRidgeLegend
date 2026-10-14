@@ -1,0 +1,34 @@
+{
+  "skill_power_strike": {
+    "key": "power_strike",
+    "nameKey": "skill_name_power_strike",
+    "descKey": "skill_desc_power_strike",
+    "unlockLevel": "2",
+    "cooldown": "3",
+    "effectKey": "skill_effect_power_strike"
+  },
+  "skill_whirlwind": {
+    "key": "whirlwind",
+    "nameKey": "skill_name_whirlwind",
+    "descKey": "skill_desc_whirlwind",
+    "unlockLevel": "3",
+    "cooldown": "4",
+    "effectKey": "skill_effect_whirlwind"
+  },
+  "skill_battle_cry": {
+    "key": "battle_cry",
+    "nameKey": "skill_name_battle_cry",
+    "descKey": "skill_desc_battle_cry",
+    "unlockLevel": "4",
+    "cooldown": "5",
+    "effectKey": "skill_effect_battle_cry"
+  },
+  "skill_last_stand": {
+    "key": "last_stand",
+    "nameKey": "skill_name_last_stand",
+    "descKey": "skill_desc_last_stand",
+    "unlockLevel": "5",
+    "cooldown": "6",
+    "effectKey": "skill_effect_last_stand"
+  }
+}

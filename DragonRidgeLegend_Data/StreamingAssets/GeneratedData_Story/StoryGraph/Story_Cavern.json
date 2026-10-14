@@ -1,0 +1,100 @@
+{
+  "story_cavern": {
+    "storyKey": "story_cavern",
+    "nameKey": "story_name_cavern",
+    "chapter": "2",
+    "startNode": "node_cavern_entry",
+    "triggerType": "zone_enter|cavern|first",
+    "nodes": {
+      "node_cavern_entry": {
+        "type": "dialogue",
+        "speaker": "narrator",
+        "textKey": "narrative_cavern_first_entry",
+        "next": "node_elena_appears"
+      },
+      "node_elena_appears": {
+        "type": "dialogue",
+        "speaker": "npc_elena",
+        "textKey": "dialogue_elena_cavern_entry",
+        "next": "node_action_cavern"
+      },
+      "node_action_cavern": {
+        "type": "action",
+        "action": "set_flag|cavern_entered|set_flag|met_elena|set_quest|quest_cavern_start",
+        "next": "node_end"
+      },
+      "node_end": {
+        "type": "end",
+        "nextStory": ""
+      }
+    },
+    "midNodes": {
+      "node_level_3": {
+        "type": "condition",
+        "triggerType": "level_up|3",
+        "condition": "flag|cavern_entered",
+        "trueNode": "node_level3_narrative",
+        "falseNode": "node_end"
+      },
+      "node_level3_narrative": {
+        "type": "dialogue",
+        "speaker": "narrator",
+        "textKey": "narrative_level3_whirlwind",
+        "next": "node_level3_quest"
+      },
+      "node_level3_quest": {
+        "type": "action",
+        "action": "set_flag|reached_level_3|set_quest|quest_cavern_deeper",
+        "next": "node_end"
+      },
+      "node_level_4": {
+        "type": "condition",
+        "triggerType": "level_up|4",
+        "condition": "flag|cavern_entered",
+        "trueNode": "node_level4_narrative",
+        "falseNode": "node_end"
+      },
+      "node_level4_narrative": {
+        "type": "dialogue",
+        "speaker": "narrator",
+        "textKey": "narrative_level4_battle_cry",
+        "next": "node_hans_surprise"
+      },
+      "node_hans_surprise": {
+        "type": "dialogue",
+        "speaker": "npc_hans",
+        "textKey": "dialogue_hans_level4",
+        "next": "node_level4_quest"
+      },
+      "node_level4_quest": {
+        "type": "action",
+        "action": "set_flag|reached_level_4|set_quest|quest_cavern_boss|unlock_zone|peak",
+        "next": "node_end"
+      },
+      "node_defeat_zeras": {
+        "type": "condition",
+        "triggerType": "enemy_defeated|enemy_dark_mage",
+        "condition": "flag|cavern_entered",
+        "trueNode": "node_zeras_narrative",
+        "falseNode": "node_end"
+      },
+      "node_zeras_narrative": {
+        "type": "dialogue",
+        "speaker": "narrator",
+        "textKey": "narrative_defeat_zeras",
+        "next": "node_elena_saved"
+      },
+      "node_elena_saved": {
+        "type": "dialogue",
+        "speaker": "npc_elena",
+        "textKey": "dialogue_elena_saved",
+        "next": "node_cavern_clear"
+      },
+      "node_cavern_clear": {
+        "type": "action",
+        "action": "set_flag|defeated_zeras|set_quest|quest_cavern_cleared",
+        "next": "node_end"
+      }
+    }
+  }
+}

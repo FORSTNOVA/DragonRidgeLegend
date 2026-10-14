@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>龙脊传说 — 黎明守夜</title>
+<link rel="stylesheet" href="styles/main.css">
+<link rel="stylesheet" href="styles/vfx.css">
+</head>
+<body>
+
+<!-- ═══════════ 开场介绍层 ═══════════ -->
+<div id="intro-overlay" class="intro-overlay">
+  <div class="intro-card">
+    <div class="intro-emblem">⚔</div>
+    <h2>龙脊传说</h2>
+    <p>暗影魔龙的封印正在崩塌，黑暗生物开始出现在艾尔德兰大陆的边缘。</p>
+    <p>你是<strong>里奥</strong>——阿什福德村的一个普通少年，手握一把训练剑，心中却装着成为英雄的梦想。</p>
+    <p class="intro-motto">传说从不诞生于宫殿。它诞生于一个人决定出发的那一刻。</p>
+    <span class="intro-hint">点击任意位置继续</span>
+  </div>
+</div>
+
+<!-- ═══════════ 主界面标题画面 ═══════════ -->
+<div id="title-screen">
+  <canvas id="title-canvas"></canvas>
+
+  <div class="title-overlay" id="title-menu">
+    <div class="title-logo">
+      <div class="title-emblem">⚔</div>
+      <h1 class="title-name">龙 脊 传 说</h1>
+      <div class="title-sub">黎明守夜 · 传说永存</div>
+      <div class="title-line"></div>
+      <div class="title-motto">黎明守夜 · 传说永存</div>
+    </div>
+    <div class="title-buttons">
+      <button class="title-btn primary" onclick="TitleUI.startNewGame()">
+        <span class="btn-icon">⚔</span> 开 始 游 戏
+      </button>
+      <button class="title-btn" onclick="TitleUI.continueGame()">
+        <span class="btn-icon">📜</span> 继 续 游 戏
+      </button>
+      <button class="title-btn" onclick="TitleUI.showSettings()">
+        <span class="btn-icon">⚙</span> 设 置
+      </button>
+      <button class="title-btn danger" onclick="TitleUI.exitGame()">
+        <span class="btn-icon">🚪</span> 结 束 游 戏
+      </button>
+    </div>
+  </div>
+
+  <div class="title-overlay" id="title-save-panel" style="display:none;">
+    <div class="title-logo" style="margin-bottom:10px;">
+      <h2 style="color:#f0c060;font-size:20px;">📜 继续游戏</h2>
+      <div class="title-line"></div>
+    </div>
+    <div id="save-slots" style="width:100%;max-width:400px;"></div>
+    <div style="margin-top:16px;">
+      <button class="title-btn" onclick="TitleUI.backToMenu()">↩ 返回主菜单</button>
+    </div>
+  </div>
+
+  <div class="title-overlay" id="title-settings-panel" style="display:none;">
+    <div class="title-logo" style="margin-bottom:10px;">
+      <h2 style="color:#f0c060;font-size:20px;">⚙ 设置</h2>
+      <div class="title-line"></div>
+    </div>
+    <div class="settings-group">
+      <div class="setting-row">
+        <label>🔊 音效音量</label>
+        <div class="setting-control">
+          <input type="range" id="sfx-volume-slider" min="0" max="1" step="0.05" value="0.7" oninput="window.AudioSys&&window.AudioSys.setSfxVolume(this.value);document.getElementById('sfx-volume-value').textContent=Math.round(this.value*100)+'%'">
+          <span id="sfx-volume-value">70%</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label>🎵 音乐音量</label>
+        <div class="setting-control">
+          <input type="range" id="music-volume-slider" min="0" max="1" step="0.05" value="0.35" oninput="window.AudioSys&&window.AudioSys.setMusicVolume(this.value);document.getElementById('music-volume-value').textContent=Math.round(this.value*100)+'%'">
+          <span id="music-volume-value">35%</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label>🌿 环境音量</label>
+        <div class="setting-control">
+          <input type="range" id="ambience-volume-slider" min="0" max="1" step="0.05" value="0.25" oninput="window.AudioSys&&window.AudioSys.setAmbienceVolume(this.value);document.getElementById('ambience-volume-value').textContent=Math.round(this.value*100)+'%'">
+          <span id="ambience-volume-value">25%</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label>🖥 窗口大小</label>
+        <div class="setting-control">
+          <select id="window-size-select" onchange="TitleUI.onWindowSizeChange()">
+            <option value="small">小 (520px)</option>
+            <option value="medium">中 (640px)</option>
+            <option value="large" selected>大 (800px)</option>
+            <option value="full">最大 (960px)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:16px;">
+      <button class="title-btn" onclick="TitleUI.backToMenu()">↩ 返回主菜单</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ 游戏主体 ═══════════ -->
+<div id="game" style="display:none;">
+
+  <!-- 保存提示 + 菜单按钮 -->
+  <div class="saved-indicator" id="save-indicator">✓ 已保存</div>
+  <button class="menu-btn" onclick="TitleUI.returnToMenu()" title="返回主菜单">🏠</button>
+  <button class="menu-btn" id="back-btn" onclick="window.UI.goBack()" title="返回日程板（Esc）">↩</button>
+
+  <!-- ═══ 顶部状态栏 ═══ -->
+  <div id="top-bar">
+    <div class="top-bar-left" id="top-location">⚔ 龙脊传说</div>
+    <div class="top-bar-center" id="top-time">第 1 年 · 三月 · 第 1 周 🌸</div>
+    <div class="top-bar-right">
+      <span class="top-resource" id="top-ap">⚡ 8</span>
+      <span class="top-resource gold" id="top-gold">💰 0</span>
+      <span class="top-resource" id="top-mood">😊</span>
+    </div>
+  </div>
+
+  <!-- ═══ 主布局：角色卡 + 主舞台 ═══ -->
+  <div id="game-layout">
+
+    <!-- 左侧角色卡 -->
+    <div id="char-card">
+      <div class="char-avatar" id="char-avatar">
+        <div class="avatar-frame">
+          <span class="avatar-icon">🛡</span>
+        </div>
+        <div class="char-level">Lv.<span id="lvl">1</span></div>
+        <div class="char-title" id="title">村庄少年</div>
+        <div class="char-name">里奥</div>
+      </div>
+
+      <div class="char-vitals">
+        <div class="vital-row">
+          <span class="vital-label">❤️</span>
+          <div class="vital-bar hp"><div class="vital-fill hp-fill" id="hp-bar" style="width:100%"></div></div>
+          <span class="vital-text" id="hp-text">50/50</span>
+        </div>
+        <div class="vital-row">
+          <span class="vital-label">⭐</span>
+          <div class="vital-bar xp"><div class="vital-fill xp-fill" id="xp-bar" style="width:0%"></div></div>
+          <span class="vital-text" id="xp-text">0/50</span>
+        </div>
+        <div class="vital-row combat-row">
+          <span class="combat-stat">⚔ <span id="atk">5</span></span>
+          <span class="combat-stat">🛡 <span id="def">2</span></span>
+        </div>
+        <div class="vital-row combat-row" style="font-size:10px;">
+          <span class="combat-stat" style="color:#f0a040;">💥 <span id="crit-rate">10.0</span>%</span>
+          <span class="combat-stat" style="color:#60c0f0;">💨 <span id="dodge-rate">5.0</span>%</span>
+        </div>
+      </div>
+
+      <div class="char-stats" id="char-stats">
+        <div class="stat-row"><span class="stat-label">力量</span><span class="stat-val" id="stat-str">5.0</span></div>
+        <div class="stat-row"><span class="stat-label">智力</span><span class="stat-val" id="stat-int">5.0</span></div>
+        <div class="stat-row"><span class="stat-label">魅力</span><span class="stat-val" id="stat-cha">5.0</span></div>
+        <div class="stat-row"><span class="stat-label">体质</span><span class="stat-val" id="stat-phy">5.0</span></div>
+        <div class="stat-row"><span class="stat-label">意志</span><span class="stat-val" id="stat-emo">5.0</span></div>
+        <div class="stat-row"><span class="stat-label">敏捷</span><span class="stat-val" id="stat-img">5.0</span></div>
+      </div>
+
+      <div class="char-equip" id="equip">武器：拳头 | 防具：破布衣 | 药水：3</div>
+    </div>
+
+    <!-- 右侧主舞台 -->
+    <div id="main-stage">
+      <!-- 场景画面区 -->
+      <div id="scene-area" class="scene-town">
+        <div class="scene-content" id="scene-content">
+          <div class="scene-placeholder">
+            <span class="scene-icon">🏘</span>
+            <span class="scene-name">阿什福德村</span>
+          </div>
+        </div>
+        <!-- 浮动战斗文字 -->
+        <div class="float-container" id="float-container"></div>
+      </div>
+
+      <!-- 对话/剧情区 -->
+      <div id="dialog-box">
+        <div class="dialog-speaker" id="dialog-speaker"></div>
+        <div class="dialog-text" id="dialog-text">
+          <span class="highlight">艾伦长老</span>将一把训练剑交到你手中："去吧，里奥。去成为你想成为的人。"
+        </div>
+        <div class="dialog-indicator">▼</div>
+      </div>
+      <div id="dialog-choices"></div>
+    </div>
+  </div>
+
+  <!-- ═══ 底部操作栏 ═══ -->
+  <div id="action-bar">
+    <div class="action-bar-header">
+      <span class="action-bar-title" id="panel-title">🏘 阿什福德村</span>
+      <span class="quest-badge" id="quest-desc">踏上冒险之旅</span>
+    </div>
+    <div class="action-bar-content" id="action-content"></div>
+  </div>
+
+  <!-- ═══ 折叠日志 ═══ -->
+  <div id="log-area">
+    <div class="log-header" onclick="window._toggleLog()">
+      <span>📜 冒险日志</span>
+      <span class="log-toggle" id="log-toggle">▲</span>
+    </div>
+    <div class="log-body" id="log-body">
+      <div id="log"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Engine modules -->
+<script src="engine/event_bus.js"></script>
+<script src="engine/config_loader.js"></script>
+<script src="engine/config_validator.js"></script>
+<script src="engine/save_manager.js"></script>
+<script src="engine/mod_manager.js"></script>
+<script src="engine/lua_runtime.js"></script>
+<script src="engine/status_effects.js"></script>
+<script src="engine/ending_system.js"></script>
+<script src="engine/random_events.js"></script>
+<script src="engine/level_system.js"></script>
+<script src="engine/skill_system.js"></script>
+<script src="engine/achievement_system.js"></script>
+<script src="engine/shop_system.js"></script>
+<script src="engine/party_system.js"></script>
+<script src="engine/time_system.js"></script>
+<script src="engine/mood_system.js"></script>
+<script src="engine/activity_system.js"></script>
+<script src="engine/npc_relation_system.js"></script>
+<script src="engine/story_engine.js"></script>
+<script src="engine/dialogue_engine.js"></script>
+<script src="engine/audio_system.js"></script>
+<script src="engine/sprite_system.js"></script>
+<script src="engine/scene_backgrounds.js"></script>
+<script src="engine/vfx_system.js"></script>
+<script src="engine/battle_system.js"></script>
+<script src="engine/core.js"></script>
+
+<!-- UI modules -->
+<script src="ui/components.js"></script>
+<script src="ui/renderer.js"></script>
+<script src="ui/town_ui.js"></script>
+<script src="ui/battle_ui.js"></script>
+<script src="ui/shop_ui.js"></script>
+<script src="ui/zone_ui.js"></script>
+<script src="ui/dialog_ui.js"></script>
+<script src="ui/story_ui.js"></script>
+<script src="ui/save_ui.js"></script>
+<script src="ui/goddess_ui.js"></script>
+<script src="ui/title_ui.js"></script>
+
+<!-- Bootstrap -->
+<script src="app.js"></script>
+
+<!-- Debug Console -->
+<script src="ui/debug_console.js"></script>
+
+<!-- 日志折叠 -->
+<script>
+window._toggleLog = function() {
+  var body = document.getElementById('log-body');
+  var toggle = document.getElementById('log-toggle');
+  if (body.style.display === 'none') {
+    body.style.display = 'block';
+    toggle.textContent = '▲';
+  } else {
+    body.style.display = 'none';
+    toggle.textContent = '▼';
+  }
+};
+</script>
+</body>
+</html>

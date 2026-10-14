@@ -1,0 +1,131 @@
+{
+  "_comment": "城镇结构配置表。getTownDef() 优先读本表，缺失时回退 core.js 内置 fallback。字段与 core.js 的 town 对象保持一致，因此 Mod 覆盖本表即可增删城镇/区域/NPC/服务。zones 的 minLvl 应与 ZoneConfig.json 的 minLevel 保持一致。",
+  "ashford": {
+    "key": "ashford",
+    "name": "阿什福德村",
+    "icon": "🏘",
+    "desc": "边疆小村，宁静祥和，英雄传说的起点",
+    "minLevel": 1,
+    "unlockFlag": "",
+    "order": 1,
+    "zones": [
+      { "name": "低语森林", "key": "woods", "minLvl": 1, "desc": "村外的茂密森林，暗影生物开始出没", "icon": "🌲" },
+      { "name": "暗影洞窟", "key": "cavern", "minLvl": 3, "desc": "村北废弃矿井深处的黑暗洞窟", "icon": "🕳" }
+    ],
+    "hiddenZones": [
+      {
+        "name": "东部荒野",
+        "key": "eastern_wilds",
+        "minLvl": 4,
+        "desc": "村庄东侧未开垦的荒野，传闻中有古代遗迹",
+        "icon": "🏜",
+        "requireFlag": "forest_cleared",
+        "requireMsg": "需先击败低语森林的敌人"
+      }
+    ],
+    "npcs": [
+      "npc_elder_allen",
+      "npc_hans",
+      "npc_martha",
+      "npc_mia",
+      "npc_old_tom",
+      "npc_gareth",
+      "npc_lilian",
+      "npc_oldethan",
+      "npc_elsa"
+    ],
+    "services": ["shop", "inn", "goddess", "save"]
+  },
+
+  "boulder": {
+    "key": "boulder",
+    "name": "磐石镇",
+    "icon": "⛰",
+    "desc": "冒险者汇聚的中级城镇，矿业与贸易的枢纽",
+    "minLevel": 5,
+    "unlockFlag": "boulder_town_unlocked",
+    "order": 2,
+    "zones": [
+      { "name": "北矿山道", "key": "boulder_mines", "minLvl": 5, "desc": "通往北矿脉的山道，地精与暗影生物潜伏其中", "icon": "⛏" },
+      { "name": "山麓古道", "key": "boulder_pass", "minLvl": 7, "desc": "连接磐石镇与辉石城的古老商道", "icon": "🏔" }
+    ],
+    "hiddenZones": [],
+    "npcs": [
+      "npc_isabel",
+      "npc_garrick",
+      "npc_elena",
+      "npc_mordred",
+      "npc_lyra",
+      "npc_said",
+      "npc_lucius",
+      "npc_crow",
+      "npc_ernest",
+      "npc_cecilia"
+    ],
+    "services": ["shop", "inn", "guild", "goddess", "save"]
+  },
+
+  "luminara": {
+    "key": "luminara",
+    "name": "辉石城",
+    "icon": "🏰",
+    "desc": "王国军事重镇，辉石学院所在地，古老的辉石之光照耀全城",
+    "minLevel": 10,
+    "unlockFlag": "luminara_city_unlocked",
+    "order": 3,
+    "zones": [
+      { "name": "辉石平原", "key": "luminara_plains", "minLvl": 10, "desc": "城外的广袤平原，时有暗影议会斥候出没", "icon": "🌾" },
+      { "name": "古代遗迹", "key": "luminara_ruins", "minLvl": 12, "desc": "辉石城外的远古龙族遗迹，隐藏着龙之契约的秘密", "icon": "🏛" }
+    ],
+    "hiddenZones": [
+      {
+        "name": "古代龙神殿",
+        "key": "dragon_shrine",
+        "minLvl": 13,
+        "desc": "隐藏在遗迹深处的龙神祭坛，只有龙契者可以进入",
+        "icon": "🐉",
+        "requireFlag": "dragon_contract",
+        "requireMsg": "需先缔结龙之契约"
+      }
+    ],
+    "npcs": [
+      "npc_merlin",
+      "npc_edmond",
+      "npc_silas",
+      "npc_adrian",
+      "npc_cassandra",
+      "npc_elara",
+      "npc_augustus",
+      "npc_sera",
+      "npc_ironheart",
+      "npc_ivy"
+    ],
+    "services": ["shop", "inn", "academy", "goddess", "save"]
+  },
+
+  "capital": {
+    "key": "capital",
+    "name": "王都艾尔德兰",
+    "icon": "👑",
+    "desc": "艾尔德兰王国的心脏，皇宫所在地，暗流涌动的权力中心",
+    "minLevel": 15,
+    "unlockFlag": "capital_unlocked",
+    "order": 4,
+    "zones": [
+      { "name": "王都大道", "key": "capital_road", "minLvl": 15, "desc": "通往王都的主干道，暗影议会残党的伏击地带", "icon": "🛤" },
+      { "name": "王都地下", "key": "capital_underground", "minLvl": 17, "desc": "王都地下的密道网络，暗影议会的秘密据点", "icon": "🕳" },
+      { "name": "龙脊峰", "key": "peak", "minLvl": 18, "desc": "暗影魔龙封印之地，最终决战的舞台", "icon": "🏔" }
+    ],
+    "hiddenZones": [],
+    "npcs": [
+      "npc_king_ordwin",
+      "npc_reynard",
+      "npc_cassandra",
+      "npc_adrian",
+      "npc_klaude",
+      "npc_gabriel",
+      "npc_otto"
+    ],
+    "services": ["shop", "inn", "palace", "goddess", "guild", "save"]
+  }
+}

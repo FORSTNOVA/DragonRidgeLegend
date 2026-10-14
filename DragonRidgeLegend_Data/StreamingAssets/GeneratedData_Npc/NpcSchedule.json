@@ -1,0 +1,22 @@
+{
+  "schedule_elder": {
+    "npcKey": "npc_elder_allen",
+    "alwaysPresent": "1",
+    "schedule": ""
+  },
+  "schedule_hans": {
+    "npcKey": "npc_hans",
+    "alwaysPresent": "1",
+    "schedule": ""
+  },
+  "schedule_martha": {
+    "npcKey": "npc_martha",
+    "alwaysPresent": "1",
+    "schedule": ""
+  },
+  "schedule_elena": {
+    "npcKey": "npc_elena",
+    "alwaysPresent": "0",
+    "schedule": "woods|random|0.3|cavern|always|peak|always"
+  }
+}

@@ -1,0 +1,45 @@
+龙脊传说 全流程验证报告
+时间: 2026-10-10T06:19:48.727Z
+存档: Slot_1 Lv.4
+
+=== 通过 (26) ===
+✓ [存档] 加载成功
+✓ [配置] 35 个文件
+✓ [等级] Lv.4
+✓ [HP] 111/111
+✓ [属性] STR=5 INT=5 CHA=5 CON=5 WIL=5 AGI=5
+✓ [技能] 3 个主动
+✓ [武器] weapon_hero_blade
+✓ [ATK] 14 (≈14)
+✓ [Flag数] 89 个
+✓ [ZoneConfig覆盖] 11/11 个区域有配置
+✓ [敌人池] 12 个区域
+✓ [编队验证] 40 个编队, 全部有效
+✓ [区域池覆盖] 11/11
+✓ [活动] 15 个, combat:3, study:2, work:2, rest:3, special:2, shop:3
+✓ [NPC关系] 0 个, 0 已相遇
+✓ [NpcConfig覆盖] 0/0 有配置条目
+✓ [商店] 1/1 有商品
+✓ [时间] 第1年 3月 Wk3 (spring)
+✓ [心情] 96/振奋
+✓ [疲劳] 0/充沛
+✓ [AP] 4
+✓ [敌人立绘] 32/42 种敌人有PNG
+✓ [NPC立绘] 0/0 个NPC有PNG
+✓ [技能/被动/事件] 43/43 个key有中文翻译
+✓ [字段] 14/15 (93%)
+✓ [当前城镇] ashford
+
+=== 警告 (2) ===
+⚠ [结局] 多个最终flag
+⚠ [考核] 不完整
+
+=== 错误 (2) ===
+✗ [主线链] 断裂
+✗ [城镇解锁] 不完整
+
+=== 美术资源缺口 ===
+敌人无PNG(10): shadow_ranger, shadow_wolf_pup, mountain_bandit, wind_drake, shadow_assassin, corrupt_priest, flesh_golem, crystal_scorpion, void_spawn, fire_lizard
+NPC无PNG(0): 
+
+结论: 需修复

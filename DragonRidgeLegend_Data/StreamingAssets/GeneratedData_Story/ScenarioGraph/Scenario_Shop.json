@@ -1,0 +1,30 @@
+{
+  "scenario_shop_hero_blade": {
+    "scenarioKey": "scenario_shop_hero_blade",
+    "nameKey": "scenario_name_hero_blade",
+    "startNode": "node_blade_purchase",
+    "triggerType": "item_purchased|weapon_4",
+    "nodes": {
+      "node_blade_purchase": {
+        "type": "dialogue",
+        "speaker": "npc_hans",
+        "textKey": "dialogue_hans_hero_blade",
+        "next": "node_blade_glow"
+      },
+      "node_blade_glow": {
+        "type": "cutscene",
+        "textKey": "cinematic_hero_blade_glow",
+        "duration": "0",
+        "next": "node_blade_action"
+      },
+      "node_blade_action": {
+        "type": "action",
+        "action": "achieve|big_spender|set_flag|obtained_hero_blade",
+        "next": "node_end"
+      },
+      "node_end": {
+        "type": "end"
+      }
+    }
+  }
+}

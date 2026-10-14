@@ -1,0 +1,182 @@
+{
+  "1": {
+    "level": "1",
+    "titleKey": "title_village_boy",
+    "xpRequired": "50",
+    "hpGain": "0",
+    "atkGain": "0",
+    "defGain": "0",
+    "skillsUnlocked": ""
+  },
+  "2": {
+    "level": "2",
+    "titleKey": "title_trainee",
+    "xpRequired": "90",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": "skill_power_strike"
+  },
+  "3": {
+    "level": "3",
+    "titleKey": "title_adventurer",
+    "xpRequired": "130",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": "skill_whirlwind"
+  },
+  "4": {
+    "level": "4",
+    "titleKey": "title_elite_warrior",
+    "xpRequired": "170",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": "skill_battle_cry"
+  },
+  "5": {
+    "level": "5",
+    "titleKey": "title_aspiring_hero",
+    "xpRequired": "210",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": "skill_last_stand"
+  },
+  "6": {
+    "level": "6",
+    "titleKey": "title_dragon_slayer",
+    "xpRequired": "250",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": ""
+  },
+  "7": {
+    "level": "7",
+    "titleKey": "title_legendary_hero",
+    "xpRequired": "290",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": ""
+  },
+  "8": {
+    "level": "8",
+    "titleKey": "title_legendary_hero",
+    "xpRequired": "330",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": ""
+  },
+  "9": {
+    "level": "9",
+    "titleKey": "title_legendary_hero",
+    "xpRequired": "370",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": ""
+  },
+  "10": {
+    "level": "10",
+    "titleKey": "title_legendary_hero",
+    "xpRequired": "410",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": ""
+  },
+  "11": {
+    "level": "11",
+    "titleKey": "",
+    "xpRequired": "450",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": ""
+  },
+  "12": {
+    "level": "12",
+    "titleKey": "",
+    "xpRequired": "490",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": ""
+  },
+  "13": {
+    "level": "13",
+    "titleKey": "",
+    "xpRequired": "530",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": ""
+  },
+  "14": {
+    "level": "14",
+    "titleKey": "",
+    "xpRequired": "570",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": ""
+  },
+  "15": {
+    "level": "15",
+    "titleKey": "",
+    "xpRequired": "610",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": ""
+  },
+  "16": {
+    "level": "16",
+    "titleKey": "",
+    "xpRequired": "650",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": ""
+  },
+  "17": {
+    "level": "17",
+    "titleKey": "",
+    "xpRequired": "690",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": ""
+  },
+  "18": {
+    "level": "18",
+    "titleKey": "",
+    "xpRequired": "730",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": ""
+  },
+  "19": {
+    "level": "19",
+    "titleKey": "",
+    "xpRequired": "770",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": ""
+  },
+  "20": {
+    "level": "20",
+    "titleKey": "",
+    "xpRequired": "810",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": ""
+  }
+}

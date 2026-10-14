@@ -1,0 +1,13 @@
+{
+  "inn_boar_rest": {
+    "innKey": "boar_rest_inn",
+    "nameKey": "inn_name_boar_rest",
+    "npcKey": "npc_martha",
+    "baseCost": "30",
+    "costPerLevel": "2",
+    "maxCost": "60",
+    "restoreType": "full",
+    "greetingKeyLow": "inn_greeting_low_hp",
+    "greetingKeyNormal": "inn_greeting_normal"
+  }
+}

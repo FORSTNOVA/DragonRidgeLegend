@@ -1,0 +1,37 @@
+{
+  "reward_first_kill": {
+    "achieveKey": "achieve_first_kill",
+    "rewardType": "gold",
+    "rewardAmount": "50"
+  },
+  "reward_ten_kills": {
+    "achieveKey": "achieve_ten_kills",
+    "rewardType": "gold",
+    "rewardAmount": "100"
+  },
+  "reward_fifty_kills": {
+    "achieveKey": "achieve_fifty_kills",
+    "rewardType": "title",
+    "rewardKey": "title_elite_warrior"
+  },
+  "reward_first_boss": {
+    "achieveKey": "achieve_first_boss",
+    "rewardType": "title",
+    "rewardKey": "title_dragon_slayer"
+  },
+  "reward_forest_clear": {
+    "achieveKey": "achieve_forest_clear",
+    "rewardType": "potion",
+    "rewardAmount": "3"
+  },
+  "reward_cavern_clear": {
+    "achieveKey": "achieve_cavern_clear",
+    "rewardType": "potion",
+    "rewardAmount": "3"
+  },
+  "reward_all_skills": {
+    "achieveKey": "achieve_all_skills",
+    "rewardType": "title",
+    "rewardKey": "title_legendary_hero"
+  }
+}

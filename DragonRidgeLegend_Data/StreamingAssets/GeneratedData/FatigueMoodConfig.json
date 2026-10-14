@@ -1,0 +1,21 @@
+{
+  "fatigueTiers": {
+    "fresh":    { "tier": 1, "min": 0,  "max": 19, "label": "精力充沛", "eff": 1.2, "canExplore": true,  "canTrain": true },
+    "weary":    { "tier": 2, "min": 20, "max": 39, "label": "略感疲惫", "eff": 1.0, "canExplore": true,  "canTrain": true },
+    "tired":    { "tier": 3, "min": 40, "max": 59, "label": "疲惫",     "eff": 0.8, "canExplore": true,  "canTrain": true },
+    "drained":  { "tier": 4, "min": 60, "max": 79, "label": "精疲力竭", "eff": 0.5, "canExplore": false, "canTrain": true },
+    "exhausted":{ "tier": 5, "min": 80, "max": 100,"label": "体力透支", "eff": 0.3, "canExplore": false, "canTrain": false }
+  },
+  "moodTiers": {
+    "depressed": { "tier": 1, "min": 0,  "max": 19, "label": "低落", "eff": 0.6, "xpMult": 0.6, "apBonus": -2 },
+    "downcast":  { "tier": 2, "min": 20, "max": 39, "label": "消沉", "eff": 0.8, "xpMult": 0.8, "apBonus": -1 },
+    "calm":      { "tier": 3, "min": 40, "max": 59, "label": "平静", "eff": 1.0, "xpMult": 1.0, "apBonus": 0 },
+    "happy":     { "tier": 4, "min": 60, "max": 79, "label": "愉悦", "eff": 1.1, "xpMult": 1.1, "apBonus": 1 },
+    "elated":    { "tier": 5, "min": 80, "max": 100,"label": "振奋", "eff": 1.2, "xpMult": 1.2, "apBonus": 2 }
+  },
+  "weeklyDecay": {
+    "fatigueDecay": 5,
+    "moodRegression": 2,
+    "moodNeutral": 50
+  }
+}

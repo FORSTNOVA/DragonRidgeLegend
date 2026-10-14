@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>实时音频频谱可视化器</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #06060c;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    color: #e8e8f0;
+    user-select: none;
+  }
+  #stage { position: fixed; inset: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* 顶部标题 */
+  .title {
+    position: fixed; top: 22px; left: 0; right: 0;
+    text-align: center; pointer-events: none;
+    font-size: 13px; letter-spacing: 6px; text-transform: uppercase;
+    color: rgba(255,255,255,0.45); font-weight: 300;
+    text-shadow: 0 0 12px rgba(120,160,255,0.4);
+  }
+  .title b { color: rgba(255,255,255,0.85); font-weight: 600; letter-spacing: 4px; }
+
+  /* 底部控制栏 */
+  .hud {
+    position: fixed; bottom: 26px; left: 0; right: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    z-index: 10;
+  }
+  .btn {
+    width: 64px; height: 64px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(20,22,38,0.55);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    color: #fff; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+  .btn:hover { transform: scale(1.06); border-color: rgba(120,180,255,0.6);
+    box-shadow: 0 6px 30px rgba(80,140,255,0.4), inset 0 1px 0 rgba(255,255,255,0.12); }
+  .btn:active { transform: scale(0.96); }
+  .btn svg { width: 26px; height: 26px; fill: #fff; }
+  .hint { font-size: 11px; letter-spacing: 2px; color: rgba(255,255,255,0.3); }
+  .hint kbd {
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 4px;
+    padding: 1px 6px; font-size: 10px; font-family: inherit;
+    color: rgba(255,255,255,0.55); background: rgba(255,255,255,0.05);
+  }
+  @media (max-width: 520px) { .title { font-size: 11px; letter-spacing: 4px; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+</div>
+
+<div class="title"><b>SPECTRUM</b> &nbsp;·&nbsp; 实时音频频谱可视化</div>
+
+<div class="hud">
+  <button class="btn" id="toggle" title="播放 / 暂停" aria-label="播放或暂停">
+    <svg id="icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+  </button>
+  <div class="hint">按 <kbd>空格</kbd> 切换播放</div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const canvas = document.getElementById('cv');
+  const ctx = canvas.getContext('2d');
+  const toggleBtn = document.getElementById('toggle');
+  const icon = document.getElementById('icon');
+
+  const PLAY_PATH  = "M8 5v14l11-7z";
+  const PAUSE_PATH = "M6 5h4v14H6zM14 5h4v14h-4z";
+
+  // ---- 配置 ----
+  const BAR_COUNT = 64;        // 64 根频谱柱条
+  const RING_POINTS = 160;     // 环形波形采样点
+  const SMOOTH = 0.28;         // 频谱柱平滑系数
+  const WAVE_SMOOTH = 0.32;    // 环形波形平滑系数
+  const BEAT_INTERVAL = 0.48;  // 模拟节拍间隔(秒)
+
+  // ---- 状态 ----
+  let W = 0, H = 0, DPR = 1;
+  let freq = new Float32Array(BAR_COUNT);
+  let freqTarget = new Float32Array(BAR_COUNT);
+  let wave = new Float32Array(RING_POINTS);
+  let waveTarget = new Float32Array(RING_POINTS);
+  let playing = true;
+  let t = 0;            // 累计时间(秒)
+  let beatTimer = 0;
+  let beatPulse = 0;    // 节拍冲击量 0~1
+  let lastTs = 0;
+
+  // ---- 尺寸 / DPR ----
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---- 圆角矩形兼容 ----
+  function roundRect(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    if (r < 0) r = 0;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  // ---- 模拟数据更新 ----
+  function updateData(dt) {
+    if (playing) {
+      t += dt;
+      beatTimer += dt;
+      if (beatTimer >= BEAT_INTERVAL) {
+        beatTimer -= BEAT_INTERVAL;
+        beatPulse = 1; // 触发一次节拍冲击
+      }
+    }
+    beatPulse *= Math.pow(0.0001, dt); // 节拍衰减
+
+    // 频谱柱：低频更响 + 正弦波 + 多谐波 + 随机噪声 + 节拍
+    for (let i = 0; i < BAR_COUNT; i++) {
+      const phase = i * 0.24;
+      const envelope = Math.pow(1 - i / BAR_COUNT, 0.55); // 低频包络
+      let v = 0;
+      if (playing) {
+        v  = (Math.sin(t * 2.1 + phase) * 0.5 + 0.5);
+        v += Math.sin(t * 4.7 + phase * 2.1) * 0.18;
+        v += Math.sin(t * 0.8 + i * 0.07) * 0.12;          // 慢漂移
+        v += (Math.random() - 0.5) * 0.14;                 // 随机噪声
+        v *= envelope;
+        v += beatPulse * envelope * 0.55;                  // 节拍冲击
+      }
+      v = v < 0 ? 0 : (v > 1 ? 1 : v);
+      freqTarget[i] = v;
+      freq[i] += (freqTarget[i] - freq[i]) * (playing ? SMOOTH : SMOOTH * 1.4);
+    }
+
+    // 环形波形：双正弦叠加 + 噪声 + 节拍
+    for (let i = 0; i < RING_POINTS; i++) {
+      const a = i / RING_POINTS * Math.PI * 2;
+      let v = 0;
+      if (playing) {
+        v  = Math.sin(t * 3.0 + i * 0.40) * 0.5 + 0.5;
+        v += Math.sin(t * 1.6 + a * 3) * 0.22;
+        v += Math.sin(t * 6.2 + i * 0.13) * 0.10;
+        v += (Math.random() - 0.5) * 0.10;
+        v += beatPulse * 0.45;
+      }
+      v = v < 0 ? 0 : (v > 1 ? 1 : v);
+      waveTarget[i] = v;
+      wave[i] += (waveTarget[i] - wave[i]) * (playing ? WAVE_SMOOTH : WAVE_SMOOTH * 1.5);
+    }
+  }
+
+  // ---- 绘制 ----
+  function draw() {
+    // 半透明覆盖 -> 运动模糊拖尾
+    ctx.fillStyle = 'rgba(6,6,12,0.22)';
+    ctx.fillRect(0, 0, W, H);
+
+    const cx = W / 2;
+    const cy = H * 0.42;
+    const baseR = Math.max(40, Math.min(W, H) * 0.15);
+
+    // ===== 中央环形波形 =====
+    // 内层柔光圆
+    const innerGlow = ctx.createRadialGradient(cx, cy, baseR * 0.2, cx, cy, baseR * 1.1);
+    innerGlow.addColorStop(0, `rgba(90,150,255,${0.10 + beatPulse * 0.12})`);
+    innerGlow.addColorStop(1, 'rgba(90,150,255,0)');
+    ctx.fillStyle = innerGlow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, baseR * 1.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 环形波形路径
+    ctx.beginPath();
+    for (let i = 0; i <= RING_POINTS; i++) {
+      const idx = i % RING_POINTS;
+      const a = idx / RING_POINTS * Math.PI * 2 - Math.PI / 2;
+      const r = baseR + wave[idx] * baseR * 0.6;
+      const x = cx + Math.cos(a) * r;
+      const y = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+
+    // 彩虹描边
+    const ringGrad = ctx.createLinearGradient(cx - baseR, cy - baseR, cx + baseR, cy + baseR);
+    ringGrad.addColorStop(0.00, '#ff3b6b');
+    ringGrad.addColorStop(0.33, '#ffd23b');
+    ringGrad.addColorStop(0.66, '#3bf0ff');
+    ringGrad.addColorStop(1.00, '#a93bff');
+    ctx.strokeStyle = ringGrad;
+    ctx.lineWidth = 2.4;
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = 'rgba(80,170,255,0.9)';
+    ctx.shadowBlur = 16;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // 中心节拍核心
+    ctx.beginPath();
+    ctx.arc(cx, cy, baseR * (0.42 + beatPulse * 0.18), 0, Math.PI * 2);
+    const coreGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, baseR * 0.6);
+    coreGrad.addColorStop(0, `rgba(180,210,255,${0.18 + beatPulse * 0.25})`);
+    coreGrad.addColorStop(1, 'rgba(180,210,255,0)');
+    ctx.fillStyle = coreGrad;
+    ctx.fill();
+
+    // ===== 底部频谱柱条 =====
+    const baseY = H * 0.84;
+    const areaH = H * 0.5;
+    const sidePad = Math.max(16, W * 0.03);
+    const gap = Math.max(1.5, (W - sidePad * 2) / BAR_COUNT * 0.18);
+    const barW = (W - sidePad * 2 - gap * (BAR_COUNT - 1)) / BAR_COUNT;
+
+    for (let i = 0; i < BAR_COUNT; i++) {
+      const h = Math.max(2, freq[i] * areaH);
+      const x = sidePad + i * (barW + gap);
+      const hue = (i / BAR_COUNT) * 285; // 红 -> 紫
+      const grad = ctx.createLinearGradient(0, baseY - h, 0, baseY);
+      grad.addColorStop(0, `hsl(${hue}, 100%, 66%)`);
+      grad.addColorStop(0.6, `hsl(${hue}, 95%, 52%)`);
+      grad.addColorStop(1, `hsl(${hue}, 85%, 32%)`);
+      ctx.fillStyle = grad;
+      ctx.shadowColor = `hsl(${hue}, 100%, 55%)`;
+      ctx.shadowBlur = 10;
+      roundRect(x, baseY - h, barW, h, Math.min(barW / 2, 4));
+      ctx.fill();
+
+      // 顶部高光小帽
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = `hsla(${hue}, 100%, 80%, 0.85)`;
+      roundRect(x, baseY - h, barW, Math.min(3, h), Math.min(barW / 2, 4));
+      ctx.fill();
+
+      // 底部镜像淡反射
+      const refH = h * 0.28;
+      const refGrad = ctx.createLinearGradient(0, baseY, 0, baseY + refH);
+      refGrad.addColorStop(0, `hsla(${hue}, 90%, 45%, 0.28)`);
+      refGrad.addColorStop(1, `hsla(${hue}, 90%, 45%, 0)`);
+      ctx.fillStyle = refGrad;
+      ctx.fillRect(x, baseY, barW, refH);
+    }
+    ctx.shadowBlur = 0;
+  }
+
+  // ---- 主循环 ----
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    let dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    if (dt > 0.05) dt = 0.05; // 防止切后台后跳变
+    updateData(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  // ---- 控制 ----
+  function setPlaying(p) {
+    playing = p;
+    icon.innerHTML = '<path d="' + (playing ? PAUSE_PATH : PLAY_PATH) + '"/>';
+  }
+  setPlaying(true); // 初始播放中 -> 显示暂停图标
+
+  toggleBtn.addEventListener('click', () => setPlaying(!playing));
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { e.preventDefault(); setPlaying(!playing); }
+  });
+})();
+</script>
+</body>
+</html>

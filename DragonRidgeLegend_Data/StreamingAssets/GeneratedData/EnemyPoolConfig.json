@@ -1,0 +1,114 @@
+{
+  "woods": {
+    "poolKey": "woods",
+    "nameKey": "pool_name_woods",
+    "formations": [
+      { "formationId": "woods_slime", "weight": 40, "front": ["shadow_slime"], "back": [] },
+      { "formationId": "woods_boar", "weight": 35, "front": ["forest_boar"], "back": [] },
+      { "formationId": "woods_scout", "weight": 25, "front": ["goblin_scout"], "back": [] }
+    ]
+  },
+  "cavern": {
+    "poolKey": "cavern",
+    "nameKey": "pool_name_cavern",
+    "formations": [
+      { "formationId": "cavern_goblin", "weight": 35, "front": ["goblin_warrior"], "back": [] },
+      { "formationId": "cavern_skeleton", "weight": 30, "front": ["skeleton_guard"], "back": [] },
+      { "formationId": "cavern_mage", "weight": 20, "front": ["dark_mage"], "back": [] },
+      { "formationId": "cavern_cultist", "weight": 15, "front": ["dark_cultist"], "back": [] }
+    ]
+  },
+  "peak": {
+    "poolKey": "peak",
+    "nameKey": "pool_name_peak",
+    "formations": [
+      { "formationId": "peak_void_knight", "weight": 40, "front": ["void_knight"], "back": [] },
+      { "formationId": "peak_void_voice", "weight": 30, "front": ["void_voice"], "back": [] },
+      { "formationId": "peak_netharion", "weight": 30, "front": ["netharion"], "back": [] }
+    ]
+  },
+  "boulder_mines": {
+    "poolKey": "boulder_mines",
+    "nameKey": "pool_name_boulder_mines",
+    "formations": [
+      { "formationId": "bm_wolf", "weight": 40, "front": ["shadow_wolf"], "back": [] },
+      { "formationId": "bm_golem", "weight": 30, "front": ["rock_golem"], "back": [] },
+      { "formationId": "bm_whelp", "weight": 30, "front": ["shadow_whelp"], "back": [] }
+    ]
+  },
+  "boulder_pass": {
+    "poolKey": "boulder_pass",
+    "nameKey": "pool_name_boulder_pass",
+    "formations": [
+      { "formationId": "bp_bandit", "weight": 40, "front": ["bandit_scout"], "back": [] },
+      { "formationId": "bp_bandit_pair", "weight": 30, "front": ["bandit_scout"], "back": ["mountain_bandit"] },
+      { "formationId": "bp_corrupt", "weight": 30, "front": ["corrupt_knight"], "back": [] }
+    ]
+  },
+  "luminara_plains": {
+    "poolKey": "luminara_plains",
+    "nameKey": "pool_name_luminara_plains",
+    "formations": [
+      { "formationId": "lp_stalker", "weight": 35, "front": ["shadow_stalker"], "back": [] },
+      { "formationId": "lp_mage", "weight": 30, "front": ["corrupted_mage"], "back": [] },
+      { "formationId": "lp_beast", "weight": 20, "front": ["shadow_beast"], "back": [] },
+      { "formationId": "lp_scorpion", "weight": 15, "front": ["crystal_scorpion"], "back": [] }
+    ]
+  },
+  "luminara_ruins": {
+    "poolKey": "luminara_ruins",
+    "nameKey": "pool_name_luminara_ruins",
+    "formations": [
+      { "formationId": "lr_guardian", "weight": 40, "front": ["ancient_guardian"], "back": [] },
+      { "formationId": "lr_spirit", "weight": 30, "front": ["dragon_spirit"], "back": [] },
+      { "formationId": "lr_drake", "weight": 30, "front": ["wind_drake"], "back": [] }
+    ]
+  },
+  "capital_road": {
+    "poolKey": "capital_road",
+    "nameKey": "pool_name_capital_road",
+    "formations": [
+      { "formationId": "cr_knight", "weight": 35, "front": ["shadow_knight"], "back": [] },
+      { "formationId": "cr_traitor", "weight": 35, "front": ["royal_traitor"], "back": [] },
+      { "formationId": "cr_assassin", "weight": 30, "front": ["shadow_assassin"], "back": [] }
+    ]
+  },
+  "capital_underground": {
+    "poolKey": "capital_underground",
+    "nameKey": "pool_name_capital_underground",
+    "formations": [
+      { "formationId": "cu_elite", "weight": 35, "front": ["shadow_elite"], "back": [] },
+      { "formationId": "cu_bishop", "weight": 30, "front": ["dark_bishop"], "back": [] },
+      { "formationId": "cu_priest", "weight": 20, "front": ["corrupt_priest"], "back": [] },
+      { "formationId": "cu_golem", "weight": 15, "front": ["flesh_golem"], "back": [] }
+    ]
+  },
+  "eastern_wilds": {
+    "poolKey": "eastern_wilds",
+    "nameKey": "pool_name_eastern_wilds",
+    "formations": [
+      { "formationId": "ew_spider", "weight": 35, "front": ["venom_spider"], "back": [] },
+      { "formationId": "ew_spirit", "weight": 30, "front": ["forest_spirit"], "back": [] },
+      { "formationId": "ew_guardian", "weight": 35, "front": ["wild_guardian"], "back": [] }
+    ]
+  },
+  "dragon_shrine": {
+    "poolKey": "dragon_shrine",
+    "nameKey": "pool_name_dragon_shrine",
+    "formations": [
+      { "formationId": "ds_tooth", "weight": 25, "front": ["dragon_tooth_soldier"], "back": [] },
+      { "formationId": "ds_rift", "weight": 20, "front": ["rift_creature"], "back": [] },
+      { "formationId": "ds_berserker", "weight": 20, "front": ["dragon_blood_berserker"], "back": [] },
+      { "formationId": "ds_golem", "weight": 20, "front": ["ancient_dragon_golem"], "back": [] },
+      { "formationId": "ds_selvator", "weight": 15, "front": ["memory_of_selvator"], "back": [] }
+    ]
+  },
+  "dream_realm": {
+    "poolKey": "dream_realm",
+    "nameKey": "pool_name_dream_realm",
+    "formations": [
+      { "formationId": "dr_void_spawn", "weight": 60, "front": ["void_spawn"], "back": [] },
+      { "formationId": "dr_rift", "weight": 40, "front": ["rift_creature"], "back": [] }
+    ]
+  }
+}

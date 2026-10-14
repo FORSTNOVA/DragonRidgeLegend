@@ -1,0 +1,68 @@
+{
+  "quest_prologue": {
+    "questKey": "quest_prologue",
+    "nameKey": "quest_name_prologue",
+    "descKey": "quest_desc_prologue",
+    "nextQuest": "quest_forest_start"
+  },
+  "quest_forest_start": {
+    "questKey": "quest_forest_start",
+    "nameKey": "quest_name_forest_start",
+    "descKey": "quest_desc_forest_start",
+    "nextQuest": "quest_forest_continue"
+  },
+  "quest_forest_continue": {
+    "questKey": "quest_forest_continue",
+    "nameKey": "quest_name_forest_continue",
+    "descKey": "quest_desc_forest_continue",
+    "nextQuest": "quest_forest_cleared"
+  },
+  "quest_forest_cleared": {
+    "questKey": "quest_forest_cleared",
+    "nameKey": "quest_name_forest_cleared",
+    "descKey": "quest_desc_forest_cleared",
+    "nextQuest": "quest_cavern_start"
+  },
+  "quest_cavern_start": {
+    "questKey": "quest_cavern_start",
+    "nameKey": "quest_name_cavern_start",
+    "descKey": "quest_desc_cavern_start",
+    "nextQuest": "quest_cavern_deeper"
+  },
+  "quest_cavern_deeper": {
+    "questKey": "quest_cavern_deeper",
+    "nameKey": "quest_name_cavern_deeper",
+    "descKey": "quest_desc_cavern_deeper",
+    "nextQuest": "quest_cavern_boss"
+  },
+  "quest_cavern_boss": {
+    "questKey": "quest_cavern_boss",
+    "nameKey": "quest_name_cavern_boss",
+    "descKey": "quest_desc_cavern_boss",
+    "nextQuest": "quest_cavern_cleared"
+  },
+  "quest_cavern_cleared": {
+    "questKey": "quest_cavern_cleared",
+    "nameKey": "quest_name_cavern_cleared",
+    "descKey": "quest_desc_cavern_cleared",
+    "nextQuest": "quest_peak_start"
+  },
+  "quest_peak_start": {
+    "questKey": "quest_peak_start",
+    "nameKey": "quest_name_peak_start",
+    "descKey": "quest_desc_peak_start",
+    "nextQuest": "quest_peak_final"
+  },
+  "quest_peak_final": {
+    "questKey": "quest_peak_final",
+    "nameKey": "quest_name_peak_final",
+    "descKey": "quest_desc_peak_final",
+    "nextQuest": "quest_game_completed"
+  },
+  "quest_game_completed": {
+    "questKey": "quest_game_completed",
+    "nameKey": "quest_name_game_completed",
+    "descKey": "quest_desc_game_completed",
+    "nextQuest": ""
+  }
+}

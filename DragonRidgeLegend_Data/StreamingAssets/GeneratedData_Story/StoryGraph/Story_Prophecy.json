@@ -1,0 +1,56 @@
+{
+  "story_prologue": {
+    "storyKey": "story_prologue",
+    "nameKey": "story_name_prologue",
+    "chapter": "0",
+    "startNode": "node_intro",
+    "triggerType": "game_start",
+    "nodes": {
+      "node_intro": {
+        "type": "cutscene",
+        "textKey": "cinematic_intro_01",
+        "duration": "0",
+        "next": "node_intro_2"
+      },
+      "node_intro_2": {
+        "type": "cutscene",
+        "textKey": "cinematic_intro_02",
+        "duration": "0",
+        "next": "node_intro_3"
+      },
+      "node_intro_3": {
+        "type": "cutscene",
+        "textKey": "cinematic_intro_03",
+        "duration": "0",
+        "next": "node_intro_4"
+      },
+      "node_intro_4": {
+        "type": "cutscene",
+        "textKey": "cinematic_intro_04",
+        "duration": "0",
+        "next": "node_elder_gives_sword"
+      },
+      "node_elder_gives_sword": {
+        "type": "dialogue",
+        "speaker": "npc_elder_allen",
+        "textKey": "dialogue_elder_gives_sword",
+        "next": "node_elder_quote"
+      },
+      "node_elder_quote": {
+        "type": "dialogue",
+        "speaker": "npc_elder_allen",
+        "textKey": "dialogue_elder_quote_start",
+        "next": "node_town_start"
+      },
+      "node_town_start": {
+        "type": "action",
+        "action": "set_flag|intro_shown|set_quest|quest_prologue|unlock_zone|woods",
+        "next": "node_end"
+      },
+      "node_end": {
+        "type": "end",
+        "nextStory": "story_forest"
+      }
+    }
+  }
+}

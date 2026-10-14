@@ -1,0 +1,32 @@
+{
+  "scenario_dream": {
+    "scenarioKey": "scenario_dream",
+    "nameKey": "scenario_name_dream",
+    "startNode": "node_dream_start",
+    "triggerType": "inn_rest",
+    "triggerCondition": "flag|forest_entered|random|0.4",
+    "nodes": {
+      "node_dream_start": {
+        "type": "cutscene",
+        "textKey": "cinematic_dream_start",
+        "duration": "0",
+        "next": "node_dream_voice"
+      },
+      "node_dream_voice": {
+        "type": "dialogue",
+        "speaker": "npc_mystery_voice",
+        "textKey": "dialogue_mystery_voice_dream",
+        "next": "node_dream_wake"
+      },
+      "node_dream_wake": {
+        "type": "dialogue",
+        "speaker": "narrator",
+        "textKey": "narrative_dream_wake",
+        "next": "node_end"
+      },
+      "node_end": {
+        "type": "end"
+      }
+    }
+  }
+}

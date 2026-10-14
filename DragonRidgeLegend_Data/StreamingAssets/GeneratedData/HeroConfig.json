@@ -1,0 +1,13 @@
+{
+  "1": {"key":"heroName","value":"里奥","descKey":"hero_name_desc"},
+  "2": {"key":"heroNameKey","value":"hero_name_rio","descKey":""},
+  "3": {"key":"heroBaseHp","value":"50","descKey":""},
+  "4": {"key":"heroBaseAtk","value":"5","descKey":""},
+  "5": {"key":"heroBaseDef","value":"2","descKey":""},
+  "6": {"key":"heroStartLevel","value":"1","descKey":""},
+  "7": {"key":"heroStartGold","value":"30","descKey":""},
+  "8": {"key":"heroStartPotions","value":"3","descKey":""},
+  "9": {"key":"heroStartXp","value":"0","descKey":""},
+  "10":{"key":"unarmedWeaponName","value":"拳头","descKey":""},
+  "11":{"key":"unarmedArmorName","value":"破布衣","descKey":""}
+}

@@ -1,0 +1,106 @@
+{
+  "achieve_first_kill": {
+    "key": "first_kill",
+    "nameKey": "achieve_name_first_kill",
+    "descKey": "achieve_desc_first_kill",
+    "conditionType": "kill_count",
+    "conditionParam": "1",
+    "hidden": "0"
+  },
+  "achieve_ten_kills": {
+    "key": "ten_kills",
+    "nameKey": "achieve_name_ten_kills",
+    "descKey": "achieve_desc_ten_kills",
+    "conditionType": "kill_count",
+    "conditionParam": "10",
+    "hidden": "0"
+  },
+  "achieve_fifty_kills": {
+    "key": "fifty_kills",
+    "nameKey": "achieve_name_fifty_kills",
+    "descKey": "achieve_desc_fifty_kills",
+    "conditionType": "kill_count",
+    "conditionParam": "50",
+    "hidden": "0"
+  },
+  "achieve_first_level": {
+    "key": "first_level",
+    "nameKey": "achieve_name_first_level",
+    "descKey": "achieve_desc_first_level",
+    "conditionType": "hero_level",
+    "conditionParam": "2",
+    "hidden": "0"
+  },
+  "achieve_mid_level": {
+    "key": "mid_level",
+    "nameKey": "achieve_name_mid_level",
+    "descKey": "achieve_desc_mid_level",
+    "conditionType": "hero_level",
+    "conditionParam": "5",
+    "hidden": "0"
+  },
+  "achieve_first_boss": {
+    "key": "first_boss",
+    "nameKey": "achieve_name_first_boss",
+    "descKey": "achieve_desc_first_boss",
+    "conditionType": "boss_defeated",
+    "conditionParam": "enemy_dragon_boss",
+    "hidden": "0"
+  },
+  "achieve_rich": {
+    "key": "rich",
+    "nameKey": "achieve_name_rich",
+    "descKey": "achieve_desc_rich",
+    "conditionType": "gold_amount",
+    "conditionParam": "500",
+    "hidden": "0"
+  },
+  "achieve_big_spender": {
+    "key": "big_spender",
+    "nameKey": "achieve_name_big_spender",
+    "descKey": "achieve_desc_big_spender",
+    "conditionType": "own_item",
+    "conditionParam": "weapon_4",
+    "hidden": "0"
+  },
+  "achieve_survivor": {
+    "key": "survivor",
+    "nameKey": "achieve_name_survivor",
+    "descKey": "achieve_desc_survivor",
+    "conditionType": "survive_at_one_hp",
+    "conditionParam": "1",
+    "hidden": "0"
+  },
+  "achieve_combo3": {
+    "key": "combo3",
+    "nameKey": "achieve_name_combo3",
+    "descKey": "achieve_desc_combo3",
+    "conditionType": "combo_streak",
+    "conditionParam": "3",
+    "hidden": "0"
+  },
+  "achieve_all_skills": {
+    "key": "all_skills",
+    "nameKey": "achieve_name_all_skills",
+    "descKey": "achieve_desc_all_skills",
+    "conditionType": "skills_learned",
+    "conditionParam": "4",
+    "hidden": "0"
+  },
+  "achieve_forest_clear": {
+    "key": "forest_clear",
+    "nameKey": "achieve_name_forest_clear",
+    "descKey": "achieve_desc_forest_clear",
+    "conditionType": "zone_cleared",
+    "conditionParam": "woods",
+    "hidden": "0"
+  },
+  "achieve_cavern_clear": {
+    "key": "cavern_clear",
+    "nameKey": "achieve_name_cavern_clear",
+    "descKey": "achieve_desc_cavern_clear",
+    "conditionType": "zone_cleared",
+    "conditionParam": "cavern",
+    "hidden": "0"
+  }
+}

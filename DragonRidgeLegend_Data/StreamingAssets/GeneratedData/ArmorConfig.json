@@ -1,0 +1,38 @@
+{
+  "armor_1": {
+    "key": "armor_leather_vest",
+    "nameKey": "armor_name_leather_vest",
+    "descKey": "armor_desc_leather_vest",
+    "atkBonus": "0",
+    "defBonus": "2",
+    "cost": "35",
+    "tier": "1"
+  },
+  "armor_2": {
+    "key": "armor_chainmail",
+    "nameKey": "armor_name_chainmail",
+    "descKey": "armor_desc_chainmail",
+    "atkBonus": "0",
+    "defBonus": "5",
+    "cost": "150",
+    "tier": "2"
+  },
+  "armor_3": {
+    "key": "armor_plate",
+    "nameKey": "armor_name_plate",
+    "descKey": "armor_desc_plate",
+    "atkBonus": "0",
+    "defBonus": "8",
+    "cost": "350",
+    "tier": "3"
+  },
+  "armor_4": {
+    "key": "armor_dragon_scale",
+    "nameKey": "armor_name_dragon_scale",
+    "descKey": "armor_desc_dragon_scale",
+    "atkBonus": "0",
+    "defBonus": "14",
+    "cost": "800",
+    "tier": "4"
+  }
+}

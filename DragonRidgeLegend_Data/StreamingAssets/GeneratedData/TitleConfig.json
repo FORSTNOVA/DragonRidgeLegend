@@ -1,0 +1,9 @@
+{
+  "1": {"key":"title_village_boy",     "zh-CN":"村庄少年",  "desc":"梦想着成为英雄的起点"},
+  "2": {"key":"title_trainee",         "zh-CN":"见习战士",  "desc":"刚刚踏上冒险之旅"},
+  "3": {"key":"title_adventurer",      "zh-CN":"勇敢冒险者","desc":"在战斗中证明了勇气"},
+  "4": {"key":"title_elite_warrior",   "zh-CN":"精锐战士",  "desc":"技艺越发精湛"},
+  "5": {"key":"title_aspiring_hero",   "zh-CN":"准英雄",    "desc":"即将触碰英雄的边缘"},
+  "6": {"key":"title_dragon_slayer",   "zh-CN":"屠龙者",    "desc":"击败了传说之龙"},
+  "7": {"key":"title_legendary_hero",  "zh-CN":"传说英雄",  "desc":"成为了新的传说"}
+}

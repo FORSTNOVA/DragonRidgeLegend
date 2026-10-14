@@ -1,0 +1,160 @@
+{
+  "act_explore_woods": {
+    "key": "act_explore_woods",
+    "name": "低语森林探险",
+    "category": "combat",
+    "costAP": "2",
+    "costPatience": "0",
+    "requirements": { "minLevel": "1" },
+    "rewards": { "xp": "25", "goldMin": "10", "goldMax": "25", "fatigue": "5", "mood": "-2" },
+    "description": "前往低语森林战斗探险（约3场战斗），获得经验和战利品。"
+  },
+  "act_explore_cavern": {
+    "key": "act_explore_cavern",
+    "name": "暗影洞窟探索",
+    "category": "combat",
+    "costAP": "2",
+    "costPatience": "0",
+    "requirements": { "minLevel": "3" },
+    "rewards": { "xp": "50", "goldMin": "15", "goldMax": "35", "fatigue": "8", "mood": "-3" },
+    "description": "深入暗影洞窟（约4场战斗），面对更强大的敌人。"
+  },
+  "act_explore_peak": {
+    "key": "act_explore_peak",
+    "name": "龙脊峰攀登",
+    "category": "combat",
+    "costAP": "3",
+    "costPatience": "0",
+    "requirements": { "minLevel": "10" },
+    "rewards": { "xp": "80", "goldMin": "25", "goldMax": "60", "fatigue": "12", "mood": "-5" },
+    "description": "攀登龙脊峰（约5场战斗），最终决战之地，奖励丰厚但极其危险。"
+  },
+  "act_study_combat": {
+    "key": "act_study_combat",
+    "name": "战斗课程",
+    "category": "study",
+    "costAP": "2",
+    "costPatience": "0",
+    "requirements": {},
+    "rewards": { "stats": { "STR": "1", "CON": "0.5" }, "courseScore": "10", "fatigue": "3" },
+    "description": "在骑士学院学习战斗技巧，提升力量和体魄。"
+  },
+  "act_study_magic": {
+    "key": "act_study_magic",
+    "name": "魔法课程",
+    "category": "study",
+    "costAP": "2",
+    "costPatience": "0",
+    "requirements": {},
+    "rewards": { "stats": { "INT": "1", "WIL": "0.5" }, "courseScore": "10", "fatigue": "3" },
+    "description": "在辉石学院研习魔法理论，提升智力和意志。"
+  },
+  "act_work_blacksmith": {
+    "key": "act_work_blacksmith",
+    "name": "铁匠铺打工",
+    "category": "work",
+    "costAP": "2",
+    "costPatience": "0",
+    "requirements": { "minStats": { "STR": "3" } },
+    "rewards": { "gold": "30", "stats": { "STR": "0.5" }, "fatigue": "4", "mood": "-3" },
+    "description": "在汉斯的铁匠铺帮忙，获得金币和力量经验。"
+  },
+  "act_work_inn": {
+    "key": "act_work_inn",
+    "name": "旅店帮工",
+    "category": "work",
+    "costAP": "2",
+    "costPatience": "0",
+    "requirements": { "minStats": { "CHA": "3" } },
+    "rewards": { "gold": "25", "stats": { "CHA": "0.5" }, "fatigue": "3", "mood": "-1" },
+    "description": "在旅店帮忙接待客人，获得金币和魅力经验。"
+  },
+  "act_rest_inn": {
+    "key": "act_rest_inn",
+    "name": "旅店休息",
+    "category": "rest",
+    "costAP": "1",
+    "costPatience": "0",
+    "costGold": "30",
+    "requirements": {},
+    "rewards": { "fatigue": "-20", "mood": "5", "hp": "full" },
+    "description": "在旅店好好休息，大幅恢复疲劳和心情。"
+  },
+  "act_rest_home": {
+    "key": "act_rest_home",
+    "name": "在家休息",
+    "category": "rest",
+    "costAP": "1",
+    "costPatience": "0",
+    "requirements": {},
+    "rewards": { "fatigue": "-10", "mood": "3" },
+    "description": "在家简单休息，恢复少量疲劳。"
+  },
+  "act_read_book": {
+    "key": "act_read_book",
+    "name": "阅读古籍",
+    "category": "rest",
+    "costAP": "1",
+    "costPatience": "0",
+    "requirements": {},
+    "rewards": { "stats": { "INT": "0.5", "AGI": "0.3" }, "mood": "2", "fatigue": "1" },
+    "description": "在图书馆阅读古籍，提升智力和想象力。"
+  },
+  "act_train_str": {
+    "key": "act_train_str",
+    "name": "力量训练",
+    "category": "special",
+    "costAP": "1",
+    "costPatience": "0",
+    "requirements": {},
+    "rewards": { "stats": { "STR": "1.5" }, "fatigue": "5" },
+    "description": "在训练场进行力量训练。"
+  },
+  "act_meditate": {
+    "key": "act_meditate",
+    "name": "冥想",
+    "category": "special",
+    "costAP": "1",
+    "costPatience": "0",
+    "requirements": {},
+    "rewards": { "stats": { "WIL": "0.8", "AGI": "0.5" }, "mood": "3", "fatigue": "-5" },
+    "description": "在女神像前冥想，提升意志和想象力。"
+  },
+
+  "act_shop_weapon": {
+    "key": "act_shop_weapon",
+    "name": "购买武器",
+    "category": "shop",
+    "costAP": "0",
+    "costPatience": "0",
+    "requirements": {},
+    "rewards": {},
+    "description": "在铁匠汉斯那里挑选趁手的武器。攻击力越高越贵！",
+    "uiAction": "showShop",
+    "shopCategory": "weapon"
+  },
+  "act_shop_armor": {
+    "key": "act_shop_armor",
+    "name": "购买防具",
+    "category": "shop",
+    "costAP": "0",
+    "costPatience": "0",
+    "requirements": {},
+    "rewards": {},
+    "description": "在铁匠铺挑选结实的防具。好铠甲能救你一命！",
+    "uiAction": "showShop",
+    "shopCategory": "armor"
+  },
+  "act_shop_potion": {
+    "key": "act_shop_potion",
+    "name": "购买药水",
+    "category": "shop",
+    "costAP": "0",
+    "costPatience": "0",
+    "requirements": {},
+    "rewards": {},
+    "description": "25金币一瓶，最多带10瓶。旅店老板娘玛莎亲手调配！",
+    "uiAction": "showShop",
+    "shopCategory": "potion"
+  }
+}

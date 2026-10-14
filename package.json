@@ -1,0 +1,74 @@
+{
+  "name": "dragon-ridge-legend",
+  "version": "1.0.0",
+  "description": "龙脊传说 — 一个少年，一把剑，一段成为英雄的旅程",
+  "main": "main.js",
+  "author": "DragonRidge Studio",
+  "license": "MIT",
+  "scripts": {
+    "start": "node launch.js",
+    "start:safe": "node launch.js --safe-mode",
+    "start:debug": "node launch.js --devtools",
+    "build:win": "electron-builder --win portable",
+    "build:win:installer": "electron-builder --win",
+    "test": "node run_tests.js",
+    "test:quick": "node run_tests.js --quick",
+    "test:verify": "node _verify_optimization.js",
+    "test:level": "node verify_level_design_fixes.js",
+    "test:security": "node _verify_p0_security.js",
+    "lint": "eslint ."
+  },
+  "build": {
+    "appId": "com.dragonridge.legend",
+    "productName": "龙脊传说",
+    "directories": {
+      "output": "build"
+    },
+    "extraResources": [
+      {
+        "from": "DragonRidgeLegend_Data",
+        "to": "DragonRidgeLegend_Data"
+      },
+      {
+        "from": "Mod",
+        "to": "Mod"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "龙脊传说"
+    },
+    "asar": true,
+    "files": [
+      "main.js",
+      "preload.js",
+      "ipc_utils.js",
+      "src/**/*",
+      "package.json"
+    ]
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.0",
+    "eslint": "^10.12.0"
+  }
+}

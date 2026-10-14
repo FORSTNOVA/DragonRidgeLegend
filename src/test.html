@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Game Engine Test Runner</title>
+<style>
+body{background:#111;color:#ccc;font-family:monospace;padding:20px}
+h1{color:#f0c060} .pass{color:#4f4} .fail{color:#f44} .info{color:#8af}
+.section{border:1px solid #333;margin:10px 0;padding:10px}
+.summary{font-size:18px;margin:10px 0}
+</style>
+</head>
+<body>
+<h1>Dragon Ridge Legend — Engine Test Suite</h1>
+<div id="output"></div>
+<script>
+// ── Test infrastructure ──
+const results = { pass:0, fail:0, total:0, details:[] };
+const log = document.getElementById('output');
+
+function section(title) {
+  const d = document.createElement('div'); d.className='section';
+  d.innerHTML = '<h2>' + title + '</h2>';
+  log.appendChild(d);
+  return d;
+}
+function result(parent, ok, msg) {
+  results.total++;
+  const cls = ok ? 'pass' : 'fail';
+  if (ok) results.pass++; else results.fail++;
+  results.details.push({ok, msg});
+  const p = document.createElement('p');
+  p.className = cls;
+  p.textContent = (ok ? '✓ ' : '✗ ') + msg;
+  parent.appendChild(p);
+  console.log((ok ? 'PASS' : 'FAIL') + ': ' + msg);
+}
+function info(parent, msg) {
+  const p = document.createElement('p'); p.className='info';
+  p.textContent = '  ' + msg;
+  parent.appendChild(p);
+}
+function assert(ok, parent, msg) { result(parent, !!ok, msg); return !!ok; }
+function assertEq(a, b, parent, msg) { return assert(a === b, parent, msg + ' (' + JSON.stringify(a) + ' === ' + JSON.stringify(b) + ')'); }
+function assertGt(a, b, parent, msg) { return assert(a > b, parent, msg + ' (' + a + ' > ' + b + ')'); }
+</script>
+
+<!-- Load all engine modules (same order as index.html) -->
+<script src="engine/config_loader.js"></script>
+<script src="engine/save_manager.js"></script>
+<script src="engine/mod_manager.js"></script>
+<script src="engine/lua_runtime.js"></script>
+<script src="engine/status_effects.js"></script>
+<script src="engine/ending_system.js"></script>
+<script src="engine/random_events.js"></script>
+<script src="engine/level_system.js"></script>
+<script src="engine/skill_system.js"></script>
+<script src="engine/achievement_system.js"></script>
+<script src="engine/shop_system.js"></script>
+<script src="engine/story_engine.js"></script>
+<script src="engine/dialogue_engine.js"></script>
+<script src="engine/battle_system.js"></script>
+<script src="engine/core.js"></script>
+
+<script>
+async function runTests() {
+  // ── Test 1: Config Loading ──
+  let s = section('1. Config Loading');
+  try {
+    await window.Config.init('zh-CN');
+    assert(window.Config.loaded, s, 'Config initialized');
+
+    const tables = ['HeroConfig','EnemyConfig','SkillConfig','WeaponConfig','ArmorConfig',
+      'ConsumableConfig','ShopConfig','InnConfig','LevelCurve','TitleConfig',
+      'ZoneConfig','EnemyPoolConfig','GameParams','SkillEffects',
+      'DialogueConfig','QuestConfig','AchievementConfig','AchievementReward',
+      'NpcConfig','NpcDialogue'];
+    for (const t of tables) {
+      const tbl = window.Config.getTable(t);
+      assert(tbl && Object.keys(tbl).length > 0, s, 'Table ' + t + ' loaded (' + Object.keys(tbl).length + ' entries)');
+    }
+
+    // Localization
+    assert(window.Config.get('game_title') !== 'game_title', s, 'Loc text: game_title = ' + window.Config.get('game_title'));
+    assertEq(window.Config.get('nonexistent_key'), 'nonexistent_key', s, 'Missing key returns key itself');
+
+    // Params
+    const critChance = window.Config.getParamNum('critChanceBase');
+    assertGt(critChance, 0, s, 'Param critChanceBase = ' + critChance);
+
+    // Hero config
+    const hc = window.Config.getHeroConfig();
+    assert(hc.heroName, s, 'HeroConfig: name=' + hc.heroName + ', baseHp=' + hc.heroBaseHp);
+
+    // Enemy pool（修复：数据已全面迁移到 formations 格式，旧 enemies 管道已废弃）
+    const formations = window.Config.getFormationsForZone('woods');
+    assert(formations && formations.length > 0, s, 'Enemy pool for woods: ' + (formations ? formations.length : 0) + ' formations');
+
+    // Story graph
+    const story = window.Config.getById('Story_Prophecy', 'story_prologue');
+    assert(story && story.startNode, s, 'Story_Prophecy loaded, startNode=' + (story ? story.startNode : 'undefined'));
+
+    const loc = window.Config.getTable('LocalText_zh-CN');
+    assert(loc && Object.keys(loc).length > 50, s, 'LocalText_zh-CN: ' + Object.keys(loc).length + ' entries');
+  } catch(e) {
+    result(s, false, 'Config loading error: ' + e.message + '\n' + e.stack);
+  }
+
+  // ── Test 2: Mod Manager ──
+  s = section('2. Mod Manager');
+  try {
+    await window.ModMgr.init(false);
+    const mods = window.ModMgr.getActiveMods();
+    info(s, 'Active mods: ' + mods.length);
+    assert(true, s, 'Mod manager initialized (no mods expected)');
+
+    // Apply overrides (should not break anything with no mods)
+    const overridden = await window.ModMgr.applyOverrides(window.Config.configs);
+    assert(overridden && Object.keys(overridden).length > 0, s, 'applyOverrides returned configs');
+  } catch(e) {
+    result(s, false, 'Mod manager error: ' + e.message);
+  }
+
+  // ── Test 3: Game Init & New Game ──
+  s = section('3. Game Init & New Game');
+  try {
+    await window.Game.init();
+    assert(window.Game.initialized, s, 'Game initialized');
+
+    window.Game.newGame();
+    const hero = window.Game.hero;
+    assert(hero, s, 'Hero created');
+    assert(hero.hp > 0, s, 'Hero has HP: ' + hero.hp + '/' + hero.maxHp);
+    assert(hero.level >= 1, s, 'Hero level: ' + hero.level);
+    assertEq(hero.gold, 30, s, 'Hero starts with 30 gold');
+    assertEq(hero.potions, 3, s, 'Hero starts with 3 potions');
+
+    const flags = window.Game.storyState;
+    assert(flags, s, 'StoryState created');
+    assertEq(flags.intro_shown, false, s, 'intro_shown starts false');
+    assertEq(flags.game_completed, false, s, 'game_completed starts false');
+  } catch(e) {
+    result(s, false, 'Game init error: ' + e.message + '\n' + e.stack);
+  }
+
+  // ── Test 4: Battle System ──
+  s = section('4. Battle System');
+  try {
+    const hero = window.Game.hero;
+    window.Game.hero.hp = window.Game.hero.maxHp;
+
+    // Start encounter in woods
+    const enemy = window.BattleSys.startEncounter(0, 'woods');
+    assert(enemy, s, 'Encounter started in woods');
+    assert(enemy.name, s, 'Enemy name: ' + enemy.name);
+    assert(enemy.hp > 0, s, 'Enemy HP: ' + enemy.hp);
+    assert(enemy.atk > 0, s, 'Enemy ATK: ' + enemy.atk);
+    info(s, 'Enemy level: ' + enemy.level + ', boss: ' + enemy.boss);
+
+    // Player attack
+    let result1 = window.BattleSys.playerAttack(hero);
+    assert(result1 !== null, s, 'Player attack executed');
+    // 修复：engine 返回字段是 enemyDead/dmg，原测试读 dead/damage 恒 undefined
+    if (result1.enemyDead) {
+      info(s, 'Enemy died in one hit! (crit or level advantage)');
+    } else {
+      info(s, 'Dealt ' + result1.dmg + ' damage, enemy HP: ' + enemy.hp + '/' + enemy.maxHp);
+    }
+
+    // If enemy survived, do enemy turn + another attack
+    if (!result1.enemyDead) {
+      window.BattleSys.enemyTurn(hero);
+      result(s, hero.hp > 0, 'Survived enemy turn, hero HP: ' + hero.hp);
+
+      let result2 = window.BattleSys.playerAttack(hero);
+      assert(result2, s, 'Second attack executed');
+    }
+
+    // Victory rewards
+    if (enemy.hp <= 0) {
+      const rewards = window.BattleSys.getVictoryRewards();
+      assert(rewards, s, 'Victory rewards: ' + rewards.xp + ' XP, ' + rewards.gold + ' gold');
+    }
+
+    // Reset for next test
+    window.BattleSys.endBattle();
+    window.Game.hero.hp = window.Game.hero.maxHp;
+
+    // Test special attacks
+    window.Game.hero.level = 5;
+    const bossEnemy = { name:'Test Boss', hp:200, maxHp:200, atk:30, def:10,
+      level:5, xpReward:100, goldMin:50, goldMax:100,
+      special:'darkBolt', boss:true, key:'test_boss', storyKey:'' };
+    window.BattleSys.currentEnemy = bossEnemy;
+    window.BattleSys.inBattle = true;
+
+    window.BattleSys.enemyTurn(hero);
+    assert(window.BattleSys.inBattle || hero.hp < hero.maxHp, s, 'Enemy special attack (darkBolt) executed');
+
+    window.BattleSys.endBattle();
+    window.Game.hero.hp = window.Game.hero.maxHp;
+  } catch(e) {
+    result(s, false, 'Battle error: ' + e.message + '\n' + e.stack);
+  }
+
+  // ── Test 5: Skill System ──
+  s = section('5. Skill System');
+  try {
+    const hero = window.Game.hero;
+    hero.level = 5;
+    hero.skills = ['skill_power_strike','skill_whirlwind','skill_battle_cry','skill_last_stand'];
+
+    const testEnemy = window.BattleSys.currentEnemy || { hp:50, maxHp:50, name:'Dummy', atk:10, def:5,
+      level:3, xpReward:20, goldMin:5, goldMax:15, special:'0', boss:false, key:'test', storyKey:'' };
+
+    for (const sk of hero.skills) {
+      const canUse = window.SkillSys.canUse(sk, hero, testEnemy);
+      info(s, 'Skill ' + sk + ': ok=' + canUse.ok + (canUse.reason ? ' (' + canUse.reason + ')' : ''));
+      assert(canUse.ok !== undefined, s, 'Skill ' + sk + ' returned result');
+    }
+
+    // Execute Power Strike
+    hero.hp = hero.maxHp;
+    window.BattleSys.currentEnemy = { name:'Test Dummy', hp:100, maxHp:100, atk:10, def:5,
+      level:3, xpReward:20, goldMin:5, goldMax:15, special:'0', boss:false, key:'test', storyKey:'' };
+    window.BattleSys.inBattle = true;
+
+    let skillResult = window.SkillSys.execute('skill_power_strike', hero, window.BattleSys.currentEnemy);
+    assert(skillResult && skillResult.success, s, 'Power Strike executed, messages=' + (skillResult.messages ? skillResult.messages.length : 0));
+
+    // Cooldown check
+    window.SkillSys.cooldowns['skill_power_strike'] = 3;
+    let cdCheck = window.SkillSys.canUse('skill_power_strike', hero, window.BattleSys.currentEnemy);
+    assert(!cdCheck.ok, s, 'Power Strike on cooldown (3 turns) — reason: ' + cdCheck.reason);
+
+    window.SkillSys.resetAllCooldowns();
+    window.BattleSys.endBattle();
+  } catch(e) {
+    result(s, false, 'Skill error: ' + e.message + '\n' + e.stack);
+  }
+
+  // ── Test 6: Status Effects ──
+  s = section('6. Status Effects');
+  try {
+    const testEnemy = { hp:50, maxHp:50, name:'Test', stunTurns:2, poisonTurns:0, bleedTurns:0, atkBuff:0, defBuff:0 };
+
+    // processEnemyTurn handles stun
+    let turnResult = window.StatusFX.processEnemyTurn(testEnemy);
+    assert(turnResult, s, 'processEnemyTurn returned result');
+    if (turnResult.stunned) {
+      info(s, 'Enemy stunned for ' + testEnemy.stunTurns + ' more turns');
+    }
+    assertEq(testEnemy.stunTurns, 1, s, 'Stun decremented after check');
+
+    // Poison on player
+    window.Game.hero.poisonTurns = 2;
+    let dead = window.StatusFX.processPlayerTurn(window.Game.hero);
+    assert(!dead, s, 'Hero survived poison tick (HP: ' + window.Game.hero.hp + '/' + window.Game.hero.maxHp + ')');
+    assertEq(window.Game.hero.poisonTurns, 1, s, 'Poison turns decremented');
+
+    window.Game.hero.poisonTurns = 0;
+    window.Game.hero.hp = window.Game.hero.maxHp;
+  } catch(e) {
+    result(s, false, 'Status effects error: ' + e.message + '\n' + e.stack);
+  }
+
+  // ── Test 7: Level System ──
+  s = section('7. Level System');
+  try {
+    window.Game.hero.level = 2;
+    window.Game.hero.xp = 0;
+
+    const xpNeeded = window.LevelSys.xpNeeded(3);
+    assertGt(xpNeeded, 0, s, 'XP needed for level 3: ' + xpNeeded);
+
+    // Grant enough XP to level up
+    window.Game.hero.xp = xpNeeded + 10;
+    window.LevelSys.checkLevelUp(window.Game.hero);
+    assert(window.Game.hero.level >= 3, s, 'Hero leveled up to ' + window.Game.hero.level);
+
+    let title = window.LevelSys.getTitleForLevel(window.Game.hero.level);
+    info(s, 'Title at level ' + window.Game.hero.level + ': ' + title);
+  } catch(e) {
+    result(s, false, 'Level system error: ' + e.message + '\n' + e.stack);
+  }
+
+  // ── Test 8: Shop System ──
+  s = section('8. Shop & Inn');
+  try {
+    window.Game.hero.gold = 200;
+    window.Game.hero.level = 3;
+    window.Game.hero.weapon = null;
+    window.Game.hero.armor = null;
+
+    // Buy weapon (get real weapon entry from config)
+    const weapons = window.ShopSys.getWeapons();
+    assert(weapons.length > 0, s, 'Weapons available: ' + weapons.length);
+    const cheapWeapon = weapons[0]; // tier 1
+    info(s, 'Buying: ' + (window.Config.get(cheapWeapon.key) || cheapWeapon.key));
+
+    let buyResult = window.ShopSys.buyWeapon(window.Game.hero, cheapWeapon);
+    info(s, 'Buy weapon: ' + (buyResult.ok ? 'Success' : 'Failed - ' + buyResult.reason));
+    if (buyResult.ok) {
+      assert(window.Game.hero.weapon, s, 'Hero has weapon equipped');
+    }
+
+    // Buy armor
+    window.Game.hero.gold = 200;
+    const armors = window.ShopSys.getArmors();
+    const cheapArmor = armors[0];
+    let armorResult = window.ShopSys.buyArmor(window.Game.hero, cheapArmor);
+    info(s, 'Buy armor: ' + (armorResult.ok ? 'Success' : 'Failed - ' + armorResult.reason));
+
+    // Buy potion
+    window.Game.hero.gold = 100;
+    window.Game.hero.potions = 3;
+    let potionResult = window.ShopSys.buyPotion(window.Game.hero);
+    info(s, 'Buy potion: ' + (potionResult.ok ? 'Success, potions=' + window.Game.hero.potions : 'Failed - ' + potionResult.reason));
+
+    // Inn rest
+    window.Game.hero.hp = 10;
+    window.Game.hero.maxHp = 100;
+    window.Game.hero.gold = 100;
+    let restResult = window.ShopSys.rest(window.Game.hero);
+    info(s, 'Inn rest: ' + (restResult.ok ? 'Success, HP=' + window.Game.hero.hp + ', cost=' + restResult.cost : 'Failed - ' + restResult.reason));
+
+    // Not enough gold
+    window.Game.hero.gold = 0;
+    const expWeapon = weapons[weapons.length - 1];
+    let failResult = window.ShopSys.buyWeapon(window.Game.hero, expWeapon);
+    assert(!failResult.ok, s, 'Cannot buy expensive weapon with 0 gold — reason: ' + failResult.reason);
+  } catch(e) {
+    result(s, false, 'Shop error: ' + e.message + '\n' + e.stack);
+  }
+
+  // ── Test 9: Save/Load Round-trip ──
+  s = section('9. Save/Load Round-trip');
+  try {
+    window.Game.hero.hp = 42;
+    window.Game.hero.gold = 999;
+    window.Game.hero.level = 3;
+    window.Game.storyState.forest_entered = true;
+    window.Game.storyState.met_elena = true;
+
+    await window.Game.saveGame(1);
+    info(s, 'Game saved to slot 1');
+
+    // Modify in memory
+    window.Game.hero.hp = 0;
+    window.Game.hero.gold = 0;
+    window.Game.storyState.forest_entered = false;
+    window.Game.storyState.met_elena = false;
+
+    // Load back
+    const loaded = await window.Game.loadGame(1);
+    assert(loaded, s, 'Game loaded from slot 1');
+    assertEq(window.Game.hero.hp, 42, s, 'Hero HP restored');
+    assertEq(window.Game.hero.gold, 999, s, 'Gold restored');
+    assertEq(window.Game.hero.level, 3, s, 'Level restored');
+    assertEq(window.Game.storyState.forest_entered, true, s, 'Flag forest_entered restored');
+    assertEq(window.Game.storyState.met_elena, true, s, 'Flag met_elena restored');
+
+    // List saves
+    const saves = window.SaveMgr ? await window.SaveMgr.listSaves() : [];
+    const slot1 = saves.find(sv => sv.slot === 1);
+    assert(slot1, s, 'Slot 1 appears in save list');
+
+    // Delete save
+    await window.SaveMgr.deleteSave(1);
+    const saves2 = window.SaveMgr ? await window.SaveMgr.listSaves() : [];
+    assert(!saves2.find(sv => sv.slot === 1), s, 'Slot 1 deleted successfully');
+  } catch(e) {
+    result(s, false, 'Save/Load error: ' + e.message + '\n' + e.stack);
+  }
+
+  // ── Test 10: Story Engine ──
+  s = section('10. Story Engine');
+  try {
+    await window.StoryEng.loadAll();
+    const stories = window.StoryEng.stories;
+    const storyKeys = Object.keys(stories);
+    info(s, 'Loaded ' + storyKeys.length + ' stories: ' + storyKeys.join(', '));
+    assert(storyKeys.length >= 5, s, 'At least 5 story graphs loaded');
+
+    // Start prologue
+    window.Game.newGame();
+    let node = window.StoryEng.startStory('story_prologue');
+    assert(node, s, 'Prologue started, node type: ' + (node ? node.type : 'null'));
+
+    // Test condition evaluation
+    window.StoryEng.setFlag('test_flag', true);
+    assert(window.StoryEng.evaluateCondition('flag|test_flag'), s, 'Condition flag|test_flag = true');
+    assert(!window.StoryEng.evaluateCondition('not_flag|test_flag'), s, 'Condition not_flag|test_flag = false');
+    assert(!window.StoryEng.evaluateCondition('flag|nonexistent'), s, 'Condition flag|nonexistent = false');
+
+    // Test action execution
+    window.StoryEng.executeAction('set_flag|test_action_flag|set_quest|quest_prologue');
+    assert(window.StoryEng.hasFlag('test_action_flag'), s, 'Action set_flag works');
+
+    // Test flag sync to Game.storyState
+    assert(window.Game.storyState.test_action_flag, s, 'Flag synced to Game.storyState');
+
+    // Trigger by type
+    let triggerResult = window.StoryEng.triggerByType('flag_set|game_completed');
+    assert(triggerResult, s, 'flag_set|game_completed triggers epilogue');
+    assertEq(window.StoryEng.activeStory, window.StoryEng.stories['story_epilogue'], s, 'Active story is epilogue');
+  } catch(e) {
+    result(s, false, 'Story engine error: ' + e.message + '\n' + e.stack);
+  }
+
+  // ── Test 11: Dialogue Engine ──
+  s = section('11. Dialogue Engine');
+  try {
+    await window.DialogueEng.loadAll();
+
+    let elder = window.DialogueEng.getTownDialogue('npc_elder_allen', window.Game.hero, window.Game.storyState);
+    assert(elder && elder.speaker, s, 'Elder dialogue: speaker=' + elder.speaker);
+
+    // Context-aware: game completed
+    window.Game.storyState.game_completed = true;
+    let elderComplete = window.DialogueEng.getElderQuote(window.Game.hero, window.Game.storyState);
+    assert(elderComplete.indexOf('已经不需要我的指引') > -1, s, 'Elder quote changes after game completion');
+    window.Game.storyState.game_completed = false;
+
+    window.Game.storyState.met_elena = true;
+    // 修复：getElenaGreeting(flags, hero) 需传两个参数（原只传 flags → hero undefined 抛 TypeError）
+    let elena = window.DialogueEng.getElenaGreeting(window.Game.storyState, window.Game.hero);
+    assert(elena.indexOf('又见面了') > -1, s, 'Elena recognizes player after meeting');
+
+    let hans = window.DialogueEng.getHansGreeting(window.Game.hero, window.Game.storyState);
+    assert(hans.length > 0, s, 'Hans greeting works');
+
+    let martha = window.DialogueEng.getMarthaGreeting(window.Game.hero);
+    assert(martha.length > 0, s, 'Martha greeting works');
+  } catch(e) {
+    result(s, false, 'Dialogue error: ' + e.message + '\n' + e.stack);
+  }
+
+  // ── Test 12: Achievement System ──
+  s = section('12. Achievement System');
+  try {
+    await window.AchieveSys.init();
+    const total = window.AchieveSys.getTotalCount();
+    info(s, 'Total achievements: ' + total);
+    assertGt(total, 5, s, 'At least 6 achievements defined');
+
+    // Check achievements for a new hero
+    window.Game.hero.level = 1;
+    window.Game.hero.gold = 50;
+    window.AchieveSys.checkAll(window.Game.hero);
+
+    // Manual earn
+    window.AchieveSys.earn('first_kill');
+    assert(window.AchieveSys.isEarned('first_kill'), s, 'Achievement first_kill earned');
+
+    window.AchieveSys.earn('first_level');
+    assert(window.AchieveSys.isEarned('first_level'), s, 'Achievement first_level earned');
+
+    let earned = window.AchieveSys.getEarnedList();
+    info(s, 'Earned achievements: ' + earned.map(e => e.name).join(', '));
+    assertGt(earned.length, 0, s, 'At least 1 achievement earned');
+  } catch(e) {
+    result(s, false, 'Achievement error: ' + e.message + '\n' + e.stack);
+  }
+
+  // ── Final Summary ──
+  const summary = document.createElement('div');
+  summary.className = 'summary';
+  summary.innerHTML = '<h2>' + (results.fail === 0 ?
+    '<span class="pass">ALL TESTS PASSED</span>' :
+    '<span class="fail">SOME TESTS FAILED</span>') + '</h2>' +
+    '<p>Total: ' + results.total + ' | Pass: <span class="pass">' + results.pass + '</span> | Fail: <span class="fail">' + results.fail + '</span></p>';
+  log.appendChild(summary);
+
+  console.log('=== TEST SUMMARY ===');
+  console.log('Total: ' + results.total + ' Pass: ' + results.pass + ' Fail: ' + results.fail);
+
+  // Send results to main process for terminal output + auto-quit
+  if (window.gameAPI && window.gameAPI.testReport) {
+    await window.gameAPI.testReport(results);
+  }
+}
+
+// Run when DOM ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', runTests);
+} else {
+  runTests();
+}
+</script>
+</body>
+</html>

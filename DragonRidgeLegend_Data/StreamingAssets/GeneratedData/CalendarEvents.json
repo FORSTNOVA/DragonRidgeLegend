@@ -1,0 +1,62 @@
+{
+  "event_academy_entrance": {
+    "key": "academy_entrance",
+    "trigger": { "year": 1, "month": 3, "week": 2 },
+    "nameKey": "event_name_academy_entrance",
+    "descKey": "event_desc_academy_entrance",
+    "category": "story"
+  },
+  "event_birthday": {
+    "key": "birthday",
+    "trigger": { "month": 6, "week": 2 },
+    "nameKey": "event_name_birthday",
+    "descKey": "event_desc_birthday",
+    "category": "personal"
+  },
+  "event_first_season_end": {
+    "key": "first_season_end",
+    "trigger": { "totalWeeks": 12 },
+    "nameKey": "event_name_season_end",
+    "descKey": "event_desc_season_end",
+    "category": "story"
+  },
+  "event_first_year_end": {
+    "key": "first_year_end",
+    "trigger": { "totalWeeks": 48 },
+    "nameKey": "event_name_year_end",
+    "descKey": "event_desc_year_end",
+    "category": "story"
+  },
+  "event_summer_festival": {
+    "key": "summer_festival",
+    "trigger": { "season": "summer", "week": 3 },
+    "nameKey": "event_name_summer_festival",
+    "category": "seasonal"
+  },
+  "event_autumn_harvest": {
+    "key": "autumn_harvest",
+    "trigger": { "season": "autumn", "week": 4 },
+    "nameKey": "event_name_autumn_harvest",
+    "category": "seasonal"
+  },
+  "event_winter_solstice": {
+    "key": "winter_solstice",
+    "trigger": { "season": "winter", "week": 2 },
+    "nameKey": "event_name_winter_solstice",
+    "category": "seasonal"
+  },
+  "event_elder_visit_wk10": {
+    "key": "elder_visit_wk10",
+    "trigger": { "totalWeeks": 10 },
+    "conditionFlag": "woods_entered",
+    "nameKey": "event_name_elder_visit",
+    "category": "npc"
+  },
+  "event_mystery_dream_wk14": {
+    "key": "mystery_dream_wk14",
+    "trigger": { "totalWeeks": 14 },
+    "conditionFlag": "cavern_entered",
+    "nameKey": "event_name_mystery_dream",
+    "category": "story"
+  }
+}

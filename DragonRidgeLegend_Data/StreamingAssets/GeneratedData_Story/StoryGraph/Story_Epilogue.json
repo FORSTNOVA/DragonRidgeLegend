@@ -1,0 +1,50 @@
+{
+  "story_epilogue": {
+    "storyKey": "story_epilogue",
+    "nameKey": "story_name_epilogue",
+    "chapter": "4",
+    "startNode": "node_return_village",
+    "triggerType": "flag_set|game_completed",
+    "nodes": {
+      "node_return_village": {
+        "type": "cutscene",
+        "textKey": "cinematic_epilogue_return",
+        "duration": "0",
+        "next": "node_villagers_cheer"
+      },
+      "node_villagers_cheer": {
+        "type": "dialogue",
+        "speaker": "narrator",
+        "textKey": "narrative_villagers_cheer",
+        "next": "node_elena_farewell"
+      },
+      "node_elena_farewell": {
+        "type": "dialogue",
+        "speaker": "npc_elena",
+        "textKey": "dialogue_elena_farewell",
+        "next": "node_elder_truth"
+      },
+      "node_elder_truth": {
+        "type": "dialogue",
+        "speaker": "npc_elder_allen",
+        "textKey": "dialogue_elder_truth_parents",
+        "next": "node_hero_medallion"
+      },
+      "node_hero_medallion": {
+        "type": "action",
+        "action": "give_item|item_hero_medallion|set_flag|learned_origin",
+        "next": "node_final_scene"
+      },
+      "node_final_scene": {
+        "type": "cutscene",
+        "textKey": "cinematic_final_scene",
+        "duration": "0",
+        "next": "node_end"
+      },
+      "node_end": {
+        "type": "end",
+        "nextStory": ""
+      }
+    }
+  }
+}

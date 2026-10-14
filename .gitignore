@@ -1,0 +1,19 @@
+# 依赖与构建产物
+node_modules/
+build/
+
+# 运行时数据（存档/日志/用户 Mod）
+UserData/
+Mods/
+
+# 工具残留与工作区
+.workbuddy/
+.backup_*/
+
+# 一次性输出残留
+_run_out*.txt
+_*_out.txt
+
+# 系统文件
+Thumbs.db
+.DS_Store

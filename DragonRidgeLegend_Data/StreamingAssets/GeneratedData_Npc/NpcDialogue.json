@@ -1,0 +1,37 @@
+{
+  "npc_talk_elder": {
+    "npcKey": "npc_elder_allen",
+    "defaultTextKey": "dialogue_elder_default",
+    "conditionalDialogues": {
+      "game_completed": "dialogue_elder_post_game",
+      "hero_level_6": "dialogue_elder_level6",
+      "hero_level_4": "dialogue_elder_level4",
+      "hero_level_2": "dialogue_elder_level2_default"
+    }
+  },
+  "npc_talk_hans": {
+    "npcKey": "npc_hans",
+    "defaultTextKey": "dialogue_hans_default",
+    "conditionalDialogues": {
+      "obtained_hero_blade": "dialogue_hans_hero_blade_owned",
+      "hero_level_4": "dialogue_hans_level4"
+    }
+  },
+  "npc_talk_martha": {
+    "npcKey": "npc_martha",
+    "defaultTextKey": "dialogue_martha_default",
+    "conditionalDialogues": {
+      "hero_hp_low": "dialogue_martha_low_hp",
+      "game_completed": "dialogue_martha_post_game"
+    }
+  },
+  "npc_talk_elena": {
+    "npcKey": "npc_elena",
+    "defaultTextKey": "dialogue_elena_default",
+    "conditionalDialogues": {
+      "met_elena": "dialogue_elena_met",
+      "defeated_zeras": "dialogue_elena_post_zeras",
+      "game_completed": "dialogue_elena_post_game"
+    }
+  }
+}

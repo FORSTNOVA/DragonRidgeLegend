@@ -1,0 +1,34 @@
+{
+  "weapon_1": {
+    "key": "weapon_wooden_sword",
+    "nameKey": "weapon_name_wooden_sword",
+    "descKey": "weapon_desc_wooden_sword",
+    "atkBonus": "3",
+    "cost": "35",
+    "tier": "1"
+  },
+  "weapon_2": {
+    "key": "weapon_iron_sword",
+    "nameKey": "weapon_name_iron_sword",
+    "descKey": "weapon_desc_iron_sword",
+    "atkBonus": "6",
+    "cost": "150",
+    "tier": "2"
+  },
+  "weapon_3": {
+    "key": "weapon_steel_sword",
+    "nameKey": "weapon_name_steel_sword",
+    "descKey": "weapon_desc_steel_sword",
+    "atkBonus": "10",
+    "cost": "350",
+    "tier": "3"
+  },
+  "weapon_4": {
+    "key": "weapon_hero_blade",
+    "nameKey": "weapon_name_hero_blade",
+    "descKey": "weapon_desc_hero_blade",
+    "atkBonus": "18",
+    "cost": "800",
+    "tier": "4"
+  }
+}

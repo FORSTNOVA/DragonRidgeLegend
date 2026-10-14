@@ -1,0 +1,110 @@
+{
+  "story_peak": {
+    "storyKey": "story_peak",
+    "nameKey": "story_name_peak",
+    "chapter": "3",
+    "startNode": "node_peak_entry",
+    "triggerType": "zone_enter|peak|first",
+    "nodes": {
+      "node_peak_entry": {
+        "type": "dialogue",
+        "speaker": "narrator",
+        "textKey": "narrative_peak_first_entry",
+        "next": "node_elder_farewell"
+      },
+      "node_elder_farewell": {
+        "type": "dialogue",
+        "speaker": "npc_elder_allen",
+        "textKey": "dialogue_elder_peak_farewell",
+        "next": "node_action_peak"
+      },
+      "node_action_peak": {
+        "type": "action",
+        "action": "set_flag|peak_entered|set_quest|quest_peak_start",
+        "next": "node_end"
+      },
+      "node_end": {
+        "type": "end",
+        "nextStory": ""
+      }
+    },
+    "midNodes": {
+      "node_level_5": {
+        "type": "condition",
+        "triggerType": "level_up|5",
+        "condition": "flag|peak_entered",
+        "trueNode": "node_level5_narrative",
+        "falseNode": "node_end"
+      },
+      "node_level5_narrative": {
+        "type": "dialogue",
+        "speaker": "narrator",
+        "textKey": "narrative_level5_last_stand",
+        "next": "node_level5_quest"
+      },
+      "node_level5_quest": {
+        "type": "action",
+        "action": "set_flag|reached_level_5|set_quest|quest_peak_final",
+        "next": "node_end"
+      },
+      "node_mordred_encounter": {
+        "type": "condition",
+        "triggerType": "enemy_encounter|enemy_dark_knight",
+        "condition": "",
+        "trueNode": "node_mordred_speech",
+        "falseNode": "node_end"
+      },
+      "node_mordred_speech": {
+        "type": "dialogue",
+        "speaker": "npc_mordred",
+        "textKey": "dialogue_mordred_encounter",
+        "next": "node_battle_mordred"
+      },
+      "node_battle_mordred": {
+        "type": "battle",
+        "enemyKey": "enemy_dark_knight",
+        "next": "node_mordred_defeat"
+      },
+      "node_mordred_defeat": {
+        "type": "dialogue",
+        "speaker": "npc_mordred",
+        "textKey": "dialogue_mordred_defeat",
+        "next": "node_mordred_reward"
+      },
+      "node_mordred_reward": {
+        "type": "action",
+        "action": "set_flag|defeated_mordred|give_item|weapon_hero_blade",
+        "next": "node_end"
+      },
+      "node_dragon_encounter": {
+        "type": "condition",
+        "triggerType": "enemy_encounter|enemy_dragon_boss",
+        "condition": "",
+        "trueNode": "node_dragon_speech",
+        "falseNode": "node_end"
+      },
+      "node_dragon_speech": {
+        "type": "dialogue",
+        "speaker": "npc_netharion",
+        "textKey": "dialogue_dragon_encounter",
+        "next": "node_battle_dragon"
+      },
+      "node_battle_dragon": {
+        "type": "battle",
+        "enemyKey": "enemy_dragon_boss",
+        "next": "node_dragon_defeat"
+      },
+      "node_dragon_defeat": {
+        "type": "dialogue",
+        "speaker": "narrator",
+        "textKey": "narrative_dragon_defeat",
+        "next": "node_victory_action"
+      },
+      "node_victory_action": {
+        "type": "action",
+        "action": "set_flag|boss_defeated|set_flag|game_completed|set_quest|quest_game_completed|achieve|first_boss",
+        "next": "node_end"
+      }
+    }
+  }
+}

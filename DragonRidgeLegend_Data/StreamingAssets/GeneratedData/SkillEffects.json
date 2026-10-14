@@ -1,0 +1,44 @@
+{
+  "skill_effect_power_strike": {
+    "effectKey": "skill_effect_power_strike",
+    "type": "damage",
+    "damageMultiplier": "2.0",
+    "randomBonusMin": "0",
+    "randomBonusMax": "5",
+    "critFlags": "1",
+    "vfxKey": "vfx_heavy_strike",
+    "sfxKey": "sfx_crit"
+  },
+  "skill_effect_whirlwind": {
+    "effectKey": "skill_effect_whirlwind",
+    "type": "damage_with_debuff",
+    "damageMultiplier": "1.5",
+    "randomBonusMin": "0",
+    "randomBonusMax": "4",
+    "debuff": "bleed",
+    "debuffDuration": "3",
+    "vfxKey": "vfx_whirlwind",
+    "sfxKey": "sfx_crit"
+  },
+  "skill_effect_battle_cry": {
+    "effectKey": "skill_effect_battle_cry",
+    "type": "buff_with_heal",
+    "buffType": "atk",
+    "buffMultiplier": "0.50",
+    "buffDuration": "3",
+    "healPercent": "0.15",
+    "vfxKey": "vfx_battle_cry",
+    "sfxKey": "sfx_heal"
+  },
+  "skill_effect_last_stand": {
+    "effectKey": "skill_effect_last_stand",
+    "type": "conditional_damage",
+    "hpThresholdPercent": "0.40",
+    "damageMultiplier": "3.0",
+    "randomBonusMin": "0",
+    "randomBonusMax": "8",
+    "critFlags": "1",
+    "vfxKey": "vfx_last_stand",
+    "sfxKey": "sfx_boss"
+  }
+}

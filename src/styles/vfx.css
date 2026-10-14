@@ -1,0 +1,431 @@
+/* ═══════════════════════════════════════════════════
+   vfx.css — 龙脊传说 VFX 样式
+   粒子动画 / 屏幕特效 / 战斗运镜 / 转场
+   设计约束：纯 CSS 动画，零 WebGL 依赖，兼容 Electron 28
+   ═══════════════════════════════════════════════════ */
+
+/* ── VFX 覆盖层 ──────────────────────────── */
+#vfx-layer {
+  position: absolute; top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none; z-index: 100;
+  overflow: hidden;
+}
+
+/* ── 粒子动画 ────────────────────────────── */
+.vfx-particle {
+  position: absolute;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+@keyframes vfx-particle-fly {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+  100% { transform: translate(var(--vfx-dx), var(--vfx-dy)) rotate(var(--vfx-rot)) scale(var(--vfx-end-scale, 0.2)); opacity: var(--vfx-end-opacity, 0); }
+}
+
+/* ── 屏幕闪光 ────────────────────────────── */
+.vfx-screen-flash {
+  pointer-events: none;
+  will-change: opacity;
+}
+
+@keyframes vfx-flash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ── 屏幕震动 ────────────────────────────── */
+.vfx-shake {
+  animation: vfx-shake-anim var(--vfx-shake-dur, 300ms) ease-out;
+  transform-origin: center center;
+}
+
+@keyframes vfx-shake-anim {
+  0%, 100% { transform: translate(0, 0); }
+  10% { transform: translate(calc(var(--vfx-shake-x) * -1), calc(var(--vfx-shake-y) * -1)); }
+  20% { transform: translate(var(--vfx-shake-x), var(--vfx-shake-y)); }
+  30% { transform: translate(calc(var(--vfx-shake-x) * -0.7), var(--vfx-shake-y)); }
+  40% { transform: translate(calc(var(--vfx-shake-x) * 0.7), calc(var(--vfx-shake-y) * -0.5)); }
+  50% { transform: translate(calc(var(--vfx-shake-x) * -0.5), calc(var(--vfx-shake-y) * -0.7)); }
+  60% { transform: translate(calc(var(--vfx-shake-x) * 0.5), calc(var(--vfx-shake-y) * 0.5)); }
+  70% { transform: translate(calc(var(--vfx-shake-x) * -0.3), calc(var(--vfx-shake-y) * -0.3)); }
+  80% { transform: translate(calc(var(--vfx-shake-x) * 0.2), calc(var(--vfx-shake-y) * 0.2)); }
+  90% { transform: translate(calc(var(--vfx-shake-x) * -0.1), calc(var(--vfx-shake-y) * -0.1)); }
+}
+
+/* ── 画面边缘压暗（低HP / 濒死）──────────── */
+.vfx-vignette {
+  position: relative;
+}
+.vfx-vignette::after {
+  content: '';
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 90;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(200,20,20,0.25) 85%, rgba(160,10,10,0.45) 100%);
+  animation: vfx-vignette-in 0.8s ease-out;
+}
+@keyframes vfx-vignette-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ── 暴击冻结帧 ──────────────────────────── */
+.vfx-freeze {
+  animation: vfx-freeze-anim 150ms ease-out;
+}
+@keyframes vfx-freeze-anim {
+  0% { filter: brightness(1.5) contrast(1.1); }
+  60% { filter: brightness(1.2) contrast(1.05); }
+  100% { filter: brightness(1) contrast(1); }
+}
+
+/* ── 场景过渡 ────────────────────────────── */
+.vfx-scene-overlay {
+  pointer-events: none;
+}
+
+@keyframes vfx-fade-in {
+  0% { opacity: 0; }
+  50% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes vfx-circle-in {
+  0% { width: 0; height: 0; opacity: 0; }
+  30% { width: 0; height: 0; opacity: 1; }
+  100% { width: 200vmax; height: 200vmax; opacity: 1; }
+}
+
+/* ── BOSS 出场光晕 ───────────────────────── */
+@keyframes vfx-boss-aura {
+  0% { opacity: 0; transform: translate(-50%,-50%) scale(0.3); }
+  40% { opacity: 1; transform: translate(-50%,-50%) scale(1.2); }
+  100% { opacity: 0; transform: translate(-50%,-50%) scale(2); }
+}
+
+/* ── 浮动伤害增强类 ──────────────────────── */
+.float-crit {
+  font-size: 28px !important;
+  font-weight: bold;
+  text-shadow: 0 0 12px rgba(255,180,40,0.8), 0 0 24px rgba(255,120,20,0.4);
+  color: #ffc040 !important;
+}
+.float-dmg {
+  font-size: 20px !important;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+}
+.float-heal {
+  font-size: 22px !important;
+  font-weight: bold;
+  text-shadow: 0 0 10px rgba(80,255,120,0.6);
+  color: #60ff80 !important;
+}
+.float-miss {
+  font-size: 18px !important;
+  font-style: italic;
+  color: #a09880 !important;
+}
+
+/* ── 技能释放闪烁 ────────────────────────── */
+.vfx-skill-flash {
+  animation: vfx-skill-glow 0.4s ease-out;
+}
+@keyframes vfx-skill-glow {
+  0% { filter: brightness(1.6); }
+  100% { filter: brightness(1); }
+}
+
+/* ── 状态特效指示器 ──────────────────────── */
+/* 中毒：绿色脉冲边框 */
+.status-poisoned .vfx-status-overlay {
+  border: 2px solid rgba(80, 200, 60, 0.4);
+  animation: vfx-status-poison 1.5s ease-in-out infinite;
+}
+@keyframes vfx-status-poison {
+  0%, 100% { box-shadow: inset 0 0 20px rgba(80,200,60,0.1); }
+  50% { box-shadow: inset 0 0 40px rgba(80,200,60,0.2); }
+}
+
+/* 眩晕：黄色旋转星星 */
+.status-stunned .vfx-status-overlay::before {
+  content: '💫';
+  position: absolute; top: 10px; right: 10px;
+  font-size: 24px; animation: vfx-spin 1s linear infinite;
+}
+@keyframes vfx-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ── 连击指示器 ──────────────────────────── */
+.vfx-combo-indicator {
+  position: absolute; top: 8px; right: 8px; z-index: 101;
+  font-size: 14px; font-weight: bold; color: #f0a040;
+  text-shadow: 0 0 10px rgba(240,160,64,0.6);
+  animation: vfx-combo-pop 0.3s ease-out;
+  pointer-events: none;
+}
+@keyframes vfx-combo-pop {
+  0% { transform: scale(0.5); opacity: 0; }
+  50% { transform: scale(1.3); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ── 精灵动画 ────────────────────────────── */
+.vfx-sprite-container {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 上下浮动 */
+.vfx-bob {
+  animation: vfx-bob-anim 2s ease-in-out infinite;
+}
+@keyframes vfx-bob-anim {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.03); }
+}
+
+/* 慢速浮动 */
+.vfx-bob-slow {
+  animation: vfx-bob-slow-anim 3s ease-in-out infinite;
+}
+@keyframes vfx-bob-slow-anim {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.02); }
+}
+
+/* 悬浮 */
+.vfx-float {
+  animation: vfx-float-anim 2.5s ease-in-out infinite;
+}
+@keyframes vfx-float-anim {
+  0%, 100% { transform: translateY(0); }
+  25% { transform: translateY(-3px); }
+  75% { transform: translateY(3px); }
+}
+
+/* 慢速悬浮 */
+.vfx-float-slow {
+  animation: vfx-float-slow-anim 4s ease-in-out infinite;
+}
+@keyframes vfx-float-slow-anim {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+/* 摇摆 */
+.vfx-sidle {
+  animation: vfx-sidle-anim 1.8s ease-in-out infinite;
+}
+@keyframes vfx-sidle-anim {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+
+/* 暗黑光环效果 */
+.vfx-dark-aura::before {
+  content: '';
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  width: 70px; height: 70px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(100,20,120,0.2) 0%, transparent 70%);
+  animation: vfx-aura-pulse 2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes vfx-aura-pulse {
+  0%, 100% { transform: translate(-50%,-50%) scale(1); opacity: 0.5; }
+  50% { transform: translate(-50%,-50%) scale(1.2); opacity: 0.8; }
+}
+
+/* BOSS 光环 */
+.vfx-boss-aura::before {
+  content: '';
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  width: 100px; height: 100px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(200,30,30,0.25) 0%, rgba(200,60,40,0.1) 40%, transparent 70%);
+  animation: vfx-boss-aura-pulse 2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes vfx-boss-aura-pulse {
+  0%, 100% { transform: translate(-50%,-50%) scale(1); opacity: 0.6; }
+  50% { transform: translate(-50%,-50%) scale(1.3); opacity: 1; }
+}
+
+.vfx-boss-aura-small::before {
+  content: '';
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(200,60,40,0.2) 0%, transparent 70%);
+  animation: vfx-boss-aura-pulse 2.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* 精灵通用样式 */
+.sprite-enemy {
+  display: inline-block;
+  line-height: 1;
+  user-select: none;
+  will-change: transform;
+}
+
+/* 受击闪烁 */
+.sprite-hit {
+  animation: vfx-sprite-hit 0.3s ease-out;
+}
+@keyframes vfx-sprite-hit {
+  0% { filter: brightness(3) !important; }
+  100% { filter: brightness(1) !important; }
+}
+
+/* ── 战斗打击感动画 ──────────────────────── */
+/* 玩家攻击前冲 */
+.vfx-player-lunge {
+  animation: vfx-lunge-anim 0.4s ease-out;
+}
+@keyframes vfx-lunge-anim {
+  0% { transform: translateX(0) scale(1); }
+  40% { transform: translateX(28px) scale(1.06); }
+  100% { transform: translateX(0) scale(1); }
+}
+
+/* 敌人受击闪白 + 后仰 */
+.enemy-hit-flash {
+  animation: vfx-enemy-hit 0.45s ease-out;
+}
+@keyframes vfx-enemy-hit {
+  0% { filter: brightness(3) saturate(0.5); transform: translateX(0); }
+  30% { filter: brightness(2.5) saturate(0.3); transform: translateX(-5px) scale(1.02); }
+  60% { filter: brightness(1.5); transform: translateX(3px); }
+  100% { filter: brightness(1); transform: translateX(0); }
+}
+
+/* 敌人攻击前倾 */
+.enemy-lunge {
+  animation: vfx-enemy-lunge 0.4s ease-out;
+}
+@keyframes vfx-enemy-lunge {
+  0% { transform: translateX(0) scale(1); }
+  40% { transform: translateX(-22px) scale(1.04); }
+  100% { transform: translateX(0) scale(1); }
+}
+
+/* 敌人死亡消散 */
+.enemy-die {
+  animation: vfx-enemy-die 0.7s ease-out forwards;
+}
+@keyframes vfx-enemy-die {
+  0% { opacity: 1; transform: scale(1) rotate(0deg); filter: brightness(1); }
+  40% { opacity: 1; transform: scale(1.2) rotate(8deg); filter: brightness(2); }
+  100% { opacity: 0; transform: scale(0.3) rotate(-20deg) translateY(-30px); filter: brightness(3); }
+}
+
+/* ── 战斗镜头运镜 ────────────────────────── */
+/* 普通攻击：轻推镜头 */
+.cam-attack {
+  animation: cam-attack-anim 0.35s ease-out;
+}
+@keyframes cam-attack-anim {
+  0% { transform: scale(1) translateX(0); }
+  30% { transform: scale(1.015) translateX(-6px); }
+  100% { transform: scale(1) translateX(0); }
+}
+/* 暴击：放大冲击 */
+.cam-crit {
+  animation: cam-crit-anim 0.4s ease-out;
+}
+@keyframes cam-crit-anim {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+/* 技能释放：镜头推近 */
+.cam-skill {
+  animation: cam-skill-anim 0.5s ease-out;
+}
+@keyframes cam-skill-anim {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+/* 玩家受击：镜头后拉 */
+.cam-hurt {
+  animation: cam-hurt-anim 0.35s ease-out;
+}
+@keyframes cam-hurt-anim {
+  0% { transform: scale(1); }
+  30% { transform: scale(0.97) translateX(4px); }
+  100% { transform: scale(1); }
+}
+/* BOSS出场：沉重推进 */
+.cam-boss {
+  animation: cam-boss-anim 0.8s ease-out;
+}
+@keyframes cam-boss-anim {
+  0% { transform: scale(0.95); opacity: 0.5; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ── 状态特效指示器 ──────────────────────── */
+#battle-area.status-poison {
+  box-shadow: inset 0 0 30px rgba(80,200,60,0.15), 0 0 15px rgba(80,200,60,0.1);
+  animation: vfx-status-poison 1.5s ease-in-out infinite;
+}
+@keyframes vfx-status-poison {
+  0%, 100% { box-shadow: inset 0 0 30px rgba(80,200,60,0.15), 0 0 10px rgba(80,200,60,0.05); }
+  50% { box-shadow: inset 0 0 45px rgba(80,200,60,0.25), 0 0 20px rgba(80,200,60,0.15); }
+}
+.status-poison .status-badge {
+  animation: vfx-poison-badge 0.6s ease-in-out infinite;
+}
+@keyframes vfx-poison-badge {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.15); opacity: 0.7; }
+}
+#battle-area.status-stun::after {
+  content: '💫'; position: absolute; top: 8px; right: 8px;
+  font-size: 24px; animation: vfx-spin 1s linear infinite;
+  pointer-events: none; z-index: 10;
+}
+@keyframes vfx-spin {
+  from { transform: rotate(0deg); } to { transform: rotate(360deg); }
+}
+.status-atk-buff .status-badge {
+  animation: vfx-buff-glow 1.2s ease-in-out infinite;
+}
+@keyframes vfx-buff-glow {
+  0%, 100% { box-shadow: 0 0 6px rgba(255,100,40,0.4); }
+  50% { box-shadow: 0 0 14px rgba(255,140,60,0.7); }
+}
+.status-def-buff .status-badge {
+  animation: vfx-shield-glow 1.2s ease-in-out infinite;
+}
+@keyframes vfx-shield-glow {
+  0%, 100% { box-shadow: 0 0 6px rgba(80,140,255,0.4); }
+  50% { box-shadow: 0 0 14px rgba(100,160,255,0.7); }
+}
+
+/* ── 连击指示器 ──────────────────────────── */
+.vfx-combo-indicator {
+  position: absolute; top: 6px; right: 6px; z-index: 101;
+  padding: 3px 10px; background: rgba(20,14,10,0.85);
+  border: 1px solid rgba(240,160,40,0.4); border-radius: 10px;
+  font-size: 13px; font-weight: bold; color: #f0a040;
+  text-shadow: 0 0 8px rgba(240,160,64,0.5);
+  animation: vfx-combo-pop 0.3s ease-out;
+  pointer-events: none;
+}
+@keyframes vfx-combo-pop {
+  0% { transform: scale(0.5); opacity: 0; }
+  50% { transform: scale(1.3); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}

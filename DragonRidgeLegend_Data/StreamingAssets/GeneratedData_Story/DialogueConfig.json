@@ -1,0 +1,122 @@
+{
+  "dialogue_elder_gives_sword": {
+    "dialogueKey": "dialogue_elder_gives_sword",
+    "speakerKey": "npc_elder_allen",
+    "textKey": "dialogue_elder_gives_sword_text",
+    "responses": ""
+  },
+  "dialogue_elder_quote_start": {
+    "dialogueKey": "dialogue_elder_quote_start",
+    "speakerKey": "npc_elder_allen",
+    "textKey": "dialogue_elder_quote_start_text",
+    "responses": ""
+  },
+  "dialogue_elder_forest_advice": {
+    "dialogueKey": "dialogue_elder_forest_advice",
+    "speakerKey": "npc_elder_allen",
+    "textKey": "dialogue_elder_forest_advice_text",
+    "responses": ""
+  },
+  "dialogue_elder_forest_continue": {
+    "dialogueKey": "dialogue_elder_forest_continue",
+    "speakerKey": "npc_elder_allen",
+    "textKey": "dialogue_elder_forest_continue_text",
+    "responses": ""
+  },
+  "dialogue_elder_cavern_hint": {
+    "dialogueKey": "dialogue_elder_cavern_hint",
+    "speakerKey": "npc_elder_allen",
+    "textKey": "dialogue_elder_cavern_hint_text",
+    "responses": ""
+  },
+  "dialogue_elder_peak_farewell": {
+    "dialogueKey": "dialogue_elder_peak_farewell",
+    "speakerKey": "npc_elder_allen",
+    "textKey": "dialogue_elder_peak_farewell_text",
+    "responses": ""
+  },
+  "dialogue_elder_truth_parents": {
+    "dialogueKey": "dialogue_elder_truth_parents",
+    "speakerKey": "npc_elder_allen",
+    "textKey": "dialogue_elder_truth_parents_text",
+    "responses": ""
+  },
+  "dialogue_elder_level2": {
+    "dialogueKey": "dialogue_elder_level2",
+    "speakerKey": "npc_elder_allen",
+    "textKey": "dialogue_elder_level2_text",
+    "responses": ""
+  },
+  "dialogue_hans_level4": {
+    "dialogueKey": "dialogue_hans_level4",
+    "speakerKey": "npc_hans",
+    "textKey": "dialogue_hans_level4_text",
+    "responses": ""
+  },
+  "dialogue_hans_hero_blade": {
+    "dialogueKey": "dialogue_hans_hero_blade",
+    "speakerKey": "npc_hans",
+    "textKey": "dialogue_hans_hero_blade_text",
+    "responses": ""
+  },
+  "dialogue_elena_cavern_entry": {
+    "dialogueKey": "dialogue_elena_cavern_entry",
+    "speakerKey": "npc_elena",
+    "textKey": "dialogue_elena_cavern_entry_text",
+    "responses": ""
+  },
+  "dialogue_elena_saved": {
+    "dialogueKey": "dialogue_elena_saved",
+    "speakerKey": "npc_elena",
+    "textKey": "dialogue_elena_saved_text",
+    "responses": ""
+  },
+  "dialogue_elena_farewell": {
+    "dialogueKey": "dialogue_elena_farewell",
+    "speakerKey": "npc_elena",
+    "textKey": "dialogue_elena_farewell_text",
+    "responses": ""
+  },
+  "dialogue_elena_first_meet": {
+    "dialogueKey": "dialogue_elena_first_meet",
+    "speakerKey": "npc_elena",
+    "textKey": "dialogue_elena_first_meet_text",
+    "responses": ""
+  },
+  "dialogue_elena_friendly_response": {
+    "dialogueKey": "dialogue_elena_friendly_response",
+    "speakerKey": "npc_elena",
+    "textKey": "dialogue_elena_friendly_response_text",
+    "responses": ""
+  },
+  "dialogue_elena_challenge_response": {
+    "dialogueKey": "dialogue_elena_challenge_response",
+    "speakerKey": "npc_elena",
+    "textKey": "dialogue_elena_challenge_response_text",
+    "responses": ""
+  },
+  "dialogue_mordred_encounter": {
+    "dialogueKey": "dialogue_mordred_encounter",
+    "speakerKey": "npc_mordred",
+    "textKey": "dialogue_mordred_encounter_text",
+    "responses": ""
+  },
+  "dialogue_mordred_defeat": {
+    "dialogueKey": "dialogue_mordred_defeat",
+    "speakerKey": "npc_mordred",
+    "textKey": "dialogue_mordred_defeat_text",
+    "responses": ""
+  },
+  "dialogue_dragon_encounter": {
+    "dialogueKey": "dialogue_dragon_encounter",
+    "speakerKey": "npc_netharion",
+    "textKey": "dialogue_dragon_encounter_text",
+    "responses": ""
+  },
+  "dialogue_mystery_voice_dream": {
+    "dialogueKey": "dialogue_mystery_voice_dream",
+    "speakerKey": "npc_mystery_voice",
+    "textKey": "dialogue_mystery_voice_dream_text",
+    "responses": ""
+  }
+}

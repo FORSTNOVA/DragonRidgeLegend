@@ -1,0 +1,82 @@
+{
+  "story_forest": {
+    "storyKey": "story_forest",
+    "nameKey": "story_name_forest",
+    "chapter": "1",
+    "startNode": "node_forest_entry",
+    "triggerType": "zone_enter|woods|first",
+    "nodes": {
+      "node_forest_entry": {
+        "type": "dialogue",
+        "speaker": "narrator",
+        "textKey": "narrative_forest_first_entry",
+        "next": "node_first_battle_hint"
+      },
+      "node_first_battle_hint": {
+        "type": "dialogue",
+        "speaker": "narrator",
+        "textKey": "narrative_forest_first_hint",
+        "next": "node_action_unlock"
+      },
+      "node_action_unlock": {
+        "type": "action",
+        "action": "set_flag|forest_entered|set_quest|quest_forest_start|set_dialogue|dialogue_elder_forest_advice",
+        "next": "node_end"
+      },
+      "node_end": {
+        "type": "end",
+        "nextStory": ""
+      }
+    },
+    "midNodes": {
+      "node_level_2": {
+        "type": "condition",
+        "triggerType": "level_up|2",
+        "condition": "flag|forest_entered",
+        "trueNode": "node_level2_narrative",
+        "falseNode": "node_end"
+      },
+      "node_level2_narrative": {
+        "type": "dialogue",
+        "speaker": "narrator",
+        "textKey": "narrative_level2_growth",
+        "next": "node_level2_skill"
+      },
+      "node_level2_skill": {
+        "type": "dialogue",
+        "speaker": "npc_elder_allen",
+        "textKey": "dialogue_elder_level2",
+        "next": "node_level2_quest"
+      },
+      "node_level2_quest": {
+        "type": "action",
+        "action": "set_flag|reached_level_2|set_quest|quest_forest_continue|set_dialogue|dialogue_elder_forest_continue",
+        "next": "node_end"
+      },
+      "node_clear_forest": {
+        "type": "condition",
+        "triggerType": "achievement|forest_clear",
+        "condition": "flag|forest_entered",
+        "trueNode": "node_forest_clear_narrative",
+        "falseNode": "node_end"
+      },
+      "node_forest_clear_narrative": {
+        "type": "dialogue",
+        "speaker": "narrator",
+        "textKey": "narrative_forest_cleared",
+        "next": "node_cavern_hint"
+      },
+      "node_cavern_hint": {
+        "type": "dialogue",
+        "speaker": "npc_elder_allen",
+        "textKey": "dialogue_elder_cavern_hint",
+        "next": "node_unlock_cavern"
+      },
+      "node_unlock_cavern": {
+        "type": "action",
+        "action": "set_flag|forest_cleared_narrative|unlock_zone|cavern",
+        "next": "node_end"
+      }
+    }
+  }
+}

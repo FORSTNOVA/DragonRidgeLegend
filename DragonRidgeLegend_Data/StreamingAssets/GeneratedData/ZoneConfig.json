@@ -1,0 +1,57 @@
+{
+  "zone_woods": {
+    "key": "woods", "nameKey": "zone_name_woods", "descKey": "zone_desc_woods",
+    "minLevel": "1", "unlockDialogueKey": "dialogue_first_forest",
+    "tipKey": "zone_tip_woods", "enemyPoolKey": "woods"
+  },
+  "zone_cavern": {
+    "key": "cavern", "nameKey": "zone_name_cavern", "descKey": "zone_desc_cavern",
+    "minLevel": "3", "unlockDialogueKey": "dialogue_first_cavern",
+    "tipKey": "zone_tip_cavern", "enemyPoolKey": "cavern"
+  },
+  "zone_peak": {
+    "key": "peak", "nameKey": "zone_name_peak", "descKey": "zone_desc_peak",
+    "minLevel": "18",
+    "tipKey": "zone_tip_peak", "enemyPoolKey": "peak"
+  },
+  "zone_boulder_mines": {
+    "key": "boulder_mines", "nameKey": "zone_name_boulder_mines", "descKey": "zone_desc_boulder_mines",
+    "minLevel": "5", "unlockDialogueKey": "",
+    "tipKey": "zone_tip_boulder_mines", "enemyPoolKey": "boulder_mines"
+  },
+  "zone_boulder_pass": {
+    "key": "boulder_pass", "nameKey": "zone_name_boulder_pass", "descKey": "zone_desc_boulder_pass",
+    "minLevel": "7", "unlockDialogueKey": "",
+    "tipKey": "zone_tip_boulder_pass", "enemyPoolKey": "boulder_pass"
+  },
+  "zone_luminara_plains": {
+    "key": "luminara_plains", "nameKey": "zone_name_luminara_plains", "descKey": "zone_desc_luminara_plains",
+    "minLevel": "10", "unlockDialogueKey": "",
+    "tipKey": "zone_tip_luminara_plains", "enemyPoolKey": "luminara_plains"
+  },
+  "zone_luminara_ruins": {
+    "key": "luminara_ruins", "nameKey": "zone_name_luminara_ruins", "descKey": "zone_desc_luminara_ruins",
+    "minLevel": "12", "unlockDialogueKey": "",
+    "tipKey": "zone_tip_luminara_ruins", "enemyPoolKey": "luminara_ruins"
+  },
+  "zone_capital_road": {
+    "key": "capital_road", "nameKey": "zone_name_capital_road", "descKey": "zone_desc_capital_road",
+    "minLevel": "15", "unlockDialogueKey": "",
+    "tipKey": "zone_tip_capital_road", "enemyPoolKey": "capital_road"
+  },
+  "zone_capital_underground": {
+    "key": "capital_underground", "nameKey": "zone_name_capital_underground", "descKey": "zone_desc_capital_underground",
+    "minLevel": "17", "unlockDialogueKey": "",
+    "tipKey": "zone_tip_capital_underground", "enemyPoolKey": "capital_underground"
+  },
+  "zone_eastern_wilds": {
+    "key": "eastern_wilds", "nameKey": "zone_name_eastern_wilds", "descKey": "zone_desc_eastern_wilds",
+    "minLevel": "4", "unlockDialogueKey": "",
+    "tipKey": "zone_tip_eastern_wilds", "enemyPoolKey": "eastern_wilds"
+  },
+  "zone_dragon_shrine": {
+    "key": "dragon_shrine", "nameKey": "zone_name_dragon_shrine", "descKey": "zone_desc_dragon_shrine",
+    "minLevel": "13", "unlockDialogueKey": "",
+    "tipKey": "zone_tip_dragon_shrine", "enemyPoolKey": "dragon_shrine"
+  }
+}

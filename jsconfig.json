@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "lib": ["ES2021", "DOM"],
+    "module": "commonjs",
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "allowJs": true
+  },
+  "include": [
+    "src/**/*.js",
+    "src/**/*.d.ts",
+    "main.js",
+    "preload.js",
+    "ipc_utils.js",
+    "launch.js",
+    "run_tests.js",
+    "_*.js",
+    "test_*.js",
+    "verify_*.js"
+  ],
+  "exclude": [
+    "node_modules",
+    ".backup_2026-08-08",
+    "build",
+    "Mod",
+    "Mods",
+    "DragonRidgeLegend_Data"
+  ]
+}

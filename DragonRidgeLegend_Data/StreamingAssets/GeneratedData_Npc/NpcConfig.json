@@ -1,0 +1,43 @@
+{
+  "npc_elder_allen": { "key": "elder_allen", "nameKey": "npc_name_elder_allen", "titleKey": "npc_title_elder_allen", "age": "68", "role": "village_elder", "location": "ashford", "weight": "90", "portraitKey": "portrait_elder_allen" },
+  "npc_hans": { "key": "hans", "nameKey": "npc_name_hans", "titleKey": "npc_title_hans", "age": "42", "role": "blacksmith", "location": "ashford", "weight": "70", "portraitKey": "portrait_hans" },
+  "npc_martha": { "key": "martha", "nameKey": "npc_name_martha", "titleKey": "npc_title_martha", "age": "55", "role": "innkeeper", "location": "ashford", "weight": "65", "portraitKey": "portrait_martha" },
+  "npc_mia": { "key": "mia", "nameKey": "npc_name_mia", "titleKey": "npc_title_mia", "age": "12", "role": "child", "location": "ashford", "weight": "40", "portraitKey": "" },
+  "npc_old_tom": { "key": "old_tom", "nameKey": "npc_name_old_tom", "titleKey": "npc_title_old_tom", "age": "72", "role": "retired_farmer", "location": "ashford", "weight": "50", "portraitKey": "" },
+  "npc_gareth": { "key": "gareth", "nameKey": "npc_name_gareth", "titleKey": "npc_title_gareth", "age": "28", "role": "guard", "location": "ashford", "weight": "55", "portraitKey": "" },
+  "npc_lilian": { "key": "lilian", "nameKey": "npc_name_lilian", "titleKey": "npc_title_lilian", "age": "24", "role": "herbalist", "location": "ashford", "weight": "60", "portraitKey": "" },
+  "npc_oldethan": { "key": "oldethan", "nameKey": "npc_name_oldethan", "titleKey": "npc_title_oldethan", "age": "80", "role": "storyteller", "location": "ashford", "weight": "70", "portraitKey": "" },
+  "npc_elsa": { "key": "elsa", "nameKey": "npc_name_elsa", "titleKey": "npc_title_elsa", "age": "26", "role": "priestess", "location": "ashford", "weight": "65", "portraitKey": "portrait_elsa" },
+
+  "npc_isabel": { "key": "isabel", "nameKey": "npc_name_isabel", "titleKey": "npc_title_isabel", "age": "32", "role": "guild_master", "location": "boulder", "weight": "85", "portraitKey": "portrait_isabel" },
+  "npc_garrick": { "key": "garrick", "nameKey": "npc_name_garrick", "titleKey": "npc_title_garrick", "age": "45", "role": "miner", "location": "boulder", "weight": "55", "portraitKey": "" },
+  "npc_elena": { "key": "elena", "nameKey": "npc_name_elena", "titleKey": "npc_title_elena", "age": "19", "role": "adventurer", "location": "boulder", "weight": "80", "portraitKey": "portrait_elena" },
+  "npc_mordred": { "key": "mordred", "nameKey": "npc_name_mordred", "titleKey": "npc_title_mordred", "age": "unknown", "role": "dark_knight", "location": "boulder", "weight": "85", "portraitKey": "portrait_mordred" },
+  "npc_lyra": { "key": "lyra", "nameKey": "npc_name_lyra", "titleKey": "npc_title_lyra", "age": "22", "role": "bard", "location": "boulder", "weight": "60", "portraitKey": "" },
+  "npc_said": { "key": "said", "nameKey": "npc_name_said", "titleKey": "npc_title_said", "age": "34", "role": "ex_knight", "location": "boulder", "weight": "70", "portraitKey": "" },
+  "npc_lucius": { "key": "lucius", "nameKey": "npc_name_lucius", "titleKey": "npc_title_lucius", "age": "50", "role": "scholar", "location": "boulder", "weight": "55", "portraitKey": "" },
+  "npc_crow": { "key": "crow", "nameKey": "npc_name_crow", "titleKey": "npc_title_crow", "age": "30", "role": "scout", "location": "boulder", "weight": "55", "portraitKey": "" },
+  "npc_ernest": { "key": "ernest", "nameKey": "npc_name_ernest", "titleKey": "npc_title_ernest", "age": "48", "role": "trader", "location": "boulder", "weight": "50", "portraitKey": "" },
+  "npc_cecilia": { "key": "cecilia", "nameKey": "npc_name_cecilia", "titleKey": "npc_title_cecilia", "age": "25", "role": "songstress", "location": "boulder", "weight": "70", "portraitKey": "portrait_cecilia" },
+
+  "npc_merlin": { "key": "merlin", "nameKey": "npc_name_merlin", "titleKey": "npc_title_merlin", "age": "75", "role": "archmage", "location": "luminara", "weight": "90", "portraitKey": "portrait_merlin" },
+  "npc_edmond": { "key": "edmond", "nameKey": "npc_name_edmond", "titleKey": "npc_title_edmond", "age": "52", "role": "knight_commander", "location": "luminara", "weight": "95", "portraitKey": "portrait_edmond" },
+  "npc_silas": { "key": "silas", "nameKey": "npc_name_silas", "titleKey": "npc_title_silas", "age": "38", "role": "knight", "location": "luminara", "weight": "60", "portraitKey": "" },
+  "npc_adrian": { "key": "adrian", "nameKey": "npc_name_adrian", "titleKey": "npc_title_adrian", "age": "22", "role": "prince", "location": "luminara", "weight": "85", "portraitKey": "portrait_adrian" },
+  "npc_cassandra": { "key": "cassandra", "nameKey": "npc_name_cassandra", "titleKey": "npc_title_cassandra", "age": "unknown", "role": "prophet", "location": "luminara", "weight": "90", "portraitKey": "portrait_cassandra" },
+  "npc_elara": { "key": "elara", "nameKey": "npc_name_elara", "titleKey": "npc_title_elara", "age": "35", "role": "teacher", "location": "luminara", "weight": "55", "portraitKey": "" },
+  "npc_augustus": { "key": "augustus", "nameKey": "npc_name_augustus", "titleKey": "npc_title_augustus", "age": "60", "role": "judge", "location": "luminara", "weight": "65", "portraitKey": "" },
+  "npc_sera": { "key": "sera", "nameKey": "npc_name_sera", "titleKey": "npc_title_sera", "age": "28", "role": "alchemist", "location": "luminara", "weight": "60", "portraitKey": "" },
+  "npc_ironheart": { "key": "ironheart", "nameKey": "npc_name_ironheart", "titleKey": "npc_title_ironheart", "age": "55", "role": "master_smith", "location": "luminara", "weight": "70", "portraitKey": "" },
+  "npc_ivy": { "key": "ivy", "nameKey": "npc_name_ivy", "titleKey": "npc_title_ivy", "age": "20", "role": "druid", "location": "luminara", "weight": "60", "portraitKey": "" },
+
+  "npc_king_ordwin": { "key": "king_ordwin", "nameKey": "npc_name_king_ordwin", "titleKey": "npc_title_king_ordwin", "age": "65", "role": "king", "location": "capital", "weight": "90", "portraitKey": "portrait_king_ordwin" },
+  "npc_reynard": { "key": "reynard", "nameKey": "npc_name_reynard", "titleKey": "npc_title_reynard", "age": "48", "role": "royal_guard", "location": "capital", "weight": "65", "portraitKey": "" },
+  "npc_klaude": { "key": "klaude", "nameKey": "npc_name_klaude", "titleKey": "npc_title_klaude", "age": "55", "role": "chancellor", "location": "capital", "weight": "85", "portraitKey": "" },
+  "npc_gabriel": { "key": "gabriel", "nameKey": "npc_name_gabriel", "titleKey": "npc_title_gabriel", "age": "32", "role": "paladin", "location": "capital", "weight": "75", "portraitKey": "" },
+  "npc_otto": { "key": "otto", "nameKey": "npc_name_otto", "titleKey": "npc_title_otto", "age": "58", "role": "treasurer", "location": "capital", "weight": "70", "portraitKey": "" },
+
+  "npc_netharion": { "key": "netharion", "nameKey": "npc_name_netharion", "titleKey": "npc_title_netharion", "age": "unknown", "role": "final_boss", "location": "peak", "weight": "95", "portraitKey": "portrait_netharion" },
+  "npc_zeras": { "key": "zeras", "nameKey": "npc_name_zeras", "titleKey": "npc_title_zeras", "age": "45", "role": "dark_mage", "location": "cavern", "weight": "70", "portraitKey": "portrait_zeras" },
+  "npc_mystery_voice": { "key": "mystery_voice", "nameKey": "npc_name_mystery_voice", "titleKey": "", "age": "unknown", "role": "mystery", "location": "dream", "weight": "50", "portraitKey": "" }
+}
