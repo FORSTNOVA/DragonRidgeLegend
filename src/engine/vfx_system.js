@@ -495,4 +495,4 @@ class VfxSystem {
   }
 }
 
-window.VfxSys = new VfxSystem();
+DRL.register('VfxSys', new VfxSystem());

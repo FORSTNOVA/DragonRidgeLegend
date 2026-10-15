@@ -58,6 +58,7 @@ const ENGINE = [
   'engine/sprite_system.js', 'engine/scene_backgrounds.js', 'engine/vfx_system.js',
   'engine/battle_system.js', 'engine/battle_boss_ai.js', 'engine/core.js'
 ];
+require(path.join(__dirname, '..', 'src', 'engine', 'module_registry.js')); // 阶段2.5: 模块文件经 DRL.register 挂载,桩环境需先加载注册表
 for (const f of ENGINE) require(path.join(__dirname, '..', 'src', f));
 // UI 模块（仅加载无副作用的逻辑模块，供故事播放器验证）
 require(path.join(__dirname, '..', 'src', 'ui', 'story_ui.js'));

@@ -1434,4 +1434,4 @@ class BattleSystem {
   }
 }
 
-window.BattleSys = new BattleSystem();
+DRL.register('BattleSys', new BattleSystem());

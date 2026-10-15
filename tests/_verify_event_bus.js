@@ -28,6 +28,7 @@ console.log('========================================');
 
 // ── 桩环境：加载真实 event_bus.js ──
 global.window = global;
+require('../src/engine/module_registry.js'); // 阶段2.5: 模块文件经 DRL.register 挂载,桩环境需先加载注册表
 require('../src/engine/event_bus.js');
 const bus = window.Events;
 check('event_bus.js 加载并创建 window.Events', bus && typeof bus.emit === 'function');

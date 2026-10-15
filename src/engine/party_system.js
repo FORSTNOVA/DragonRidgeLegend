@@ -274,4 +274,4 @@ class PartySystem {
   }
 }
 
-window.PartySys = new PartySystem();
+DRL.register('PartySys', new PartySystem());

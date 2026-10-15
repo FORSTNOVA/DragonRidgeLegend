@@ -697,4 +697,4 @@ class GameCore {
 
 }
 
-window.Game = new GameCore();
+DRL.register('Game', new GameCore());

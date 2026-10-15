@@ -718,4 +718,4 @@ class SceneBackgrounds {
   }
 }
 
-window.SceneBg = new SceneBackgrounds();
+DRL.register('SceneBg', new SceneBackgrounds());

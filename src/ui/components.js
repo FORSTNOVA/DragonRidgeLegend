@@ -144,4 +144,4 @@ class UIComponents {
   }
 }
 
-window.Components = new UIComponents();
+DRL.register('Components', new UIComponents());

@@ -97,4 +97,4 @@ class NPCRelationSystem {
   }
 }
 
-window.NPCRelSys = new NPCRelationSystem();
+DRL.register('NPCRelSys', new NPCRelationSystem());

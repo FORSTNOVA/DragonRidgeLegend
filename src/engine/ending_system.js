@@ -220,4 +220,4 @@ class EndingSystem {
   }
 }
 
-window.EndingSys = new EndingSystem();
+DRL.register('EndingSys', new EndingSystem());

@@ -295,4 +295,4 @@ class SaveManager {
   }
 }
 
-window.SaveMgr = new SaveManager();
+DRL.register('SaveMgr', new SaveManager());

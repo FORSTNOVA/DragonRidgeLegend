@@ -3,7 +3,7 @@
 // 本模块负责把节点渲染进对话框区域，点击推进、选择分支、执行 action、接管战斗节点。
 // 触发入口：Game.triggerStory（core.js）→ StoryUI.play(node)
 
-window.StoryUI = {
+window.DRL.register('StoryUI', {
   _active: false,        // 正在播放
   _node: null,           // 当前节点
   _queue: [],            // 战斗中排队的故事节点（战斗结束后 flush）
@@ -202,4 +202,4 @@ window.StoryUI = {
     }
     this._boundHandler = null;
   }
-};
+});

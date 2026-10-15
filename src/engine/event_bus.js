@@ -101,4 +101,4 @@ class EventBus {
   }
 }
 
-window.Events = new EventBus();
+DRL.register('Events', new EventBus());

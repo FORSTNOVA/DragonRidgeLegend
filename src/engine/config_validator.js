@@ -104,4 +104,4 @@ class ConfigValidator {
   }
 }
 
-window.Validator = new ConfigValidator();
+DRL.register('Validator', new ConfigValidator());

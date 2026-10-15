@@ -355,4 +355,4 @@ class DialogueEngine {
   }
 }
 
-window.DialogueEng = new DialogueEngine();
+DRL.register('DialogueEng', new DialogueEngine());

@@ -2,7 +2,6 @@
 // 桩环境加载真实模块，验证行为而非静态 key 比对。
 const fs = require('fs');
 const path = require('path');
-
 let pass = 0, fail = 0;
 const details = [];
 function check(name, cond, extra) {
@@ -15,6 +14,7 @@ const locZh = JSON.parse(fs.readFileSync(path.join(__dirname, '..',
   'DragonRidgeLegend_Data/StreamingAssets/GeneratedData_Loc/LocalText_zh-CN.json'), 'utf8'));
 
 global.window = global;
+require('../src/engine/module_registry.js'); // 阶段2.5: 模块文件经 DRL.register 挂载,桩环境需先加载注册表
 window.Events = (() => {
   const listeners = {};
   return {

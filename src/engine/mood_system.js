@@ -76,4 +76,4 @@ class MoodSystem {
   }
 }
 
-window.MoodSys = new MoodSystem();
+DRL.register('MoodSys', new MoodSystem());

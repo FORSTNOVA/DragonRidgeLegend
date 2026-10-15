@@ -1577,7 +1577,7 @@ class AudioSystem {
   }
 }
 
-window.AudioSys = new AudioSystem();
+DRL.register('AudioSys', new AudioSystem());
 
 // ── 阶段 2.3：城镇/任务事件订阅（发布方 core.js，原音频直调迁入）──
 // 放在音频消费方文件里：core 不再引用音频模块，音频策略自洽可调。

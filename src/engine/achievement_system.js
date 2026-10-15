@@ -237,7 +237,7 @@ class AchievementSystem {
   }
 }
 
-window.AchieveSys = new AchievementSystem();
+DRL.register('AchieveSys', new AchievementSystem());
 
 // ── 阶段 2.2：战斗结算事件订阅（发布方见 battle_ui.js / battle_system.js）──
 // 迁移自 battle_ui.handleVictory / flee / handleDeath 的直调（2026-10-15）。

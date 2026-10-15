@@ -405,4 +405,4 @@ class Renderer {
   }
 }
 
-window.Renderer = new Renderer();
+DRL.register('Renderer', new Renderer());

@@ -61,11 +61,11 @@ Mod    getModsPath()   打包 → process.resourcesPath/../Mods
 
 ### 渲染层 `src/`（约 10500 行）
 
-**无 import/无依赖注入**。所有模块通过 `<script>` 标签按序加载，各自把单例挂到 `window`。
+**无 import/无依赖注入**。所有模块通过 `<script>` 标签按序加载，各自经 `window.DRL.register('<Name>', 单例)` 挂载（阶段 2.5 引入的全局注册表，兼容期保留旧 `window.<Name>` 访问路径）。
 `index.html` 的顺序即依赖顺序：
 
 ```
-Engine (28)   event_bus → config_loader → config_validator → save_manager → mod_manager
+Engine (29)   module_registry → event_bus → config_loader → config_validator → save_manager → mod_manager
               → lua_runtime → status_effects → ending_system → random_events → level_system
               → skill_system → achievement_system → shop_system → party_system → time_system
               → mood_system → activity_system → npc_relation_system → story_engine
@@ -73,7 +73,7 @@ Engine (28)   event_bus → config_loader → config_validator → save_manager 
               → vfx_system → battle_system → battle_boss_ai → core
 UI (11)       components → renderer → town_ui → battle_ui → shop_ui → zone_ui
               → dialog_ui → story_ui → save_ui → goddess_ui → title_ui
-Bootstrap     app.js  →  debug_console.js
+Bootstrap     app.js(GameAudio/UI 也走 DRL.register)  →  debug_console.js
 ```
 
 ⚠️ **`core.js` 必须最后加载**：它在 `init()` 里要抓住前面所有模块的单例。

@@ -277,4 +277,4 @@ class StoryEngine {
   }
 }
 
-window.StoryEng = new StoryEngine();
+DRL.register('StoryEng', new StoryEngine());

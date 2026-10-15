@@ -472,4 +472,4 @@ class ActivitySystem {
   }
 }
 
-window.ActivitySys = new ActivitySystem();
+DRL.register('ActivitySys', new ActivitySystem());

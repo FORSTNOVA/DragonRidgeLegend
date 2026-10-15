@@ -269,4 +269,4 @@ class StatusEffects {
   }
 }
 
-window.StatusFX = new StatusEffects();
+DRL.register('StatusFX', new StatusEffects());

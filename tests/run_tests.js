@@ -18,6 +18,7 @@ const SUITES = [
   { name: 'EventBus 行为（阶段 2.1：无监听器告警 / once / 异常隔离）', file: '_verify_event_bus.js', electron: false },
   { name: '战斗结算事件接线（阶段 2.2：battle:victory/ended/defeat/hero:died）', file: '_verify_battle_events.js', electron: false },
   { name: '城镇/任务事件接线（阶段 2.3：town:entered / quest:updated）', file: '_verify_town_events.js', electron: false },
+  { name: '全局模块注册表（阶段 2.5：DRL 双路径 / 写穿 / 打包静默）', file: '_verify_module_registry.js', electron: false },
   { name: '关卡设计验证（P0 隐藏区域 / 英雄之刃链路 / BOSS 保证）', file: 'verify_level_design_fixes.js', electron: false },
   { name: '数据引用完整性审计', file: '_data_audit.js', electron: false },
   { name: '剧情节点结构审计', file: '_story_nodes_audit.js', electron: false },

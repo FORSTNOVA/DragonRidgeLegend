@@ -40,6 +40,7 @@ function loadClass(file, className) {
 }
 
 // 真实加载 event_bus + audio_system（含底部城镇/任务事件订阅块）
+require('../src/engine/module_registry.js'); // 阶段2.5: 模块文件经 DRL.register 挂载,桩环境需先加载注册表
 require('../src/engine/event_bus.js');
 require('../src/engine/audio_system.js');
 const GameCore = loadClass('src/engine/core.js', 'GameCore');

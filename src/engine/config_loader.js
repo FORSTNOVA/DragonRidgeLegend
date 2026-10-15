@@ -158,4 +158,4 @@ class ConfigLoader {
   }
 }
 
-window.Config = new ConfigLoader();
+DRL.register('Config', new ConfigLoader());

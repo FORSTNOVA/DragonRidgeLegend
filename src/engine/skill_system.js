@@ -1133,4 +1133,4 @@ class SkillSystem {
   }
 }
 
-window.SkillSys = new SkillSystem();
+DRL.register('SkillSys', new SkillSystem());

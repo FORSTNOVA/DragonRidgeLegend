@@ -38,6 +38,7 @@ function loadClass(file, className) {
 }
 
 // 真实加载 event_bus + achievement_system（含底部事件订阅块）
+require('../src/engine/module_registry.js'); // 阶段2.5: 模块文件经 DRL.register 挂载,桩环境需先加载注册表
 require('../src/engine/event_bus.js');
 require('../src/engine/achievement_system.js');
 // battle_system 用 loadClass，避免与文件末尾 window.BattleSys 挂载冲突

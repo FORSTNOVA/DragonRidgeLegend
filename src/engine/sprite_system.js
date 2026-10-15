@@ -302,4 +302,4 @@ class SpriteSystem {
   }
 }
 
-window.SpriteSys = new SpriteSystem();
+DRL.register('SpriteSys', new SpriteSystem());

@@ -7,7 +7,7 @@ function _initAudio() {
   if (window.AudioSys) window.AudioSys.init();
 }
 
-window.GameAudio = {
+window.DRL.register('GameAudio', {
   init: _initAudio,
   // 旧接口（向后兼容）
   hit:    () => window.AudioSys && window.AudioSys.playSfx('sfx_slash'),
@@ -98,10 +98,10 @@ window.GameAudio = {
 
     if (window.AudioSys) window.AudioSys.playAmbience(amb);
   }
-};
+});
 
 // ── UI 调度层 ──────────────────────────────────
-window.UI = {
+window.DRL.register('UI', {
   // Town
   showTown: () => { window.GameAudio.init(); TownUI.show(); },
   showZones: () => { window.GameAudio.init(); ZoneUI.show(); },
@@ -170,7 +170,7 @@ window.UI = {
   // Dialog choices
   selectDialogChoice: (choiceId) => DialogUI.selectChoice(choiceId),
   closeDialogChoices: () => DialogUI.closeChoices()
-};
+});
 
 // ── 启动流程 ───────────────────────────────────
 async function bootstrap() {

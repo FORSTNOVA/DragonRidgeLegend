@@ -265,4 +265,4 @@ class LevelSystem {
   }
 }
 
-window.LevelSys = new LevelSystem();
+DRL.register('LevelSys', new LevelSystem());

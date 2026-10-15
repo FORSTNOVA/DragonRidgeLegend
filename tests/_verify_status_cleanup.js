@@ -43,6 +43,8 @@ window.GameAudio = { sfx: () => {} };
 window.LevelSys = { getStatusResist: () => 0, getCritRate: () => 0.1, getDodgeRate: () => 0.05 };
 window.PartySys = { getActivePartyDefs: () => [] };
 
+require('../src/engine/module_registry.js'); // 阶段2.5: 模块文件经 DRL.register 挂载,桩环境需先加载注册表
+
 function loadClass(file, className) {
   const code = fs.readFileSync(path.join(__dirname, '..', file), 'utf-8');
   return new Function(code + '\n;return ' + className + ';')();

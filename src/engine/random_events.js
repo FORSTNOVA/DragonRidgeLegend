@@ -289,4 +289,4 @@ class RandomEvents {
   }
 }
 
-window.RandomEvents = new RandomEvents();
+DRL.register('RandomEvents', new RandomEvents());

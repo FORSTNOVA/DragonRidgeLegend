@@ -71,4 +71,4 @@ class LuaRuntime {
   }
 }
 
-window.LuaRT = new LuaRuntime();
+DRL.register('LuaRT', new LuaRuntime());

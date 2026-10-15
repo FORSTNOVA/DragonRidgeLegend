@@ -156,4 +156,4 @@ class ShopSystem {
   }
 }
 
-window.ShopSys = new ShopSystem();
+DRL.register('ShopSys', new ShopSystem());

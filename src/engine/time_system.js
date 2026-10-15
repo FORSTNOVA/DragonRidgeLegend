@@ -112,4 +112,4 @@ class TimeSystem {
   }
 }
 
-window.TimeSys = new TimeSystem();
+DRL.register('TimeSys', new TimeSystem());

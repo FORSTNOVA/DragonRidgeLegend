@@ -114,4 +114,4 @@ class ModManager {
   }
 }
 
-window.ModMgr = new ModManager();
+DRL.register('ModMgr', new ModManager());
