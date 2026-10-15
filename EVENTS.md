@@ -25,14 +25,22 @@
 
 ## 3. 已规划事件（2.2 / 2.3 迁移批）
 
-### 3.1 战斗域（工作项 2.2）
+### 3.1 战斗域（工作项 2.2 —— ✅ 已于 2026-10-15 落地）
 
-| 事件 | payload | 发布方 | 规划订阅方 | 状态 |
+| 事件 | payload | 发布方 | 订阅方 | 状态 |
 |---|---|---|---|---|
-| `battle:ended` | `{ victory, zoneId, rounds }` | battle_system.endBattle | save（自动存盘）、audio（收尾音效）、level（结算） | ⬜ |
-| `battle:victory` | `{ zoneId, enemyIds }` | battle_system | achievement、UI 弹层 | ⬜ |
-| `battle:defeat` | `{ zoneId }` | battle_system | UI、story_engine（败北剧情钩子） | ⬜ |
-| `hero:died` | `{ cause }` | battle_system / status_effects | status_effects（免死结算）、story_engine | ⬜ |
+| `battle:victory` | `{ zoneId, enemyKeys[], enemyCount }` | battle_ui.handleVictory（普通+全部 BOSS 路径公共段，战利品结算后） | AchieveSys（totalKills + checkAll） | ✅ |
+| `battle:ended` | `{ victory, fled?, zoneId, boss? }` | battle_ui 各结束路径：flee / 普通胜利 / 通用 BOSS 胜利 / 战败 | AchieveSys（comboStreak 清零） | ✅ |
+| `battle:defeat` | `{ zoneId }` | battle_ui.handleDeath | （2.3 败北剧情钩子接入） | ✅ 发射，暂无订阅（markOptional） |
+| `hero:died` | `{ cause, zoneId }` | battle_system.handleDeath（真实死亡分支，引擎层） | （2.3 剧情钩子接入） | ✅ 发射，暂无订阅（markOptional） |
+
+**实现备注（与目录初稿的差异，均已按实测修正）：**
+
+- 无 `rounds` 字段：BattleSys 当前没有回合计数器，payload 不含 rounds；如需计数另立工作项。
+- `enemyIds` 正名为 `enemyKeys`：敌人标识字段实为 `key`。
+- **奈萨里奥（最终 BOSS）路径不发射 `battle:ended`**：最终抉择（chooseFinalEnding）之后才存档结算，提前发射会让"自动存盘"类订阅存到未含结局 flag 的档。`battle:victory` 已在公共段发射，击杀计数不受影响。
+- `battle:ended` 不由 `BattleSys.endBattle()` 发射：endBattle 也被 dialog_ui / town_ui / newGamePlus 当作纯清理调用，语义不是"结算完成"。事件由**知道胜负语义的 UI 层结束路径**发射。
+- **存档（saveGame）与音频未随迁**：存档要求在所有状态变更之后执行，事件订阅的注册顺序无法保证这一点，待 2.4 引入优先级/显式 ordering 方案后再评估；音频各路径音效差异大（sfx_victory / sfx_boss_victory / sfx_defeat…），留在路径内更直观。
 
 ### 3.2 城镇 / 剧情域（工作项 2.3）
 
@@ -58,3 +66,4 @@
 | 日期 | 变更 |
 |---|---|
 | 2026-10-15 | 初版：约定 + 2.2/2.3 规划事件 + 运维约定 |
+| 2026-10-15 | 2.2 落地：战斗域 4 事件实测修正（发布方改 UI 层、enemyKeys、无 rounds、奈萨里奥不发 battle:ended）；save/audio 明确缓迁 |

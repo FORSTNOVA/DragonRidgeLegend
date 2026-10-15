@@ -1337,6 +1337,9 @@ class BattleSystem {
     hero.blessingStacks = 0;
     if (window.StatusFX) window.StatusFX.clearAll(hero);
     if (window.GameAudio) window.GameAudio.sfx('sfx_player_death');
+    // 阶段2.2：真实死亡事实由引擎层发布（UI 层战败流程另发 battle:defeat）。
+    // 当前无订阅方（2.3 败北剧情钩子将订阅），已在 battle_ui 底部 markOptional。
+    if (window.Events) window.Events.emit('hero:died', { cause: 'battle', zoneId: this.currentZone });
     return { saved: false, lostGold, lostWeapon, lostArmor };
   }
 

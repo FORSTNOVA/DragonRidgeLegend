@@ -800,7 +800,8 @@ const BattleUI = {
     if (result.success) {
       window.BattleSys.comboCount = 0;
       window.BattleSys.endBattle();
-      if (window.AchieveSys) window.AchieveSys.comboStreak = 0;
+      // 阶段2.2：AchieveSys.comboStreak 清零已迁至 battle:ended 订阅（achievement_system.js）
+      if (window.Events) window.Events.emit('battle:ended', { victory: false, fled: true, zoneId: window.BattleSys.currentZone });
       // 逃跑成功后恢复区域BGM
       if (window.AudioSys) window.AudioSys.setParam('combatIntensity', 0);
       this._restoreBGM();
@@ -909,7 +910,7 @@ const BattleUI = {
     var rewards = bs.getVictoryRewards();
     hero.gold += rewards.gold;
     hero.xp += rewards.xp;
-    if (window.AchieveSys) window.AchieveSys.totalKills += enemies.length;
+    // 阶段2.2：totalKills 计数已迁至 battle:victory 订阅（achievement_system.js），随下方事件一并结算
 
     // 汇总击败敌人名称
     var enemyNames = enemies.map(function(e) { return e.name; }).join('、');
@@ -948,7 +949,14 @@ const BattleUI = {
     var drops = bs.rollLootDrop(hero);
     drops.forEach(function(d) { window.Game.addLog('🎁 ' + d.text, 'loot'); });
 
-    if (window.AchieveSys) window.AchieveSys.checkAll(hero);
+    // 阶段2.2：checkAll(hero) 直调已迁至 battle:victory 订阅（achievement_system.js）。
+    // 发射点放在原 checkAll 位置（战利品结算后、BOSS 分支前），普通胜利与所有 BOSS 胜利路径都经过此处，
+    // 保证击杀计数与成就检查的触发时机与原实现一致。
+    if (window.Events) window.Events.emit('battle:victory', {
+      zoneId: bs.currentZone,
+      enemyKeys: enemies.map(function(e) { return e.key; }),
+      enemyCount: enemies.length
+    });
 
     // 检查是否有BOSS在场（从所有敌人中检测）
     var bossEnemy = enemies.find(function(e) { return e.boss; });
@@ -973,6 +981,8 @@ const BattleUI = {
 
     bs.endBattle();
     // StatusFX.clearAll 已收口进 endBattle（2026-10-10），此处不再重复调用
+    // 阶段2.2：战斗结束通知（订阅：AchieveSys 连击清零等）
+    if (window.Events) window.Events.emit('battle:ended', { victory: true, zoneId: bs.currentZone });
     if (window.GameAudio) {
       window.GameAudio.sfx('sfx_victory');
       window.GameAudio.win();
@@ -1101,6 +1111,9 @@ const BattleUI = {
       if (window.StoryUI) window.StoryUI.clearQueue();
 
       bs.endBattle();
+      // 阶段2.2 注意：此路径【不】发射 battle:ended——最终抉择（chooseFinalEnding）之后
+      // 才会存档结算，提前发射会让"自动存盘"类订阅存到未含结局 flag 的档。
+      // battle:victory 已在 handleVictory 公共段发射，击杀计数不受影响。
       hero.hp = hero.maxHp;
       hero.blessingStacks = 0;
       window.Game.addLog('✨ 暗影魔龙奈萨里奥被击败了！三百年的黑暗——终结了！', 'level');
@@ -1120,6 +1133,8 @@ const BattleUI = {
     // 通用BOSS处理
     bs.endBattle();
     // StatusFX.clearAll 已收口进 endBattle（2026-10-10），此处不再重复调用
+    // 阶段2.2：战斗结束通知（订阅：AchieveSys 连击清零等）
+    if (window.Events) window.Events.emit('battle:ended', { victory: true, zoneId: bs.currentZone, boss: true });
     // BOSS胜利音效 + 恢复BGM
     if (window.AudioSys) {
       window.AudioSys.playSfx('sfx_boss_victory');
@@ -1213,7 +1228,11 @@ const BattleUI = {
       return;
     }
     window.BattleSys.endBattle();
-    if (window.AchieveSys) window.AchieveSys.comboStreak = 0;
+    // 阶段2.2：战败通知 + 战斗结束通知（AchieveSys.comboStreak 清零已迁至 battle:ended 订阅）
+    if (window.Events) {
+      window.Events.emit('battle:defeat', { zoneId: window.BattleSys.currentZone });
+      window.Events.emit('battle:ended', { victory: false, zoneId: window.BattleSys.currentZone });
+    }
     // 播放战败音效 + 死亡BGM
     if (window.AudioSys) {
       window.AudioSys.playSfx('sfx_defeat');
@@ -1277,3 +1296,11 @@ const BattleUI = {
     }
   }
 };
+
+// ── 阶段 2.2：战斗域事件接线 ──
+// battle:defeat / hero:died 已在各结束路径发射，但订阅方要等工作项 2.3
+// （败北剧情钩子 / UI 层）才接入；先声明为可选事件，避免无监听器告警噪音。
+if (window.Events) {
+  window.Events.markOptional('battle:defeat');
+  window.Events.markOptional('hero:died');
+}

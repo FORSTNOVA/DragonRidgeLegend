@@ -238,3 +238,21 @@ class AchievementSystem {
 }
 
 window.AchieveSys = new AchievementSystem();
+
+// ── 阶段 2.2：战斗结算事件订阅（发布方见 battle_ui.js / battle_system.js）──
+// 迁移自 battle_ui.handleVictory / flee / handleDeath 的直调（2026-10-15）。
+// 放在消费方文件里：发布方不再引用 AchieveSys，新增订阅方不需要改发布方。
+if (window.Events) {
+  // battle:victory：击杀计数 + 全量成就检查
+  // （原 handleVictory 内 "totalKills += enemies.length" 与 "checkAll(hero)" 两处直调）
+  window.Events.on('battle:victory', function(d) {
+    if (!window.AchieveSys) return;
+    window.AchieveSys.totalKills += (d && d.enemyCount) || 0;
+    if (window.Game && window.Game.hero) window.AchieveSys.checkAll(window.Game.hero);
+  });
+  // battle:ended：连击计数清零
+  // （原 flee 与 handleDeath 两处重复的 comboStreak=0 直调，收敛为单点订阅）
+  window.Events.on('battle:ended', function() {
+    if (window.AchieveSys) window.AchieveSys.comboStreak = 0;
+  });
+}
