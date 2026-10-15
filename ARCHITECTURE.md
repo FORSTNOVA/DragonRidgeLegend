@@ -65,12 +65,12 @@ Mod    getModsPath()   打包 → process.resourcesPath/../Mods
 `index.html` 的顺序即依赖顺序：
 
 ```
-Engine (29)   module_registry → event_bus → config_loader → config_validator → save_manager → mod_manager
+Engine (30)   module_registry → event_bus → config_loader → config_validator → save_manager → mod_manager
               → lua_runtime → status_effects → ending_system → random_events → level_system
               → skill_system → achievement_system → shop_system → party_system → time_system
               → mood_system → activity_system → npc_relation_system → story_engine
-              → dialogue_engine → audio_system → audio_bgm → sprite_system → scene_backgrounds
-              → vfx_system → battle_system → battle_boss_ai → core
+              → dialogue_engine → audio_system → audio_bgm → audio_sfx_bank → sprite_system
+              → scene_backgrounds → vfx_system → battle_system → battle_boss_ai → core
 UI (15)       components → renderer → town_ui → town_schedule → battle_ui → battle_render
               → battle_settlement → shop_ui → zone_ui → dialog_ui → story_ui → save_ui
               → goddess_ui → title_ui → title_background
