@@ -500,12 +500,10 @@ class GameCore {
     if (!this.canTravelTo(townKey)) return false;
     this.currentTown = townKey;
     this.addLog('📍 抵达了' + def.name + '——' + def.desc, 'story');
-    // 旅行过渡音效 + BGM/环境切换
-    if (window.AudioSys) window.AudioSys.playSfx('sfx_travel_whoosh');
-    if (window.GameAudio) {
-      window.GameAudio.switchTownBGM(townKey);
-      window.GameAudio.switchAmbience(townKey);
-    }
+    // 阶段2.3：旅行音效 + BGM/环境音切换迁至 town:entered 订阅
+    // （audio_system.js 底部；原此处三处音频直调）。
+    // 注意：游戏初始化/newGame+ 的 BGM 直调不走 travelTo，保持原样。
+    if (window.Events) window.Events.emit('town:entered', { townId: townKey });
     return true;
   }
 
@@ -615,8 +613,8 @@ class GameCore {
         name: window.Config.get(quest.nameKey),
         desc: window.Config.get(quest.descKey)
       };
-      // 任务更新提示音
-      if (window.AudioSys) window.AudioSys.playSfx('sfx_quest_complete');
+      // 阶段2.3：任务提示音迁至 quest:updated 订阅（audio_system.js 底部）
+      if (window.Events) window.Events.emit('quest:updated', { questId: questKey });
     }
     if (this.onQuestUpdate) this.onQuestUpdate();
   }

@@ -42,13 +42,19 @@
 - `battle:ended` 不由 `BattleSys.endBattle()` 发射：endBattle 也被 dialog_ui / town_ui / newGamePlus 当作纯清理调用，语义不是"结算完成"。事件由**知道胜负语义的 UI 层结束路径**发射。
 - **存档（saveGame）与音频未随迁**：存档要求在所有状态变更之后执行，事件订阅的注册顺序无法保证这一点，待 2.4 引入优先级/显式 ordering 方案后再评估；音频各路径音效差异大（sfx_victory / sfx_boss_victory / sfx_defeat…），留在路径内更直观。
 
-### 3.2 城镇 / 剧情域（工作项 2.3）
+### 3.2 城镇 / 剧情域（工作项 2.3 —— 部分落地，2026-10-15）
 
-| 事件 | payload | 发布方 | 规划订阅方 | 状态 |
+| 事件 | payload | 发布方 | 订阅方 | 状态 |
 |---|---|---|---|---|
-| `town:entered` | `{ townId }` | town_ui / core | audio（切场景乐）、mood | ⬜ |
-| `town:quest-done` | `{ questId, townId }` | core | npc_relation、achievement、UI 刷新 | ⬜ |
-| `story:node-advanced` | `{ nodeId }` | story_engine | save（剧情节点存盘）、debug | ⬜ |
+| `town:entered` | `{ townId }` | core.travelTo（唯一发射点，所有旅行路径必经） | audio（whoosh + BGM + 环境音，原三处直调） | ✅ |
+| `quest:updated` | `{ questId }` | core.updateQuest | audio（任务提示音，原直调） | ✅ |
+| `town:quest-done` | — | — | — | ❌ 取消：代码中不存在"任务完成"概念，updateQuest 语义是"任务更新/设置"，正名为 `quest:updated` |
+| `story:node-advanced` | — | — | — | ⏸ 暂缓：当前无真实跨模块消费者。剧情节点存盘 checkpoint 属新功能（行为变更），超出"只搬不改"范围；待有真实消费者时再登记落地 |
+
+**实现备注：**
+
+- 游戏初始化 / newGame+ / 女神像 / 战斗后恢复 的 BGM 直调不走 `travelTo`，保持原样（语义各异，不强行统一）。
+- 2.2 遗留的 `battle:defeat` / `hero:died` 剧情钩子订阅：经排查，战败剧情文本目前由 battle_ui 就地处理，不存在可迁的直调；保持 markOptional，待真实消费者出现再接入。
 
 ### 3.3 可选 Mod 钩子
 
@@ -67,3 +73,4 @@
 |---|---|
 | 2026-10-15 | 初版：约定 + 2.2/2.3 规划事件 + 运维约定 |
 | 2026-10-15 | 2.2 落地：战斗域 4 事件实测修正（发布方改 UI 层、enemyKeys、无 rounds、奈萨里奥不发 battle:ended）；save/audio 明确缓迁 |
+| 2026-10-15 | 2.3 落地：town:entered + quest:updated（原 town:quest-done）接入，订阅方在 audio_system.js；取消 quest-done（无此概念）、暂缓 story:node-advanced（无真实消费者） |

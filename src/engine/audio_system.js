@@ -1578,3 +1578,22 @@ class AudioSystem {
 }
 
 window.AudioSys = new AudioSystem();
+
+// ── 阶段 2.3：城镇/任务事件订阅（发布方 core.js，原音频直调迁入）──
+// 放在音频消费方文件里：core 不再引用音频模块，音频策略自洽可调。
+if (window.Events) {
+  // town:entered：旅行音效 + 城镇 BGM/环境音（原 travelTo 内三处直调，2026-10-15 迁入）
+  window.Events.on('town:entered', function(d) {
+    var key = d && d.townId;
+    if (!key) return;
+    if (window.AudioSys) window.AudioSys.playSfx('sfx_travel_whoosh');
+    if (window.GameAudio) {
+      window.GameAudio.switchTownBGM(key);
+      window.GameAudio.switchAmbience(key);
+    }
+  });
+  // quest:updated：任务更新提示音（原 updateQuest 内直调）
+  window.Events.on('quest:updated', function() {
+    if (window.AudioSys) window.AudioSys.playSfx('sfx_quest_complete');
+  });
+}
