@@ -109,9 +109,11 @@ check('死亡惩罚生效（掉金掉装备）', hero3.gold === 0 && hero3.weapo
 
 // ════════ 4. 五条结束路径全部经过 endBattle ════════
 console.log('【4】源码级：结束路径不可绕过 endBattle');
-const battleUiSrc = fs.readFileSync(path.join(__dirname, '..', 'src/ui/battle_ui.js'), 'utf-8');
+// 阶段 2.6 拆分后：flee 路径在 battle_ui.js，胜利/BOSS/战败路径在 battle_settlement.js，扫描两份。
+const battleUiSrc = fs.readFileSync(path.join(__dirname, '..', 'src/ui/battle_ui.js'), 'utf-8')
+  + fs.readFileSync(path.join(__dirname, '..', 'src/ui/battle_settlement.js'), 'utf-8');
 const endBattleCalls = (battleUiSrc.match(/\.endBattle\(\)/g) || []).length;
-check('battle_ui 全部结束路径调用 endBattle（≥5 处）', endBattleCalls >= 5, '仅 ' + endBattleCalls + ' 处');
+check('battle_ui/battle_settlement 全部结束路径调用 endBattle（≥5 处）', endBattleCalls >= 5, '仅 ' + endBattleCalls + ' 处');
 
 // 模拟逃跑路径的清理效果：flee 成功后 endBattle 被调用 → 状态清零
 const hero4 = makeDirtyHero();

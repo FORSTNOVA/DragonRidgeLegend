@@ -71,8 +71,9 @@ Engine (29)   module_registry → event_bus → config_loader → config_validat
               → mood_system → activity_system → npc_relation_system → story_engine
               → dialogue_engine → audio_system → audio_bgm → sprite_system → scene_backgrounds
               → vfx_system → battle_system → battle_boss_ai → core
-UI (11)       components → renderer → town_ui → battle_ui → shop_ui → zone_ui
-              → dialog_ui → story_ui → save_ui → goddess_ui → title_ui
+UI (15)       components → renderer → town_ui → town_schedule → battle_ui → battle_render
+              → battle_settlement → shop_ui → zone_ui → dialog_ui → story_ui → save_ui
+              → goddess_ui → title_ui → title_background
 Bootstrap     app.js(GameAudio/UI 也走 DRL.register)  →  debug_console.js
 ```
 
