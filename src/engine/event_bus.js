@@ -1,15 +1,27 @@
 // event_bus.js — 全局事件总线（轻量 pub-sub）
 // 典型用法：
-//   window.Events.on('stat_changed', function(data) { ... });
-//   window.Events.emit('stat_changed', { stat: 'STR', old: 5, new: 8 });
-//   window.Events.off('stat_changed', handlerRef);
+//   window.Events.on('battle:ended', function(data) { ... });
+//   window.Events.emit('battle:ended', { victory: true, ... });
+//   window.Events.off('battle:ended', handlerRef);
 //
-// 向后兼容：不破坏现有 window.Game.xxx 的直接调用，只在关键节点发射事件
+// 阶段 2（2026-10-15）：模块间"通知型"通信从 window.Xxx 直调迁移到本总线。
+// 事件目录见 EVENTS.md。查询型调用（需要返回值）仍走直调，不迁。
+//
+// 开发期排障能力：
+//   Events.setDebug(true)          — 打印所有事件流
+//   Events.setWarnNoListener(true) — emit 无监听器时 console.warn（默认开；
+//                                    迁移期用于抓漏订阅，每个事件名只告警一次防刷屏）
+//   Events.stats()                 — 发射/订阅/无监听器统计
+//   调试台输入 events 查看以上信息
 
 class EventBus {
   constructor() {
     this._listeners = {};
-    this._logEvents = false; // 设为 true 可在控制台看到所有事件流
+    this._logEvents = false;        // 设为 true 可在控制台看到所有事件流
+    this._warnNoListener = true;    // 无监听器告警（默认开，迁移期防漏订阅）
+    this._warnedOnce = {};          // 每个事件名只告警一次
+    this._emitCounts = {};          // 各事件发射次数
+    this._noListenerCounts = {};    // 各事件无监听器发射次数
   }
 
   on(event, fn) {
@@ -27,11 +39,29 @@ class EventBus {
 
   emit(event, data) {
     if (this._logEvents) console.log('[Event]', event, data);
+    this._emitCounts[event] = (this._emitCounts[event] || 0) + 1;
     var list = this._listeners[event];
-    if (!list) return;
-    for (var i = 0; i < list.length; i++) {
-      try { list[i](data); } catch (e) { console.error('[EventBus] Error in', event, e); }
+    if (!list || list.length === 0) {
+      this._noListenerCounts[event] = (this._noListenerCounts[event] || 0) + 1;
+      // 无监听器告警：每个事件名只报一次（附累计次数），防止循环里刷屏。
+      // 迁移期这是抓"漏订阅"的主手段；全部事件收口后可 setWarnNoListener(false)。
+      if (this._warnNoListener && !this._warnedOnce[event]) {
+        this._warnedOnce[event] = true;
+        console.warn('[EventBus] 事件无监听器: ' + event +
+          '（如需此事件为可选项，请用 Events.markOptional 声明）');
+      }
+      return;
     }
+    // 快照遍历：允许监听器在回调里 off 自己（once 包装器依赖这一点）
+    var snapshot = list.slice();
+    for (var i = 0; i < snapshot.length; i++) {
+      try { snapshot[i](data); } catch (e) { console.error('[EventBus] Error in', event, e); }
+    }
+  }
+
+  // 声明某事件允许零订阅（如可选 Mod 钩子），消除对应告警
+  markOptional(event) {
+    this._warnedOnce[event] = true;
   }
 
   // 一次性监听
@@ -50,8 +80,25 @@ class EventBus {
     return result;
   }
 
+  // 调试：发射/订阅/无监听器统计
+  stats() {
+    return {
+      listeners: this.listEvents(),
+      emitted: Object.assign({}, this._emitCounts),
+      noListener: Object.assign({}, this._noListenerCounts)
+    };
+  }
+
   // 调试模式开关
   setDebug(on) { this._logEvents = !!on; }
+  setWarnNoListener(on) { this._warnNoListener = !!on; }
+
+  // 测试用：重置统计与一次性告警记录（不影响已注册的监听器）
+  resetStats() {
+    this._emitCounts = {};
+    this._noListenerCounts = {};
+    this._warnedOnce = {};
+  }
 }
 
 window.Events = new EventBus();

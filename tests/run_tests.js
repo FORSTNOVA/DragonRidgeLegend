@@ -15,6 +15,7 @@ const SUITES = [
   { name: '优化专项验证（B0 本地化 / B1-B3 事件 / C 城镇数据化）', file: '_verify_optimization.js', electron: false },
   { name: '安全专项（路径穿越 / 原子存档 / 损坏恢复）', file: '_verify_p0_security.js', electron: false },
   { name: '战斗状态生命周期（endBattle 收口 / 免死计数 / 路径不可绕过）', file: '_verify_status_cleanup.js', electron: false },
+  { name: 'EventBus 行为（阶段 2.1：无监听器告警 / once / 异常隔离）', file: '_verify_event_bus.js', electron: false },
   { name: '关卡设计验证（P0 隐藏区域 / 英雄之刃链路 / BOSS 保证）', file: 'verify_level_design_fixes.js', electron: false },
   { name: '数据引用完整性审计', file: '_data_audit.js', electron: false },
   { name: '剧情节点结构审计', file: '_story_nodes_audit.js', electron: false },

@@ -5,7 +5,7 @@
   var _panel = null, _input = null, _visible = false;
 
   var COMMANDS = {
-    help: function() { return '命令: stats gold flags level heal fatigue mood battle event eval'; },
+    help: function() { return '命令: stats gold flags level heal fatigue mood battle event events eval'; },
     stats: function() {
       var h = window.Game.hero;
       if (!h) return 'No hero';
@@ -49,12 +49,20 @@
       if (v) { s.mood = Math.max(0, Math.min(100, parseInt(v))); return 'Mood set to ' + s.mood; }
       return 'Mood: ' + s.mood;
     },
-    events: function() {
+    events: function(arg) {
       if (!window.Events) return 'EventBus not loaded';
+      if (arg === 'debug') { window.Events.setDebug(!window.Events._logEvents); return '事件流打印: ' + (window.Events._logEvents ? 'ON' : 'OFF'); }
+      if (arg === 'warn') { window.Events.setWarnNoListener(!window.Events._warnNoListener); return '无监听器告警: ' + (window.Events._warnNoListener ? 'ON' : 'OFF'); }
+      if (arg === 'reset') { window.Events.resetStats(); return '事件统计已重置'; }
       var list = window.Events.listEvents();
       var result = [];
       for (var e in list) { result.push(e + '(' + list[e] + ')'); }
-      return result.length ? result.join(', ') : 'No active listeners';
+      var s = window.Events.stats();
+      var noL = [];
+      for (var n in s.noListener) { noL.push(n + '×' + s.noListener[n]); }
+      return (result.length ? '订阅: ' + result.join(', ') : '无活跃订阅') +
+        '\n无监听器发射: ' + (noL.length ? noL.join(', ') : '(无)') +
+        '\n(events debug / events warn / events reset 切换)';
     },
     battle: function(zone) {
       if (!zone) return 'Usage: battle woods|cavern|peak';
