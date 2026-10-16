@@ -26,7 +26,10 @@ const SUITES = [
   { name: 'HTML 内联处理器绑定检查', file: '_html_binding_check.js', electron: false },
   { name: '修复验证桩（50 断言）', file: '_fix_verify.js', electron: false },
   { name: '全流程验证（依赖真实存档 Slot_1）', file: 'test_full_flow.js', electron: false },
-  { name: 'UI 冒烟（Electron，多分辨率）', file: '_ui_smoke.js', electron: true, args: ['400x600'] },
+  { name: 'UI 冒烟（Electron 400x600 小屏）', file: '_ui_smoke.js', electron: true, args: ['400x600'] },
+  { name: 'UI 冒烟（Electron 1280x720 标屏）', file: '_ui_smoke.js', electron: true, args: ['1280x720'] },
+  { name: 'UI 冒烟（Electron 1920x1080 大屏）', file: '_ui_smoke.js', electron: true, args: ['1920x1080'] },
+  { name: '存档读写往返（阶段 2.8：内存 gameAPI，不依赖真实 Slot_1）', file: '_verify_save_roundtrip.js', electron: false },
 ];
 
 const results = [];
