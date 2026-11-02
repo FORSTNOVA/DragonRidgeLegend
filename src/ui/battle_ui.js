@@ -363,8 +363,11 @@ const BattleUI = {
     }
 
     if (result.enemyDead) {
-      this.handleVictory();
-      return;
+      var aliveAfterAttack = window.BattleSys.getAllAlive().length;
+      if (aliveAfterAttack === 0) {
+        this.handleVictory();
+        return;
+      }
     }
 
     this.executeEnemyTurn();
@@ -380,15 +383,19 @@ const BattleUI = {
     if (!this.startTurn()) return;
 
     const result = window.BattleSys.playerDefend(window.Game.hero);
+    if (!result) return;
     result.messages.forEach(m => window.Game.addLog(m.text, m.cls));
-    if (result.blocked) {
-      const sceneEl = document.getElementById('scene-area');
-      window.Components.showFloat(sceneEl, '格挡！', 'float-heal');
-      if (window.VfxSys) window.VfxSys.blockEffect(sceneEl);
-    }
     if (result.heroDead) {
       this.handleDeath();
       return;
+    }
+    var hpBeforeEnemy = window.Game.hero.hp;
+    this.executeEnemyTurn();
+    window.Game.hero._defendStance = 0;
+    if (window.Game.hero.hp >= hpBeforeEnemy) {
+      const sceneEl = document.getElementById('scene-area');
+      window.Components.showFloat(sceneEl, '格挡！', 'float-heal');
+      if (window.VfxSys) window.VfxSys.blockEffect(sceneEl);
     }
     if (window.AchieveSys) window.AchieveSys.comboStreak = 0;
     this.render();
@@ -487,8 +494,11 @@ const BattleUI = {
     }
 
     if (result.enemyDead) {
-      this.handleVictory();
-      return;
+      var aliveAfterSkill = window.BattleSys.getAllAlive().length;
+      if (aliveAfterSkill === 0) {
+        this.handleVictory();
+        return;
+      }
     }
     this.executeEnemyTurn();
     this.render();

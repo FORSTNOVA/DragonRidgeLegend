@@ -138,6 +138,7 @@ class BattleSystem {
     if (window.SkillSys && window.SkillSys.getTalentDefBonus) {
       def += window.SkillSys.getTalentDefBonus(hero);
     }
+    if (hero._defendStance) def += hero._defendStance;
     return def;
   }
 
@@ -832,18 +833,16 @@ class BattleSystem {
 
   playerDefend(hero) {
     if (!this.inBattle || hero.hp <= 0) return null;
-    // Defend against the first alive enemy's attack
     var alive = this.getAllAlive();
-    var enemy = alive.length > 0 ? alive[0] : null;
-    if (!enemy) return null;
+    if (alive.length === 0) return null;
     var extraDef = window.SkillSys ? window.SkillSys.getDefendExtraDef(hero) :
       parseInt(window.Config ? window.Config.getParamNum('defendExtraDef', 4) : 4);
-    var reducedDmg = Math.max(0, enemy.atk - this.getHeroDef(hero) - extraDef + Math.floor(Math.random() * 3));
-    hero.hp = Math.max(0, hero.hp - reducedDmg);
+    // 防御只抬高本回合防御。伤害交给 enemyTurn，全体存活敌人、护盾和 Boss 阶段都会结算。
+    hero._defendStance = extraDef;
     if (window.GameAudio) window.GameAudio.sfx('sfx_block');
     return {
-      dmgTaken: reducedDmg, blocked: reducedDmg <= 0, heroDead: hero.hp <= 0,
-      messages: [{ text: '🛡 防御姿态，' + enemy.name + '只造成了' + reducedDmg + '点伤害。', cls: '' }]
+      dmgTaken: 0, blocked: false, heroDead: false, extraDef: extraDef,
+      messages: [{ text: '🛡 防御姿态，本回合防御提高' + extraDef + '点。', cls: '' }]
     };
   }
 
