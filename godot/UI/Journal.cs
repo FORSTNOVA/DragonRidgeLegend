@@ -45,7 +45,7 @@ public partial class Main
         Type(_game.Guide, 108, 258, 505, 95, 23, Cream, H.Left, false, true);
         Type($"探索   {Hero.Path.Entered.Count} / {_game.Map.Regions.Length} 区域     击败   {Hero.Path.Defeated.Count} / {_data.Foes.Length} 种敌人", 108, 331, 509, 44, 20, Mint);
         Type($"胜利   {Hero.Wins} 场                  结局   {Hero.Path.Endings.Count} / 3", 108, 379, 501, 44, 20, Mint);
-        string blade = Hero.Path.HasBlade ? _game.Map.Blade.Name : "练习剑";
+        string blade = _game.WeaponName;
         string armor = Hero.Path.Armor > 0 ? _game.Map.Armor[Hero.Path.Armor - 1].Name : "布衣";
         Type($"武器   {blade}           防具   {armor}", 108, 428, 505, 44, 20, Cream);
         void Mark(string title, int x, bool found, string clue)
@@ -116,6 +116,7 @@ public partial class Main
     private void Playback(Episode entry, int page, int list)
     {
         Refresh("Playback", entry.Art, .8f, .84f);
+        StoryPortrait(entry);
         var line = entry.Lines[page];
         Type("回看    /    " + entry.Title, 68, 39, 900, 50, 26, Cream, H.Left, true);
         Btn("Back", "退出回看", 1206, 42, 169, 52, () => History(list), false, 18, true, Key.Escape);

@@ -50,23 +50,29 @@ public partial class Main
         Btn("Journal", "旅途手记", 1201, 466, 165, 53, Journal, false, 19, true, Key.J);
         Btn("ShopGear", "武器防具", 1201, 160, 184, 54, Armory, false, 20, true, Key.B);
         Btn("Notes", "城镇见闻", 1201, 226, 184, 54, Rumors, false, 20, true, Key.T);
+        if (_game.G.Weekly != null)
+            Btn("Bulletin", "本周周报   Y", 1201, 292, 184, 54, () => Weekly(Village), false, 19, true, Key.Y);
+        int ready = _game.Companions.Count(m => _game.JoinReason(m.Key) == "");
+        string state = ready > 0 ? $"可邀请 {ready}" : $"同行 {_game.G.Lineup.Count}";
+        Btn("Party", $"同伴营地  ·  {state}", 435, 375, 269, 57, () => Party(), ready > 0, 19, true, Key.P);
+        Btn("Social", "城中交友", 720, 375, 209, 57, () => Social(), false, 19, true, Key.F);
+        Btn("Academy", "学院与天赋", 945, 375, 214, 57, Academy, false, 19, true, Key.A);
         if (Hero.Visits > 0)
             Btn("Again", $"再探{_game.Area.Name}", 1175, 375, 210, 57,
                 () => Destination(_game.Area, Village), false, 18, true, Key.R);
-        else Btn("World", "远行地图", 1201, 292, 184, 54, () => World(Hero.Path.Town), false, 20, true, Key.M);
+        else Btn("World", "远行地图", 1175, 375, 210, 57, () => World(Hero.Path.Town), false, 19, true, Key.M);
         Box(55, 568, 1330, 198, .92f);
         Type("本周安排", 84, 584, 184, 45, 27, Amber, H.Left, true);
-        Type(Hero.Message, 249, 589, 893, 37, 19, Cream);
+        Type(Hero.Message, 249, 589, 893, 37, Hero.Message.Length > 44 ? 16 : 19, Cream);
         Btn("Week", "结束本周", 1184, 583, 169, 46,
-            () => Confirm("结束本周", $"本周还剩 {Hero.Actions} 点行动力，用不完的点数不会保留。\n下一周将恢复行动力并减少疲劳。", "进入下周",
-                () => Advance(() => _game.Do(Errand.NextWeek)), Village), false, 17, true, Key.W);
+            () => WeekFrom(Village), false, 17, true, Key.W);
         Line(84, 643, 1269);
         void Job(Errand id, string name, string icon, string help, float x, Key key) =>
             Inlay(id.ToString(), name, x, 661, 219, 82, icon, help, () => Advance(() => _game.Do(id)), false, _game.Can(id), key);
         Job(Errand.Smith, "铁匠铺", "smith", "行动 2  ·  赚 30 金", 84, Key.Key1);
         Job(Errand.Study, "战斗课程", "study", "行动 2  ·  练体魄", 317, Key.Key2);
-        Job(Errand.Inn, "旅店休息", "inn", $"行动 1  ·  {_data.InnCost} 金", 550, Key.Key3);
-        Job(Errand.Shop, "购买药水", "potion", $"每瓶 {_data.PotionCost} 金", 783, Key.Key4);
+        Job(Errand.Inn, "旅店休息", "inn", $"行动 1  ·  {_game.InnPrice} 金", 550, Key.Key3);
+        Job(Errand.Shop, "购买药水", "potion", $"每瓶 {_game.PotionPrice} 金", 783, Key.Key4);
         if (Hero.Visits == 0)
             Inlay("Explore", "前往低语森林", 1016, 661, 337, 82, "trees", _game.TravelNote(_game.Area),
                 () => Destination(_game.Area, Village), true, true, Key.Enter);

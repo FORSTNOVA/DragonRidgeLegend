@@ -21,7 +21,7 @@ public partial class Main
         void NewRun()
         {
             if (saved)
-                Confirm("新的旅程", "出发后将覆盖当前旅程。\n章节试玩和原版游戏的存档会保留。", "重新出发", Begin, TitleScreen);
+                Confirm("新的旅程", "出发后将覆盖当前旅程。\n章节试玩、同伴试玩和原版存档都会保留。", "重新出发", Begin, TitleScreen);
             else Begin();
         }
         if (saved)
@@ -34,7 +34,7 @@ public partial class Main
         int bottom = saved ? 651 : 624;
         Btn("Options", "设置", 159, bottom, 148, 54, () => Options(false), false, 19, true, Key.O);
         Btn("Exit", "退出", 323, bottom, 148, 54, QuitGame, false, 19, true, Key.Escape);
-        Type("主线试玩版    /    0.2.0", 57, 735, 410, 30, 16, new Color("d7cdb9"));
+        Type("同行篇    /    0.3.0", 57, 735, 410, 30, 16, new Color("d7cdb9"));
         Type("F11   全屏", 1180, 735, 200, 30, 16, FantasySkin.IvoryWarm, H.Right);
     }
 
@@ -71,7 +71,8 @@ public partial class Main
         Btn("Display", "切换全屏    /    F11", 510, 476, 420, 56, Fullscreen);
         if (fromGame)
         {
-            Center(_save == _trialSave ? "章节试玩    ·    已独立保存" : "当前旅程已自动保存", 495, 546, 450, 38, 18, Mint);
+            Center(_save == _partySave ? "同伴试玩    ·    已独立保存" :
+                _save == _trialSave ? "章节试玩    ·    已独立保存" : "当前旅程已自动保存", 495, 546, 450, 38, 18, Mint);
             Btn("Home", "返回标题", 510, 596, 202, 57, TitleScreen, false, 20, true, Key.H);
             Btn("Back", "继续旅程", 728, 596, 202, 57, ShowStage, true, 20, true, Key.Escape, Key.Enter);
         }
@@ -89,6 +90,7 @@ public partial class Main
         bool oath = opening && page is >= 4 and <= 6;
         string view = story ? _game.Scene.Art : woods ? "Whisper" : oath ? "Oath" : opening && page is 2 or 3 ? "Dawn" : "Ashford";
         Refresh("Story", view, oath ? .42f : .72f, oath ? .4f : .72f);
+        if (story) StoryPortrait(_game.Scene);
         string chapter = story ? _game.Scene.Title : woods ? "初入低语森林" : opening ? "黎明守夜" : "成长的力量";
         Type((story ? "旅  途" : "序  章") + "    /    " + chapter, 68, 39, 850, 48, 26, Cream, H.Left, true);
         Line(68, 99, 291);

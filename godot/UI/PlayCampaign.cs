@@ -35,6 +35,15 @@ public partial class Main
         await Press(move.ToString(), "Report", "Battle");
     }
 
+    private async Task NextWeek(string destination)
+    {
+        await Press("Week", "Confirm");
+        await Press("Yes", "Weekly");
+        if (_game.Choosing) await Press(_game.ChoiceReason(0) == "" ? "Choice0" : "Choice1", "Weekly");
+        await Press("ContinueWeek", destination, "Story");
+        if (Hero.Stage == Stage.Story) await FinishScenes();
+    }
+
     private async Task TravelClick(Region zone)
     {
         var before = Hero.Actions;
@@ -88,8 +97,7 @@ public partial class Main
                             await TravelClick(zone);
                             break;
                         case "Week":
-                            await Press("Week", "Confirm");
-                            await Press("Yes", "Village");
+                            await NextWeek("Village");
                             break;
                         case "Armor":
                             int tier = Hero.Path.Armor + 1;
@@ -208,7 +216,7 @@ public partial class Main
     private async Task CheckPages()
     {
         int pages = 0;
-        foreach (var (id, entry) in _data.World.Scenes)
+        foreach (var (id, entry) in _data.World.Scenes.Concat(_data.Guild.Scenes))
         {
             for (int page = 0; page < entry.Lines.Length; page++)
             {
@@ -221,6 +229,6 @@ public partial class Main
                 pages++;
             }
         }
-        GD.Print("DRL_PAGES_PASS scenes=", _data.World.Scenes.Count, " pages=", pages);
+        GD.Print("DRL_PAGES_PASS scenes=", _data.World.Scenes.Count + _data.Guild.Scenes.Count, " pages=", pages);
     }
 }

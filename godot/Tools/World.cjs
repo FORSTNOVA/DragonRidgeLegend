@@ -192,8 +192,8 @@ module.exports = function world({read, d, text, chapter, project}) {
     }
     const mission=Object.values(s("QuestConfig")).map(x=>({Key:x.questKey,Name:text(x.nameKey),Brief:text(x.descKey)}));
     const armor=Object.values(d("ArmorConfig")).map(x=>({Name:text(x.nameKey),Price:+x.cost,Bonus:+x.defBonus}));
-    const sword=d("WeaponConfig").weapon_4;
+    const weapons=Object.values(d("WeaponConfig")).map(x=>({Name:text(x.nameKey),Price:+x.cost,Bonus:+x.atkBonus}));
     return {Towns:towns,Regions:regions,Scenes:scenes,Endings:endings,Quests:mission,Armor:armor,
-        Blade:{Name:text(sword.nameKey),Price:+sword.cost,Bonus:+sword.atkBonus},
+        Weapons:weapons,
         Replies:elena.nodes.node_leo_response.choices.map(c=>text(c.textKey).replaceAll('"',""))};
 };

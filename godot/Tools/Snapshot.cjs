@@ -19,6 +19,7 @@ const parameters=Object.fromEntries(Object.values(d("GameParams")).map(t=>[t.key
 const hero=Object.fromEntries(Object.values(d("HeroConfig")).map(t=>[t.key,t.value]));
 const moves=Object.values(d("ActivityConfig"));
 const activity=(id)=>moves.find(t=>t.key===id);
+const inn = d("InnConfig").inn_boar_rest;
 const chapter={
     Opening:story("cinematic_intro_01 cinematic_intro_02 cinematic_intro_03 cinematic_intro_04 dialogue_elder_gives_sword_text dialogue_elder_quote_start_text dialogue_elder_forest_advice_text narrative_departure_village"),
     Forest:story("narrative_forest_first_entry narrative_forest_first_hint"),
@@ -30,11 +31,12 @@ const chapter={
     }),
     Levels:Object.values(d('LevelCurve')).map(t=>({Title:t.titleKey?text(t.titleKey):"",Experience:+t.xpRequired,Health:+t.hpGain,Attack:+t.atkGain,Defense:+t.defGain})),
     Hero:{Name:hero.heroName,Health:+hero.heroBaseHp,Attack:+hero.heroBaseAtk,Gold:+hero.heroStartGold,Potions:+hero.heroStartPotions},
-    ForestCost:+activity("act_explore_woods").costAP,InnCost:+activity("act_rest_inn").costGold,
+    ForestCost:+activity("act_explore_woods").costAP,InnCost:+inn.baseCost, InnStep:+inn.costPerLevel, InnCap:+inn.maxCost,
     PotionCost:parameters.potionCost,PotionLimit:parameters.maxPotions,DefenseBonus:parameters.defendExtraDef,
     EnergyStart:parameters.energyStart, EnergyCost:parameters.energyCostActive, EnergyGain:parameters.energyGainOnAttack,
     DodgeBonus:parameters.goblinScoutDodgeBonus,SpecialChance:parameters.enemySpecialChance, ChargeChance:parameters.enemyChargeChance,
     PotionChance:parameters.dropPotionChance,GoldChance:parameters.dropGoldChance,
 };
 chapter.World=require("./World.cjs")({read,d,text,chapter,project});
+chapter.Guild=require("./Guild.cjs")({read,text,chapter,project});
 fs.writeFileSync(path.join(project,"Data/Chapter.json"),JSON.stringify(chapter,null,2)+"\n");

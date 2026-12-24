@@ -29,9 +29,9 @@ game.Do(Errand.Smith);
 game.Do(Errand.Study);
 Check(Math.Abs(game.S.Strength - 7.16) < .001 && game.S.Gold == 60 && game.S.Actions == 6, "mood multiplier");
 game.Do(Errand.Inn);
-Check(game.S.Health == game.MaxHealth && game.S.Gold == 30 && game.S.Actions == 5, "inn");
+Check(game.S.Health == game.MaxHealth && game.InnPrice == 31 && game.S.Gold == 29 && game.S.Actions == 5, "inn");
 game.Do(Errand.Shop);
-Check(game.S.Gold == 5 && game.S.Potions == 4 && !game.Can(Errand.Shop), "shop");
+Check(game.PotionPrice == 24 && game.S.Gold == 5 && game.S.Potions == 4 && !game.Can(Errand.Shop), "shop");
 game.Depart();
 Check(game.S.Actions == 3 && game.S.Stage == Stage.Forest && !game.CanGo(game.Area), "one AP charge");
 game.ReadPage();
@@ -69,7 +69,7 @@ game.ReturnHome();
 if (game.S.Stage == Stage.Growth) game.ReadPage(true);
 FinishDialogue(game);
 Check(!game.CanGo(game.Area), "AP lock");
-game.Do(Errand.NextWeek);
+ChapterRoute.PassWeek(game);
 Check(game.S.Actions == 12 && game.CanGo(game.Area), "week recovers AP");
 var counts = new int[3];
 var intents = new HashSet<Intent>();
@@ -135,5 +135,7 @@ try
 catch (JsonException ex) when (ex.Message.Contains("required")) { Check(ex.Message.Contains("Seed"), "reports missing fields"); }
 FinalBattle.Verify(chapter, path, Check);
 Campaign.Execute(chapter, path, Check);
+Company.Verify(chapter, path, Check);
+WeeklyEvents.Verify(chapter, path, Check);
 File.Delete(path);
 Console.WriteLine($"PASS {checks} checks; monsters {string.Join('/',counts)}, 6 intents, {fled} escapes, {dead} defeats in 3000 attack-only runs.");

@@ -155,6 +155,7 @@ public partial class Main
     // Atlas regions follow each silhouette. The dragon spans a wider cell than the two flanking sprites.
     private static readonly Dictionary<string, Rect2[]> Atlases = new()
     {
+        ["Allies"] = [new(11,13,462,476), new(521,5,496,486), new(1031,9,501,478), new(1,505,494,494), new(517,503,472,501), new(1021,506,466,499)],
         ["Fighters"] = [new(5,48,598,566), new(627,84,623,488), new(18,712,605,489), new(639,716,609,477)],
         ["Foes1"] = [new(23,64,465,412), new(491,51,491,432), new(1048,30,475,457), new(12,564,485,426), new(528,624,490,367), new(1028,527,498,473)],
         ["Foes2"] = [new(28,112,468,338), new(514,38,497,415), new(1057,114,448,322), new(52,570,439,423), new(496,553,486,438), new(1002,541,527,451)],
@@ -183,6 +184,6 @@ public partial class Main
         var sprite = Image(parent, new AtlasTexture { Atlas = sheet, Region = region, FilterClip = true },
             center - width / 2, feet - height, width, height);
         sprite.TextureFilter = TextureFilterEnum.LinearWithMipmaps;
-        if (atlas is "Foes3" or "Foes5") sprite.Material = _silhouette;
+        if (atlas is "Foes3" or "Foes5" or "Allies") sprite.Material = _silhouette;
     }
 }

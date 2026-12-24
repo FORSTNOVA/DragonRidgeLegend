@@ -23,16 +23,25 @@ public partial class Main
                 Directory.CreateDirectory(_shots);
             }
             _record = OS.GetCmdlineUserArgs().Contains("--record-route");
-            if (OS.GetCmdlineUserArgs().Contains("--story-reel")) await StoryReel();
+            if (OS.GetCmdlineUserArgs().Contains("--party-reel")) await PartyReel();
+            else if (OS.GetCmdlineUserArgs().Contains("--story-reel")) await StoryReel();
             else
             {
                 await Walk();
                 GD.Print("DRL_FOREST_PASS village > destination > forest > battle > victory > village");
-                if (!_record) await PlayCampaign();
+                if (!_record)
+                {
+                    await PlayCampaign();
+                    TitleScreen();
+                    await Frame();
+                    await CheckParty();
+                    await CheckTownKeys();
+                }
             }
             GD.Print("DRL_PASS");
             File.Delete(_mainSave);
             File.Delete(_trialSave);
+            File.Delete(_partySave);
             File.Delete(_prefs);
             Directory.Delete(Path.GetDirectoryName(_mainSave)!);
             QuitGame();
@@ -62,6 +71,17 @@ public partial class Main
     }
 
     private Task Hold(double seconds) => _record ? WaitFor(seconds) : Task.CompletedTask;
+
+    private async Task Shortcut(Key key, string destination)
+    {
+        var from = _view;
+        var viewport = GetViewport();
+        foreach (bool down in new[] { true, false })
+            viewport.PushInput(new InputEventKey { Keycode = key, Pressed = down }, true);
+        await Frame();
+        Require(!_locked && _view == destination, $"{from} + {key} expected {destination}, got {_view}");
+        await Frame();
+    }
 
     private async Task Press(string name, params string[] destinations)
     {
@@ -181,9 +201,12 @@ public partial class Main
         await Press("Inn", "Village");
         await Press("Shop", "Village");
         Require(Hero.Health == _game.MaxHealth && Hero.Potions >= 3 && Hero.Actions == 3, "village activities");
-        await Press("Week", "Confirm");
-        await Press("Yes", "Village");
+        await NextWeek("Village");
         Require(Hero.Week == 1 && Hero.Actions == 12, "weekly recovery");
+        var progress = File.ReadAllBytes(_save);
+        await Press("Bulletin", "Weekly");
+        await Press("ContinueWeek", "Village");
+        Require(progress.SequenceEqual(File.ReadAllBytes(_save)), "weekly review changed save");
         await Press("Explore", "Map");
         await Press("Town3", "Map");
         Require(_buttons["Route_peak"].Disabled, "peak open at level one");

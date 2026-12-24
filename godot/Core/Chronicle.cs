@@ -16,7 +16,7 @@ public sealed partial class Adventure
     public Episode Scene => EpisodeFor(CurrentScene);
     public Episode EpisodeFor(string key)
     {
-        var episode = Map.Scenes[key];
+        var episode = Map.Scenes.TryGetValue(key, out var story) ? story : Data.Guild.Scenes[key];
         return key is "polite" or "challenge" ? episode with { Art = Meeting.Art } : episode;
     }
     public Ending Ending => Map.Endings.Single(e => e.Key == P.Ending);
@@ -71,9 +71,13 @@ public sealed partial class Adventure
         bool ValidIndex(int n) => n >= 0 && n < Data.Foes.Length;
         bool RegionExists(string id) => Map.Regions.Any(r => r.Key == id);
         bool ValidEnding(string id) => Map.Endings.Any(e => e.Key == id);
+        bool StoryExists(string id) => Map.Scenes.ContainsKey(id) || Data.Guild.Scenes.ContainsKey(id);
+        bool earnedScenes = S.Stage == Stage.Report && S.Report is { Outcome: Outcome.Victory, NewLevel: > 0 } &&
+            p.Queue.All(id => id == "blade" && p.HasBlade || id.StartsWith("level_",StringComparison.Ordinal) &&
+                int.TryParse(id.AsSpan(6),out int level) && level < S.Level);
         if (p.Town < 0 || p.Town >= Map.Towns.Length || p.Armor < 0 || p.Armor > Map.Armor.Length ||
             !RegionExists(p.Region) || !p.Entered.All(RegionExists) ||
-            !p.Read.All(Map.Scenes.ContainsKey) || !p.Queue.All(Map.Scenes.ContainsKey) ||
+            !p.Read.All(StoryExists) || !p.Queue.All(StoryExists) ||
             p.Read.Count != p.Read.Distinct().Count() || !p.Defeated.All(ValidIndex) || !p.Formation.All(ValidIndex) ||
             !p.Effects.Fallen.All(ValidIndex) || p.Effects.Phase is < 1 or > 3 ||
             p.Attempts.Any(q => !RegionExists(q.Key) || q.Value < 0) ||
@@ -81,7 +85,7 @@ public sealed partial class Adventure
             p.Ending != "" && !ValidEnding(p.Ending) || S.Stage == Stage.Finale && !p.Endings.Contains(p.Ending) ||
             p.Resume is not (Stage.Village or Stage.Battle or Stage.Choice or Stage.Finale) ||
             S.Stage == Stage.Story && p.Queue.Count == 0 ||
-            S.Stage is not (Stage.Story or Stage.Answer or Stage.Growth) && p.Queue.Count != 0 ||
+            S.Stage is not (Stage.Story or Stage.Answer or Stage.Growth) && p.Queue.Count != 0 && !earnedScenes ||
             S.Stage == Stage.Answer && (!MetElena || p.Resume != Stage.Battle) ||
             S.Stage is Stage.Answer or Stage.Story && p.Resume == Stage.Battle && p.Formation.Count == 0 ||
             S.Stage == Stage.Story && p.Resume == Stage.Finale && !ValidEnding(p.Ending))
@@ -135,6 +139,17 @@ public sealed partial class Adventure
     private bool Flag(string key) => key switch
     {
         "met_elena" => MetElena,
+        "elena_joined" => Joined("elena"),
+        "met_edmond" => Relation("edmond").Affection > 0,
+        "met_silas" => Relation("silas").Affection > 0,
+        "wounded" => S.Health * 2 < MaxHealth,
+        "defeated_shadow_whelp" => Defeated("shadow_whelp"),
+        "defeated_mordred" => Defeated("shadow_knight") || G.MordredChallenge,
+        "game_completed" => P.Endings.Count > 0,
+        "allen_sacrificed" => Known("level_19"),
+        "lilian_herb_quest" => Known("first_lilian"),
+        "elsa_blessing" => Known("first_elsa"),
+        "cecilia_song_heard" => Known("first_cecilia"),
         "met_mordred" => Known("level_7") || Known("mordred_intro"),
         "obtained_hero_blade" => P.HasBlade,
         "blade_awakened" => P.HasBlade && S.Level >= 8,
@@ -230,23 +245,35 @@ public sealed partial class Adventure
         PlayQueue(Stage.Village);
     }
 
+    public string WeaponName => P.HasBlade ? Map.Blade.Name : G.Weapon > 0 ? Map.Weapons[G.Weapon - 1].Name : "练习剑";
+    public int WeaponTier => P.HasBlade ? Map.Weapons.Length : G.Weapon;
+    public int GearPrice(Equipment gear) => G.Bargain ? ShopPrice(gear.Price) * 9 / 10 : ShopPrice(gear.Price);
+
     public void BuyArmor(int tier)
     {
-        if (S.Stage != Stage.Village || tier <= P.Armor || tier > Map.Armor.Length || S.Gold < Map.Armor[tier-1].Price)
+        if (S.Stage != Stage.Village || tier <= P.Armor || tier > Map.Armor.Length || S.Gold < GearPrice(Map.Armor[tier-1]))
             throw new InvalidOperationException("Cannot buy armor.");
         var armor = Map.Armor[tier-1];
         P.Armor = tier;
-        S.Gold -= armor.Price;
+        S.Gold -= GearPrice(armor);
+        G.Bargain = false;
         S.Message = $"换上{armor.Name}，防御 +{armor.Bonus}。";
     }
 
-    public void BuySword()
+    public void BuyWeapon(int tier)
     {
-        if (S.Stage != Stage.Village || P.HasBlade || S.Gold < Map.Blade.Price) throw new InvalidOperationException("Cannot buy sword.");
-        S.Gold -= Map.Blade.Price;
-        P.HasBlade = true;
-        Schedule("blade");
-        S.Message = $"获得{Map.Blade.Name}，攻击 +{Map.Blade.Bonus}。";
+        if (S.Stage != Stage.Village || tier <= WeaponTier || tier > Map.Weapons.Length || S.Gold < GearPrice(Map.Weapons[tier-1]))
+            throw new InvalidOperationException("Cannot buy weapon.");
+        var weapon = Map.Weapons[tier-1];
+        S.Gold -= GearPrice(weapon);
+        G.Bargain = false;
+        if (tier == Map.Weapons.Length)
+        {
+            P.HasBlade = true;
+            Schedule("blade");
+        }
+        else G.Weapon = tier;
+        S.Message = $"换上{weapon.Name}，攻击 +{weapon.Bonus}。";
         PlayQueue(Stage.Village);
     }
 
@@ -286,9 +313,7 @@ public sealed partial class Adventure
         if (key is "wild_guardian" or "shadow_whelp" or "ancient_dragon_golem" or "memory_of_selvator" or "void_voice")
             Schedule("victory_" + key);
         if (P.Region == "woods" && Cleared(Area)) Schedule("forest_clear");
-        if (report.NewLevel is >= 3 and <= 18 && report.NewLevel != 9) Schedule("level_" + report.NewLevel);
-        if (report.NewLevel == 4) Schedule("blade");
-        if (S.Level >= 9 && Defeated("shadow_whelp")) Schedule("level_9");
+        ScheduleGrowth(report.NewLevel);
         if (key == "void_voice") Schedule("level_19");
         if (key == "netharion")
         {
@@ -298,5 +323,12 @@ public sealed partial class Adventure
         }
         else if (report.NewLevel == 2) S.Stage = Stage.Growth;
         else PlayQueue(Stage.Village);
+    }
+
+    private void ScheduleGrowth(int promoted)
+    {
+        if (promoted is >= 3 and <= 18 && promoted != 9) Schedule("level_" + promoted);
+        if (promoted == 4) Schedule("blade");
+        if (S.Level >= 9 && Defeated("shadow_whelp")) Schedule("level_9");
     }
 }

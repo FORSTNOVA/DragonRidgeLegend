@@ -1,8 +1,9 @@
-param([ValidateSet("1280x720","1440x810","960x540","1600x900")][string]$Resolution="1280x720",[switch]$ScreensOnly,[switch]$Intro)
+param([ValidateSet("1280x720","1440x810","960x540","1600x900")][string]$Resolution="1280x720",[switch]$ScreensOnly,[switch]$Intro,[switch]$Party)
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..")).Path
 $program = Join-Path $root "playtest\DragonRidge.exe"
-$chapter = if ($Intro) { "Forest" } else { "Story" }
+if ($Intro -and $Party) { throw 'Choose one route per recording.' }
+$chapter = if ($Intro) { "Forest" } elseif ($Party) { "Party" } else { "Story" }
 $shots = Join-Path $root "Docs\Preview\$chapter-$Resolution"
 $log = Join-Path $root ".local\preview-$chapter-$Resolution.log"
 [System.IO.Directory]::CreateDirectory((Split-Path $log)) | Out-Null
@@ -13,7 +14,8 @@ if (!$ScreensOnly) {
     $arguments += @("--write-movie",('"{0}"' -f $movie),"--fixed-fps","30")
 }
 $arguments += @("--","--forest-test",('"--capture={0}"' -f $shots))
-if (!$Intro) { $arguments += "--story-reel" }
+if ($Party) { $arguments += "--party-reel" }
+elseif (!$Intro) { $arguments += "--story-reel" }
 if (!$ScreensOnly) { $arguments += "--record-route" }
 $process = Start-Process -FilePath $program -ArgumentList $arguments -WorkingDirectory (Split-Path $program) -WindowStyle Hidden -PassThru
 $maxPrivate = 0
@@ -26,7 +28,12 @@ while (!$process.WaitForExit(200)) {
     }
 }
 $events = Get-Content -LiteralPath $log
-$events | Select-String -Pattern "OpenGL API|Renderer:|DRL_PASS|DRL_REEL_END|DRL_FAIL|ERROR:|WARNING:|Leaked instance|Resource still" | Select-Object -First 36 | ForEach-Object {$_.Line.Substring(0,[Math]::Min(220,$_.Line.Length))}
+$events | Select-String -Pattern "OpenGL API|Renderer:|DRL_.*PASS|DRL_REEL_END|DRL_FAIL|ERROR:|WARNING:|Leaked instance|Resource still" | Select-Object -First 36 | ForEach-Object {$_.Line.Substring(0,[Math]::Min(220,$_.Line.Length))}
 "Test peak private bytes (sampled every 200 ms): $maxPrivate"
 if ($process.ExitCode -ne 0 -or !($events -match 'DRL_PASS') -or ($events -match 'ERROR:')) { throw "$chapter test failed. See $log" }
+if ($Party) {
+    foreach ($pass in 'DRL_WEEK_PASS','DRL_BOND_PASS','DRL_PARTY_PASS','DRL_SQUAD_END_PASS') {
+        if (!($events -match $pass)) { throw "$chapter did not complete $pass. See $log" }
+    }
+}
 Get-ChildItem -LiteralPath $shots -Filter "*.png" | Measure-Object -Property Length -Sum | Select-Object Count,Sum

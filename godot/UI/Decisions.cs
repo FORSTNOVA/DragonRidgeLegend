@@ -70,33 +70,4 @@ public partial class Main
         Btn("Revisit", "重回抉择", 597, 692, 246, 65, () => Advance(_game.RevisitEnding), false, 21, true, Key.R);
         Btn("Continue", "继续探索", 879, 692, 246, 65, () => Advance(_game.ContinueAfterEnding), true, 21, true, Key.Enter);
     }
-
-    private void Armory()
-    {
-        Modal("Armory", 966, 644);
-        Type("武 器 防 具", 296, 130, 488, 56, 36, Cream, H.Left, true);
-        Type($"金币   {Hero.Gold}", 754, 136, 389, 45, 23, Amber, H.Right);
-        Type("购买即穿戴。更换防具只计算新装备的防御加成。", 299, 199, 819, 43, 19, Fog);
-        Line(296, 262, 845);
-        var blade = _game.Map.Blade;
-        Type(blade.Name, 301, 279, 215, 49, 22, Amber, H.Left, true);
-        Type($"攻击   +{blade.Bonus}", 525, 281, 210, 47, 19, Mint);
-        Type("4 级剧情赠送", 714, 281, 176, 47, 17, Fog);
-        Btn("Blade", Hero.Path.HasBlade ? "已持有" : $"购买   {blade.Price} 金", 919, 277, 220, 54,
-            () => Advance(_game.BuySword), false, 18, !Hero.Path.HasBlade && Hero.Gold >= blade.Price);
-        for (int i = 0; i < _game.Map.Armor.Length; i++)
-        {
-            var item = _game.Map.Armor[i];
-            int tier = i + 1, y = 354 + 70 * i;
-            bool equipped = Hero.Path.Armor == tier;
-            bool available = tier > Hero.Path.Armor && Hero.Gold >= item.Price;
-            Type(item.Name, 301, y, 215, 49, 22, equipped ? Mint : Cream, H.Left, true);
-            Type($"防御   +{item.Bonus}", 525, y, 210, 47, 19, Mint);
-            if (equipped) Type("已装备", 714, y, 165, 47, 18, Amber);
-            Btn("Armor" + tier, Hero.Path.Armor >= tier ? "已达到" : $"购买   {item.Price} 金", 919, y - 3, 220, 54,
-                () => Advance(() => _game.BuyArmor(tier)), available, 18, available);
-        }
-        Line(296, 639, 845);
-        Btn("Back", "返回城镇", 592, 663, 256, 57, Village, false, 20, true, Key.Escape);
-    }
 }

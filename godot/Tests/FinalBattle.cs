@@ -38,15 +38,32 @@ static class FinalBattle
         check(round.Damage > wheel.Attack && wheel.Effects.Bleed == 3, "first tick of bleed");
         check(wheel.Act(Move.Guard).Damage == wheel.Foe.Hp / 20, "bleed during guard");
         var vital = Load();
+        var normal = Load();
         vital.Battle.Health = vital.Foe.Hp * 3 / 10;
-        check(vital.Act(Move.Vital).Damage >= (int)(vital.Attack * 4.5) - defense, "execute at 30 percent");
+        normal.Battle.Health = vital.Battle.Health + 1;
+        // Victory may level up the hero. Both boundaries use the pre-hit attack.
+        int power = vital.AttackNow;
+        var execute = vital.Act(Move.Vital);
+        var ordinary = normal.Act(Move.Vital);
+        check(execute.Damage >= (int)(power * 4.5) - defense, "execute at 30 percent");
+        check(ordinary.Damage >= power * 2 - defense && ordinary.Damage < power * 3 - defense,
+            "ordinary damage one HP above 30 percent");
+        check(!a.Can(Move.Rally) && a.SkillState(a.Arts.Single(t => t.Move == Move.Rally)) == "19 级解锁",
+            "rally locked at 18");
+        bool unlockedAt19 = false;
         for (int n = 0; n < 100 && !(a.S.Stage == Stage.Battle && a.Foe.Key == "netharion"); n++)
         {
+            if (a.S.Stage == Stage.Battle && a.S.Level == 19 && a.Round == 1)
+            {
+                check(a.Can(Move.Rally),"rally first available at 19");
+                unlockedAt19 = true;
+            }
             if (a.S.Stage == Stage.Village && a.S.Level < 19 && ChapterRoute.Job(a) == "Explore")
                 a.Depart("capital_underground");
             else ChapterRoute.Step(a, 0);
         }
-        check(a.S.Level == 19 && a.Known("level_19") && a.Foe.Key == "netharion" && a.Can(Move.Rally),
+        check((unlockedAt19 || a.S.Level == 19) && a.S.Level >= 19 && a.Known("level_19") &&
+            a.Foe.Key == "netharion" && a.Can(Move.Rally),
             $"rift and rally at {a.S.Stage} Lv.{a.S.Level} after {a.S.Visits} trips");
         a.Act(Move.Rally);
         check(a.Effects.Rally == 3, "rally consumed by attacks only");

@@ -20,7 +20,7 @@ public partial class Main : Control
     private readonly Dictionary<string, Button> _buttons = [];
     private FontFile _serif = null!, _sans = null!;
     private ShaderMaterial _silhouette = null!;
-    private string _mainSave = "", _trialSave = "", _save = "", _prefs = "", _view = "";
+    private string _mainSave = "", _trialSave = "", _partySave = "", _save = "", _prefs = "", _view = "";
     private bool _locked, _quiet, _still, _smoke, _closing;
     private double _time;
     private string _backdrop = "Dawn";
@@ -35,6 +35,7 @@ public partial class Main : Control
         Directory.CreateDirectory(folder);
         _mainSave = Path.Combine(folder, "journey.json");
         _trialSave = Path.Combine(folder, "chapter-demo.json");
+        _partySave = Path.Combine(folder, "companions-demo.json");
         _prefs = Path.Combine(folder, "options.cfg");
         _data = Chapter.Read(Godot.FileAccess.GetFileAsString("res://Data/Chapter.json"));
         _serif = ReadAsset<FontFile>("res://Art/Serif.ttf");
@@ -64,7 +65,7 @@ public partial class Main : Control
         _page = new Control();
         AddChild(_page);
         TitleScreen();
-        GD.Print("DRL_READY 0.2.0 ", _save);
+        GD.Print("DRL_READY 0.3.0 ", _save);
         if (_smoke) RunWalkthrough();
     }
 
@@ -157,6 +158,7 @@ public partial class Main : Control
             case Stage.Story: Story(); break;
             case Stage.Answer: Answer(); break;
             case Stage.Choice: Decision(); break;
+            case Stage.Weekly: Weekly(Village); break;
             case Stage.Finale: Finale(); break;
             case Stage.Village: Village(); break;
             case Stage.Battle: Combat(); break;

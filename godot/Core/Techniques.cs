@@ -9,7 +9,7 @@ public sealed partial class Adventure
 {
     public Technique[] Arts => [
         new(Move.Skill, S.Level >= 7 ? "龙气斩" : "强力一击", S.Level >= 7 ? "2.5 倍攻击" : "2 倍攻击", 2, 1),
-        new(Move.Wheel, S.Level >= 11 ? "龙息斩" : S.Level >= 9 ? "旋风斩·烈" : "旋风斩", S.Level >= 9 ? "2 倍攻击，流血 4 回合" : "1.5 倍攻击，流血 3 回合", 3, S.Level >= 9 ? 1 : 2),
+        new(Move.Wheel, S.Level >= 11 ? "龙息斩" : S.Level >= 9 ? "旋风斩·烈" : "旋风斩", S.Level >= 9 ? "全体 2 倍，流血 4 回合" : "全体 1.5 倍，流血 3 回合", 3, S.Level >= 9 ? 1 : 2),
         new(Move.Cry, "战斗怒吼", S.Level >= 11 ? "回血 20%，攻击 +75% 三回合" : "回血 15%，攻击 +50% 三回合", 4, 2),
         new(Move.Counter, "绝地反击", S.Level >= 13 ? "生命 ≤50% 时，3.5 倍攻击" : "生命 ≤40% 时，3 倍攻击", 5, S.Level >= 13 ? 2 : 3),
         new(Move.Break, "破甲击", "攻击，敌防御 -30% 三回合", 10, 2),
@@ -21,7 +21,7 @@ public sealed partial class Adventure
 
     public int Cost(Move move) => move == Move.Legend ? 100 : Data.EnergyCost;
     public string GuardName => S.Level >= 13 ? "剑阵·守护" : "防御";
-    public int GuardBonus => S.Level >= 13 ? Data.DefenseBonus + Defense / 2 : Data.DefenseBonus;
+    public int GuardBonus => Data.DefenseBonus + (int)PassiveValue("defendExtraDef") + (S.Level >= 13 ? Defense / 2 : 0);
     private int CounterThreshold => S.Level >= 13 ? 50 : 40;
     public string SkillState(Technique art)
     {
@@ -41,7 +41,7 @@ public sealed partial class Adventure
         return move switch
         {
             Move.Strike or Move.Guard => true,
-            Move.Recover => false,
+            Move.Recover or Move.Assist => false,
             Move.Escape => EscapePercent > 0,
             Move.Potion => S.Potions > 0 && S.Health < MaxHealth,
             _ => SkillState(Arts.Single(a => a.Move == move)) == ""
@@ -72,32 +72,56 @@ public sealed partial class Adventure
         return gain;
     }
 
-    private int Hit(double scale, int defense)
+    private int CriticalStrike(int damage)
     {
-        int damage = Math.Max(1, (int)(AttackNow * scale) + Draw(6) - defense);
-        if (Effects.Rally > 0)
-        {
-            Effects.Rally--;
-            damage += damage / 2;
-        }
-        return damage;
+        int factor = Battle.Combo >= 5 && PassiveValue("comboCritBoost") > 0 ? (int)PassiveValue("comboCritBoost") : 2;
+        return damage * (factor * 10 + (Has("str_t2_power_edge") ? 1 : 0)) / 10;
     }
 
-    private string TechniqueTurn(Move move, out int damage, out int heal)
+    public int StrikePreview(int roll)
+    {
+        int damage = Math.Max(1, AttackNow + roll - EnemyDefense);
+        if (Effects.Rally > 0) damage += damage / 2;
+        if (Has("agi_t3_phantom") && !Team.FirstHitUsed)
+            damage = CriticalStrike(damage);
+        return ScaleDamage(damage, false);
+    }
+
+    private int HitDamage(double scale, int defense, bool rally)
+    {
+        int damage = Math.Max(1, (int)(AttackNow * scale) + Draw(6) - defense);
+        return rally ? damage + damage / 2 : damage;
+    }
+
+    private int Hit(double scale, int defense)
+    {
+        bool rally = Effects.Rally > 0;
+        if (rally) Effects.Rally--;
+        return HitDamage(scale, defense, rally);
+    }
+
+    private string TechniqueTurn(Move move, out int damage, out int heal, out int splash)
     {
         var art = Arts.Single(a => a.Move == move);
         Battle.Energy -= Cost(move);
         if (move == Move.Skill) Battle.Cooldown = art.Cooldown;
         else if (art.Cooldown > 0) Effects.Timers.Add(move, art.Cooldown);
-        heal = damage = 0;
+        splash = heal = damage = 0;
         switch (move)
         {
             case Move.Skill:
                 damage = Hit(S.Level >= 7 ? 2.5 : 2, EnemyDefense);
                 break;
             case Move.Wheel:
-                damage = Hit(S.Level >= 9 ? 2 : 1.5, EnemyDefense);
+                double scale = S.Level >= 9 ? 2 : 1.5;
+                bool rally = Effects.Rally > 0;
+                damage = Hit(scale, EnemyDefense);
                 Effects.Bleed = S.Level >= 9 ? 4 : 3;
+                if (HasRear)
+                {
+                    splash = ScaleDamage(HitDamage(scale, Rear.Defense, rally), true);
+                    Team.ReserveBleed = Effects.Bleed;
+                }
                 break;
             case Move.Cry:
                 Effects.Cry = 4;
@@ -125,6 +149,7 @@ public sealed partial class Adventure
                 return "鼓舞士气，下三次攻击伤害增加";
             default: throw new ArgumentOutOfRangeException(nameof(move));
         }
+        damage = ScaleDamage(damage, true);
         return $"{art.Name}造成 {damage} 点伤害";
     }
 }

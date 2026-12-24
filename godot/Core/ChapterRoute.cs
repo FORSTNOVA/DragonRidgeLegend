@@ -61,7 +61,7 @@ public static class ChapterRoute
 
     public static string Job(Adventure a)
     {
-        if (a.P.Armor < a.Map.Armor.Length && a.Map.Armor[a.P.Armor].Price + a.Data.InnCost <= a.S.Gold)
+        if (a.P.Armor < a.Map.Armor.Length && a.GearPrice(a.Map.Armor[a.P.Armor]) + a.InnPrice <= a.S.Gold)
             return "Armor";
         var area = a.Zone(Route(a));
         if (a.S.Actions < area.Cost) return "Week";
@@ -74,6 +74,18 @@ public static class ChapterRoute
         return "Explore";
     }
 
+    public static void PassWeek(Adventure a)
+    {
+        a.Do(Errand.NextWeek);
+        ReadWeek(a);
+    }
+
+    private static void ReadWeek(Adventure a)
+    {
+        if (a.Choosing) a.ChooseWeek(a.ChoiceReason(0) == "" ? 0 : 1);
+        a.LeaveWeek();
+    }
+
     public static void Step(Adventure a, int reply)
     {
         switch (a.S.Stage)
@@ -82,6 +94,7 @@ public static class ChapterRoute
                 a.ReadPage(true);
                 break;
             case Stage.Answer: a.Reply(reply); break;
+            case Stage.Weekly: ReadWeek(a); break;
             case Stage.Village:
                 switch (Job(a))
                 {

@@ -26,23 +26,28 @@ public record Ending(string Key, string Title, string Tag, string Art);
 public record Equipment(string Name, int Price, int Bonus);
 public record Quest(string Key, string Name, string Brief);
 public record WorldMap(Town[] Towns, Region[] Regions, Dictionary<string, Episode> Scenes,
-    Ending[] Endings, Quest[] Quests, Equipment[] Armor, Equipment Blade, string[] Replies);
+    Ending[] Endings, Quest[] Quests, Equipment[] Armor, Equipment[] Weapons, string[] Replies)
+{
+    [JsonIgnore] public Equipment Blade => Weapons[^1];
+}
 public record Rank(string Title, int Experience, int Health, int Attack, int Defense);
 public record Origin(string Name, int Health, int Attack, int Gold, int Potions);
 
 public sealed record Chapter(Dialogue[] Opening, Dialogue[] Forest, Dialogue[] Growth, Monster[] Foes,
-    Rank[] Levels, Origin Hero, int ForestCost, int InnCost, int PotionCost, int PotionLimit, int DefenseBonus,
+    Rank[] Levels, Origin Hero, int ForestCost, int InnCost, int InnStep, int InnCap, int PotionCost, int PotionLimit, int DefenseBonus,
     int EnergyStart, int EnergyCost, int EnergyGain, double DodgeBonus, double SpecialChance, double ChargeChance,
-    double PotionChance, double GoldChance, WorldMap World)
+    double PotionChance, double GoldChance, WorldMap World, Community Guild)
 {
     public static Chapter Read(string json)
     {
         var data = Documents.Read<Chapter>(json);
         var map = data.World;
         if (data.Opening.Length != 8 || data.Forest.Length != 2 || data.Growth.Length != 3 ||
+            data.InnCost < 1 || data.InnStep < 1 || data.InnCap < data.InnCost ||
             data.Levels.Length != 20 || data.Foes.Length != 39 || map.Towns.Length != 4 ||
             map.Regions.Length != 11 || map.Endings.Length != 3 || map.Replies.Length != 2 ||
-            map.Armor.Length != 4 || map.Regions.Select(r => r.Key).Distinct().Count() != map.Regions.Length ||
+            map.Armor.Length != 4 || map.Weapons.Length != 4 ||
+            map.Regions.Select(r => r.Key).Distinct().Count() != map.Regions.Length ||
             data.Foes.Select(f => f.Key).Distinct().Count() != data.Foes.Length)
             throw new InvalidDataException("Chapter.json has invalid campaign tables.");
         foreach (var m in data.Foes)
@@ -53,7 +58,8 @@ public sealed record Chapter(Dialogue[] Opening, Dialogue[] Forest, Dialogue[] G
             if (r.Town < 0 || r.Town >= map.Towns.Length || r.Cost <= 0 || r.Groups.Sum(g => g.Weight) != 100 ||
                 r.Groups.Any(g => g.Weight <= 0 || g.Members.Length == 0 || g.Members.Any(i => i < 0 || i >= data.Foes.Length)))
                 throw new InvalidDataException($"Invalid region or formation: {r.Key}.");
-        foreach (var (key, scene) in map.Scenes)
+        data.Guild.Validate(map);
+        foreach (var (key, scene) in map.Scenes.Concat(data.Guild.Scenes))
             if (scene.Lines.Length == 0 || scene.Lines.Any(p => p.Body.Length is 0 or > 88))
                 throw new InvalidDataException($"Check pagination for {key}.");
         return data;
@@ -79,7 +85,7 @@ internal static class Documents
     public static T Read<T>(string json) where T : class =>
         JsonSerializer.Deserialize<T>(json, Format) ?? throw new InvalidDataException("Empty JSON document.");
 
-    public static Journey ReadSave(string json, out int number)
+    public static Journey ReadSave(string json, Community guild, out int number)
     {
         using var doc = JsonDocument.Parse(json);
         if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("Version", out var version)
@@ -87,19 +93,24 @@ internal static class Documents
             throw new InvalidDataException("Missing campaign version.");
         return number switch
         {
-            2 => Read<Journey>(json),
-            1 => UpgradeFirstRelease(json),
+            Journey.CurrentVersion => Read<Journey>(json),
+            1 or 2 => Upgrade(json, number, guild),
             _ => throw new InvalidDataException($"Unsupported campaign version {number}.")
         };
     }
 
-    private static Journey UpgradeFirstRelease(string json)
+    private static Journey Upgrade(string json, int version, Community guild)
     {
         var node = JsonNode.Parse(json)!.AsObject();
-        if (node.ContainsKey("Path")) throw new InvalidDataException("Invalid v1 save.");
-        node.Add("Path", JsonSerializer.SerializeToNode(new Trail(), Format));
-        node["Version"] = 2;
+        if (node.ContainsKey("Guild") || version == 1 && node.ContainsKey("Path"))
+            throw new InvalidDataException($"Invalid v{version} save.");
+        if (version == 1) node.Add("Path", JsonSerializer.SerializeToNode(new Trail(), Format));
+        if (node["Seed"] is not JsonValue value || !value.TryGetValue<uint>(out var seed))
+            throw new JsonException($"Invalid v{version} save, unsigned Seed required.");
+        node.Add("Guild", JsonSerializer.SerializeToNode(GuildState.Start(guild, seed), Format));
+        node["Version"] = Journey.CurrentVersion;
         var old = Read<Journey>(node.ToJsonString());
+        if (version == 2) return old;
         var path = old.Path;
         if (old.Visits > 0) path.Entered.Add("woods");
         if (old.Level >= 4) path.HasBlade = true;
@@ -110,11 +121,12 @@ internal static class Documents
         return old;
     }
 
-    public static void Commit(string path, Journey data, bool upgrade)
+    public static void Commit(string path, Journey data, int originalVersion)
     {
         var scratch = path + ".tmp";
         File.WriteAllBytes(scratch, JsonSerializer.SerializeToUtf8Bytes(data, Format));
-        if (upgrade) File.Replace(scratch, path, $"{path}.v1-{Guid.NewGuid():N}.bak");
+        if (originalVersion != Journey.CurrentVersion)
+            File.Replace(scratch, path, $"{path}.v{originalVersion}-{Guid.NewGuid():N}.bak");
         else File.Move(scratch, path, true);
     }
 }

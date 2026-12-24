@@ -1,9 +1,10 @@
-龙脊传说 · 龙之契约     Dragon Ridge Legend    0.2.0
+龙脊传说 · 龙之契约     Dragon Ridge Legend    0.3.0
 
 原项目 https://github.com/huang1huang/DragonRidgeLegend
 快照 79907236f44f0f2c309e9e80a44cf35a7af241a3
 原项目 package.json 标注作者为 DragonRidge Studio，授权为 MIT。
-本地重构沿用该项目的中文剧情、城镇与区域、敌人和成长数据。Godot 运行时逻辑及画面独立制作。
+本地重构沿用该项目的中文剧情、城镇与区域、敌人和成长数据，以及同伴入队、居民交谈、每周事件的原文与规则。
+居民回忆的第二句和雷纳德的问候为本次移植补写。Godot 运行时逻辑及画面独立制作。
 
 Original Dragon Ridge Legend game data and narrative
 Copyright (c) DragonRidge Studio

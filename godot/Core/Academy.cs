@@ -1,0 +1,187 @@
+using System;
+using System.Linq;
+
+namespace DragonRidge;
+
+public record Course(string Key, string Name, string Benefit, int Cost, int Gold);
+public record Exam(string Grade, int Week, int Threshold, int Count, string Reward);
+
+public sealed partial class Adventure
+{
+    public string[] StatNames { get; } = ["力量", "敏捷", "体魄", "智力", "魅力", "意志"];
+    public double Stat(int index) => BaseStat(index) + TalentStat(index);
+    public double BaseStat(int index) => index switch
+    {
+        0 => S.Strength, 1 => G.Agility, 2 => S.Constitution, 3 => G.Intellect, 4 => G.Charm, 5 => G.Will,
+        _ => throw new ArgumentOutOfRangeException(nameof(index))
+    };
+
+    public string StatEffect(int index) => index switch
+    {
+        0 => $"基础攻击 +{(int)(Stat(0) * .7)}",
+        1 => $"暴击 {CritChance * 100:0.#}% · 闪避 {DodgeChance * 100:0.#}%",
+        2 => $"生命 +{(int)(Stat(2)*1.5)} · 防御 +{(int)(Stat(2)*.3)}",
+        3 => $"技能增伤 {SpellBonus * 100:0.#}%",
+        4 => $"商店优惠 {CharmDiscount * 100:0.#}% · 奇遇率 {EventChance * 100:0.#}%",
+        5 => $"异常抗性 {Resistance * 100:0.#}%",
+        _ => throw new ArgumentOutOfRangeException(nameof(index))
+    };
+
+    private double AddStat(int index, double change)
+    {
+        double before = BaseStat(index);
+        double value = Math.Min(100, before + change);
+        switch (index)
+        {
+            case 0: S.Strength = value; break;
+            case 1: G.Agility = value; break;
+            case 2: S.Constitution = value; break;
+            case 3: G.Intellect = value; break;
+            case 4: G.Charm = value; break;
+            case 5: G.Will = value; break;
+        }
+        return value - before;
+    }
+
+    public Course[] Courses { get; } = [
+        new("combat","战斗课程","力量 1 · 体魄 0.5",2,0),
+        new("magic","魔法课程","智力 1 · 意志 0.5",2,0),
+        new("strength","力量训练","力量 1.5 · 疲劳 +5",1,0),
+        new("agility","敏捷训练","敏捷 2~4 · 疲劳 +4",1,0),
+        new("will","意志冥想","意志 2~4 · 心情 +2",1,0),
+        new("charm","社交练习","魅力 2~4 · 心情 +3",1,0),
+        new("books","阅读古籍","智力 0.5 · 敏捷 0.3",1,0),
+        new("meditate","静心冥想","意志、敏捷 · 疲劳 -5",1,0),
+        new("work","旅店帮工","金币 +25 · 魅力 0.5",2,0),
+        new("home","在家休息","疲劳 -10 · 心情 +3",1,0),
+        new("power","力量特训","力量 5~8 · 疲劳 +6",2,50),
+        new("speed","敏捷特训","敏捷 5~8 · 疲劳 +6",2,50),
+        new("spirit","意志特训","意志 5~8 · 疲劳 +5",2,50),
+        new("speech","口才特训","魅力 5~8 · 疲劳 +5",2,50)
+    ];
+
+    public Exam[] Exams { get; } = [
+        new("D",4,18,1,"训练加成"),
+        new("C",8,35,2,"天赋一阶 · 盾卫"),
+        new("B",12,45,3,"高阶特训"),
+        new("A",16,55,4,"高阶天赋 · 莉娜"),
+        new("S",20,65,6,"传说英雄")
+    ];
+
+    public int TrainingBonus => G.Passed.Count * 10;
+    public int Qualified(Exam exam) => Enumerable.Range(0,6).Count(i => BaseStat(i) >= exam.Threshold);
+    public bool CanResit(Exam exam) => S.Stage == Stage.Village && S.Week >= exam.Week &&
+        !G.Passed.Contains(exam.Grade) && Qualified(exam) >= exam.Count;
+    public string ExamState(Exam exam)
+    {
+        if (G.Passed.Contains(exam.Grade)) return "已通过";
+        if (S.Week < exam.Week) return $"第 {exam.Week} 周";
+        return CanResit(exam) ? "可补考" : $"还差 {exam.Count - Qualified(exam)} 项";
+    }
+
+    public void Resit(string grade)
+    {
+        var exam = Exams.Single(e => e.Grade == grade);
+        if (!CanResit(exam)) throw new InvalidOperationException($"Exam unavailable: {grade}");
+        G.Passed.Add(grade);
+        S.Message = $"{grade} 级补考通过，开放{exam.Reward}。训练加成升至 {TrainingBonus}%。";
+    }
+
+    private bool OccursToday(string key) => key switch
+    {
+        "academy_entrance" => S.Week == 1,
+        "birthday" => Month == 6 && S.Week % 4 == 1,
+        "first_season_end" => S.Week == 12,
+        "first_year_end" => S.Week == 48,
+        "summer_festival" => Month == 6 && S.Week % 4 == 2,
+        "autumn_harvest" => Month == 9 && S.Week % 4 == 3,
+        "winter_solstice" => Month == 12 && S.Week % 4 == 1,
+        "elder_visit_wk10" => S.Week == 10 && P.Entered.Contains("woods") && !Flag("allen_sacrificed"),
+        "mystery_dream_wk14" => S.Week == 14 && P.Entered.Contains("cavern"),
+        _ => throw new InvalidOperationException($"Unknown occasion {key}.")
+    };
+    public string Festival => string.Join(" · ", Data.Guild.Calendar.Where(e => OccursToday(e.Key)).Select(e => e.Name));
+
+    private void RefreshWeek()
+    {
+        G.Patience = 3;
+        G.TrainedThisWeek = false;
+        foreach (var bond in G.Bonds.Values)
+        {
+            bond.Weekly = 0;
+            bond.Talked = false;
+        }
+        S.Message = $"本周有 {S.Actions} 点行动力，耐心已恢复。";
+        foreach (var exam in Exams.Where(e => e.Week == S.Week))
+        {
+            if (Qualified(exam) >= exam.Count)
+            {
+                G.Passed.Add(exam.Grade);
+                S.Message = $"{exam.Grade} 级考核通过！训练加成 {TrainingBonus}%，开放{exam.Reward}。";
+            }
+            else S.Message = $"{exam.Grade} 级考核未通过。练到 {exam.Count} 项基础属性达到 {exam.Threshold}，可在学院补考。";
+        }
+    }
+
+    public string TrainingReason(Course course)
+    {
+        if (S.Stage != Stage.Village) return "请返回城镇";
+        if (course.Gold > 0)
+        {
+            if (!G.Passed.Contains("B")) return "需通过 B 级考核";
+            if (S.Level < 8) return "需达到 8 级";
+        }
+        if (S.Fatigue >= 80 && course.Key is not ("home" or "meditate")) return "请先休息";
+        if (S.Gold < course.Gold) return "金币不足";
+        return S.Actions < course.Cost ? "行动不足" : "";
+    }
+
+    public void Train(string key)
+    {
+        var course = Courses.Single(c => c.Key == key);
+        var reason = TrainingReason(course);
+        if (reason != "") throw new InvalidOperationException(reason);
+        S.Actions -= course.Cost;
+        S.Gold -= course.Gold;
+        double rate = CourseFactor(key);
+        string Gain(int i, double amount) => $"{StatNames[i]} +{AddStat(i, amount * rate):0.##}";
+        (string result, int fatigue, int mood) = key switch
+        {
+            "combat" => ($"{Gain(0,1)}，{Gain(2,.5)}",3,0),
+            "magic" => ($"{Gain(3,1)}，{Gain(5,.5)}",3,0),
+            "strength" => (Gain(0,1.5),5,0),
+            "agility" => (Gain(1,2 + 2*Roll()),4,0),
+            "will" => (Gain(5,2 + 2*Roll()),3,2),
+            "charm" => (Gain(4,2 + 2*Roll()),2,3),
+            "books" => ($"{Gain(3,.5)}，{Gain(1,.3)}",1,2),
+            "meditate" => ($"{Gain(5,.8)}，{Gain(1,.5)}",-5,3),
+            "work" => ($"金币 +25，{Gain(4,.5)}",3,-1),
+            "home" => ("心情 +3",-10,3),
+            "power" => (Gain(0,5 + 3*Roll()),6,-2),
+            "speed" => (Gain(1,5 + 3*Roll()),6,-2),
+            "spirit" => (Gain(5,5 + 3*Roll()),5,-1),
+            "speech" => (Gain(4,5 + 3*Roll()),5,-1),
+            _ => throw new ArgumentException($"Unknown course {key}.")
+        };
+        if (key == "work") S.Gold += 25;
+        if (key == "combat") G.CombatScore += 10;
+        if (key == "magic") G.MagicScore += 10;
+        RestAndMood(fatigue,mood);
+        S.Message = $"{course.Name}，{result}，疲劳 {fatigue:+0;-0;0}。";
+    }
+
+    public string BoostReason => S.Stage != Stage.Village ? "请返回城镇" :
+        S.Week < 15 ? "第 15 周后开放" : G.Boosts >= 3 ? "次数已用完" :
+        G.TrainedThisWeek ? "本周已完成" : S.Actions < 2 ? "行动不足" : S.Gold < 200 ? "金币不足" : "";
+    public void Boost(int index)
+    {
+        if (BoostReason != "" || BaseStat(index) >= 100) throw new InvalidOperationException("Training unavailable.");
+        S.Gold -= 200;
+        S.Actions -= 2;
+        G.TrainedThisWeek = true;
+        G.Boosts++;
+        double gain = AddStat(index, 8 + Draw(5));
+        RestAndMood(6,-1);
+        S.Message = $"启发特训完成，{StatNames[index]} +{gain:0.##}，还可特训 {3-G.Boosts} 次。";
+    }
+}

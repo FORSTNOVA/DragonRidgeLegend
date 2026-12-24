@@ -18,12 +18,19 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Campaign logic tests failed' }
     & $godot --headless --language en --import
     if ($LASTEXITCODE -ne 0) { throw 'Resource import failed' }
-    $result = & $godot --headless --verbose --quit-after 7500 -- --forest-test 2>&1
+    $result = & $godot --headless --verbose --quit-after 14000 -- --forest-test 2>&1
     $exitCode = $LASTEXITCODE
     $result | Select-String -Pattern 'DRL_|ERROR:|WARNING:'
     if ($exitCode -ne 0 -or ($result -match 'ERROR:|WARNING:')) { throw 'Godot playthrough failed' }
-    foreach ($pass in 'DRL_PASS','DRL_FOREST_PASS','DRL_RESUME_PASS','DRL_CAMPAIGN_PASS','DRL_TRIAL_PASS','DRL_PAGES_PASS') {
+    foreach ($pass in 'DRL_PASS','DRL_FOREST_PASS','DRL_RESUME_PASS','DRL_CAMPAIGN_PASS','DRL_TRIAL_PASS','DRL_PAGES_PASS','DRL_PARTY_PASS','DRL_SQUAD_END_PASS','DRL_KEYS_PASS') {
         if (!($result -match $pass)) { throw "Godot did not complete $pass" }
+    }
+    $party = & $godot --headless --verbose --quit-after 7000 -- --forest-test --party-reel 2>&1
+    $exitCode = $LASTEXITCODE
+    $party | Select-String -Pattern 'DRL_|ERROR:|WARNING:'
+    if ($exitCode -ne 0 -or ($party -match 'ERROR:|WARNING:')) { throw 'Godot party walkthrough failed' }
+    foreach ($pass in 'DRL_PASS','DRL_WEEK_PASS','DRL_BOND_PASS','DRL_PARTY_PASS','DRL_SQUAD_END_PASS') {
+        if (!($party -match $pass)) { throw "Party walkthrough did not complete $pass" }
     }
     if ($Export) {
         & $godot --headless --language en --export-release 'Windows Desktop' playtest/DragonRidge.exe

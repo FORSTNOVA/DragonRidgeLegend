@@ -11,12 +11,16 @@ public sealed partial class Adventure
     public Journey S { get; }
     public Rank Rank => Data.Levels[S.Level - 1];
     public string Title => Data.Levels.Take(S.Level).Last(r => r.Title.Length > 0).Title;
-    public int MaxHealth => Data.Hero.Health + (int)(S.Constitution * 1.5) + 8 * (S.Level - 1)
-        + Data.Levels.Take(S.Level).Sum(r => r.Health);
-    public int Attack => Data.Hero.Attack + (int)(S.Strength * .7) + Data.Levels.Take(S.Level).Sum(r => r.Attack)
-        + (P.HasBlade ? Map.Blade.Bonus : 0);
-    public int Defense => (int)(S.Constitution * .3) + Data.Levels.Take(S.Level).Sum(r => r.Defense)
-        + (P.Armor > 0 ? Map.Armor[P.Armor - 1].Bonus : 0);
+    private int BaseHealth => Data.Hero.Health + (int)(Stat(2) * 1.5) + 8 * (S.Level - 1)
+        + Data.Levels.Take(S.Level).Sum(r => r.Health) + BonusHealth;
+    public int MaxHealth => BaseHealth * (Joined("silverwing") ? 125 : 100) / 100;
+    private int BaseAttack => Data.Hero.Attack + (int)(Stat(0) * .7) + Data.Levels.Take(S.Level).Sum(r => r.Attack)
+        + (WeaponTier > 0 ? Map.Weapons[WeaponTier-1].Bonus : 0) + BonusAttack;
+    public int Attack => BaseAttack * (Joined("adrian") ? 110 : 100) / 100 * (G.Blessings > 0 ? 110 : 100) / 100;
+    private int BaseDefense => (int)(Stat(2) * .3) + Data.Levels.Take(S.Level).Sum(r => r.Defense)
+        + (P.Armor > 0 ? Map.Armor[P.Armor - 1].Bonus : 0) + BonusDefense;
+    public int Defense => BaseDefense * (100 + (Joined("mordred") ? 15 : 0) +
+        (Joined("alwyn") && HeroFront ? 10 : 0)) / 100;
     public int PotionHeal => (int)(MaxHealth * .4);
     public int Month => (S.Week / 4 + 2) % 12 + 1;
     public int Year => (S.Week / 4 + 2) / 12 + 1;
@@ -32,23 +36,25 @@ public sealed partial class Adventure
 
     public static Adventure Begin(Chapter chapter, uint seed) => new(chapter, new Journey
     {
+        Guild = GuildState.Start(chapter.Guild, seed),
         Seed = seed, Health = chapter.Hero.Health, Gold = chapter.Hero.Gold, Potions = chapter.Hero.Potions
     });
 
     private string? _legacySource;
+    private int _sourceVersion;
     public void Save(string path)
     {
         bool upgrade = _legacySource != null &&
             string.Equals(_legacySource, Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase);
-        Documents.Commit(path, S, upgrade);
+        Documents.Commit(path, S, upgrade ? _sourceVersion : Journey.CurrentVersion);
         if (upgrade) _legacySource = null;
     }
 
     public static Adventure Load(Chapter chapter, string path)
     {
-        var s = Documents.ReadSave(File.ReadAllText(path), out int version);
-        var game = new Adventure(chapter, s);
-        if (version == 1) game._legacySource = Path.GetFullPath(path);
+        var s = Documents.ReadSave(File.ReadAllText(path), chapter.Guild, out int version);
+        var game = new Adventure(chapter, s) { _sourceVersion = version };
+        if (version < Journey.CurrentVersion) game._legacySource = Path.GetFullPath(path);
         game.ValidateTrail(path);
         if (s.Level < 1 || s.Level > chapter.Levels.Length ||
             s.Experience < 0 || s.Experience >= game.Rank.Experience || s.Health < 1 || s.Health > game.MaxHealth ||
@@ -66,13 +72,15 @@ public sealed partial class Adventure
             throw new InvalidDataException($"Invalid encounter in {path}.");
         if (s.Report is { } r && (r.Monster < 0 || r.Monster >= chapter.Foes.Length || r.Rounds < 1))
             throw new InvalidDataException($"Invalid battle report in {path}.");
+        game.ValidateGuild(path);
         return game;
     }
 
     // The saved generator state also covers dodges and loot, so loading cannot reroll an intent.
+    private static uint NextSeed(uint seed) => unchecked(1664525u * seed + 1013904223u);
     private double Roll()
     {
-        S.Seed = unchecked(1664525u * S.Seed + 1013904223u);
+        S.Seed = NextSeed(S.Seed);
         return S.Seed / 4294967296d;
     }
     private int Draw(int count) => (int)(Roll() * count);
@@ -97,13 +105,14 @@ public sealed partial class Adventure
 
     private double TrainingFactor =>
         (S.Fatigue switch { >= 80 => .3, >= 60 => .5, >= 40 => .8, >= 20 => 1, _ => 1.2 }) *
-        (S.Mood switch { >= 80 => 1.2, >= 60 => 1.1, >= 40 => 1, >= 20 => .8, _ => .6 });
+        (S.Mood switch { >= 80 => 1.2, >= 60 => 1.1, >= 40 => 1, >= 20 => .8, _ => .6 }) *
+        (1 + TrainingBonus / 100d);
 
     public bool Can(Errand task) => S.Stage == Stage.Village && task switch
     {
         Errand.Smith or Errand.Study => S.Actions >= 2 && S.Fatigue < 80,
-        Errand.Inn => S.Actions >= 1 && S.Gold >= Data.InnCost,
-        Errand.Shop => S.Gold >= Data.PotionCost && S.Potions < Data.PotionLimit,
+        Errand.Inn => S.Actions >= 1 && S.Gold >= InnPrice,
+        Errand.Shop => S.Gold >= PotionPrice && S.Potions < Data.PotionLimit,
         Errand.NextWeek => true,
         _ => throw new ArgumentOutOfRangeException(nameof(task))
     };
@@ -123,20 +132,16 @@ public sealed partial class Adventure
             case Errand.Smith:
                 S.Actions -= 2;
                 S.Gold += 30;
-                S.Strength += factor * .5;
+                double gain = AddStat(0, factor * .5);
                 RestAndMood(4, -3);
-                S.Message = $"汉斯递来一袋工钱。金币 +30，力量 +{factor * .5:0.##}，疲劳 +4，心情 -3。";
+                S.Message = $"汉斯递来一袋工钱。金币 +30，力量 +{gain:0.##}，疲劳 +4，心情 -3。";
                 break;
             case Errand.Study:
-                S.Actions -= 2;
-                S.Strength += factor;
-                S.Constitution += factor * .5;
-                RestAndMood(3, 0);
-                S.Message = $"练习了劈砍与格挡。力量 +{factor:0.##}，体魄 +{factor * .5:0.##}，疲劳 +3。";
+                Train("combat");
                 break;
             case Errand.Inn:
                 S.Actions--;
-                S.Gold -= Data.InnCost;
+                S.Gold -= InnPrice;
                 S.Health = MaxHealth;
                 RestAndMood(-20, 5);
                 S.Message = "在旅店睡了个好觉。生命已回满，疲劳降低，心情好转。";
@@ -147,16 +152,16 @@ public sealed partial class Adventure
                 }
                 break;
             case Errand.Shop:
-                S.Gold -= Data.PotionCost;
+                S.Gold -= PotionPrice;
                 S.Potions++;
                 S.Message = $"购入一瓶治疗药水。战斗中使用可恢复 {PotionHeal} 点生命。";
                 break;
             case Errand.NextWeek:
                 S.Week++;
-                RestAndMood(-5, Math.Clamp(50 - S.Mood, -2, 2));
+                if (S.Week % 4 == 0) RestAndMood(-10, 5);
                 int bonus = S.Mood >= 80 ? 2 : S.Mood >= 50 ? 0 : -2;
                 S.Actions = S.Budget = Math.Max(3, 10 + bonus - S.Fatigue / 30);
-                S.Message = $"新的一周开始了。疲劳有所缓解，本周有 {S.Actions} 点行动力。";
+                BeginWeek();
                 break;
         }
     }

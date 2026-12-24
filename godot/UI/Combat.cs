@@ -12,22 +12,65 @@ public partial class Main
     private Control _player = null!, _opponent = null!;
     private Label _feed = null!, _hpText = null!, _foeText = null!, _energyText = null!, _streak = null!;
     private ColorRect _hpBar = null!, _foeBar = null!, _energyBar = null!;
-    private const float PlayerX = 383, FoeX = 1058, Ground = 557;
+    private const float Ground = 557;
+    private float PlayerX => _player.Position.X;
+    private float FoeX => _opponent.Position.X;
+    private Control _wing = null!, _reserve = null!;
+    private string _wingId = "";
 
     private void Combat()
+    {
+        string target = _game.TargetKey;
+        CombatView(target == "hero" ? "" : target);
+    }
+
+    private void SetWing(string id)
+    {
+        _wingId = id;
+        bool forward = !_game.HeroFront;
+        _wing = Surface(_page,forward ? 517 : 349,forward ? Ground : 507,1,1);
+        Fighter(_wing,"Allies",_game.Member(id).Frame,0,0,forward ? 294 : 214,forward ? 280 : 212);
+    }
+
+    private void CombatView(string acting)
     {
         Refresh("Battle", _game.Area.Art, .73f, .66f);
         var b = _game.Battle;
         var foe = _game.Foe;
-        _player = Surface(_page, PlayerX, Ground, 1, 1);
-        Fighter(_player, "Fighters", 0, 0, 0, 362, 345);
-        _opponent = Surface(_page, FoeX, Ground, 1, 1);
+        bool party = _game.Team.Allies.Count != 0;
+        bool pair = _game.HasRear;
+        _wingId = "";
+        var live = _game.Team.Allies.Where(p => p.Value.Hp > 0).Select(p => p.Key).ToArray();
+        if (live.Length > 0)
+        {
+            string partner = acting != "" ? acting : live.OrderByDescending(_game.InFront).First();
+            if (_game.HeroFront) SetWing(partner);
+            _player = Surface(_page, _game.HeroFront ? 512 : 347, _game.HeroFront ? Ground : 507, 1, 1);
+            Fighter(_player, "Fighters", 0, 0, 0, _game.HeroFront ? 284 : 210, _game.HeroFront ? 270 : 200);
+            if (!_game.HeroFront) SetWing(partner);
+        }
+        else
+        {
+            _player = Surface(_page, party ? 460 : 383, Ground, 1, 1);
+            Fighter(_player,"Fighters",0,0,0,362,345);
+        }
+        if (pair)
+        {
+            _reserve = Surface(_page,1194,507,1,1);
+            Enemy(_reserve,_game.Rear,0,0,200,205);
+            Box(1059,206,200,65,.91f);
+            Center($"{_game.Rear.Name}  {_game.RearHealth}/{_game.Rear.Hp}",1059,208,200,30,16,Amber);
+            string pressure = _game.Team.ReserveBleed > 0 ? $"后排追击  ·  流血 {_game.Team.ReserveBleed}" : "存活时追加攻击";
+            Center(pressure,1059,239,200,26,15,Coral);
+        }
+        _opponent = Surface(_page, pair ? 985 : 1058, Ground, 1, 1);
         float width = foe.Key switch
         {
             "shadow_slime" => 266, "forest_boar" => 413, "goblin_scout" => 339, "fire_lizard" => 309,
             "netharion" => 462, _ => foe.Boss ? 424 : 375
         };
-        Enemy(_opponent, foe, 0, 0, width, foe.Boss ? 354 : 325);
+        Enemy(_opponent, foe, 0, 0, pair ? 302 : width, foe.Boss ? 354 : 325);
+        if (party) TeamBar();
 
         Box(47, 37, 448, 157, .91f);
         Type($"{_data.Hero.Name}   Lv. {Hero.Level}", 73, 52, 223, 44, 28, Cream, H.Left, true);
@@ -47,18 +90,21 @@ public partial class Main
         Status("怒吼", active.Cry);
         Status("觉醒", active.Awake);
         Status("鼓舞", active.Rally);
+        Status("护盾", _game.Team.Shield);
+        Status("祝福", _game.G.Blessings);
         if (badges.Count > 0)
         {
-            float size = 33 + badges.Count * 83;
+            float size = Math.Min(531, 33 + badges.Count * 83);
             Box(48, 205, size, 43);
-            Center(string.Join("   ", badges), 48, 205, size, 43, 16, Lilac);
+            Center(string.Join("  ", badges), 48, 205, size, 43, badges.Count == 7 ? 14 : 16, Lilac);
         }
 
         Box(945, 37, 448, 157, .91f);
         Type(foe.Name, 971, 52, 225, 44, foe.Name.Length >= 8 ? 22 : 27, Cream, H.Left, true);
         _foeText = Type($"生命  {b.Health} / {foe.Hp}", 1191, 57, 175, 39, 20, Coral, H.Right);
         _foeBar = Gauge(972, 106, 394, 14, b.Health, foe.Hp, new Color("e2725b"));
-        var signal = b.Intent == Intent.Prepare ? "下回合重击" : b.Power == 0 ? "无直接伤害" : $"预计 {_game.Incoming(false)} 点伤害";
+        var signal = b.Intent == Intent.Prepare ? "下回合重击" : b.Power == 0 ? "无直接伤害" :
+            $"{(pair ? "前排" : "预计")} {_game.Incoming(false)} 点伤害";
         Type("意图    " + _game.Telegraph, 971, 131, 218, 41, 19, Amber);
         Type(signal, 1172, 131, 195, 41, 18, Coral, H.Right);
 
@@ -68,25 +114,26 @@ public partial class Main
         Btn("Inspect", "情报", 1269, 269, 124, 47, () => Dossier(foe, Combat), false, 17, true, Key.I);
         if (active.Bleed + active.Shatter > 0)
         {
-            Box(740, 205, 203, 43);
-            Center($"流血 {active.Bleed}    破甲 {active.Shatter}", 740, 205, 203, 43, 17, Coral);
+            Box(846, 205, 203, 43);
+            Center($"流血 {active.Bleed}    破甲 {active.Shatter}", 846, 205, 203, 43, 17, Coral);
         }
         Btn("Pause", "菜单", 1269, 209, 124, 47, () => Options(true), false, 17, true, Key.Escape);
         Box(46, 594, 1348, 179, .95f);
         Type("战  况", 79, 608, 90, 40, 22, Amber, H.Left, true);
-        string narration = _game.Round == 1 ? foe.Story.Replace("\n\n", " ").Replace('\n', ' ') : b.Log;
+        string narration = b.Log.Length == 0 ? foe.Story.Replace("\n\n", " ").Replace('\n', ' ') : b.Log;
         if (narration.Length > 58) narration = narration[..55] + "…";
         _feed = Type(narration, 186, 610, 1179, 37, 19, Cream);
         Line(79, 658, 1282);
-        int low = Math.Max(1, _game.AttackNow - _game.EnemyDefense), high = Math.Max(1, _game.AttackNow + 5 - _game.EnemyDefense);
-        if (active.Rally > 0) { low += low / 2; high += high / 2; }
+        int low = _game.StrikePreview(0), high = _game.StrikePreview(5);
         string skill = Hero.Level < 2 ? "等级 2 解锁" : b.Cooldown > 0 ? "冷却一回合" : $"消耗 {_data.EnergyCost} 能量";
         void Command(Move move, string name, string icon, string desc, int i, Key key) =>
             Inlay(move.ToString(), name, 79 + 259 * i, 674, 245, 80, icon, desc, () => TakeTurn(move),
                 i == 0, _game.Can(move), key, (i + 1).ToString());
         if (active.Stun > 0) Command(Move.Recover, "恢复行动", "shield", "眩晕  ·  跳过一回合", 0, Key.Key1);
         else Command(Move.Strike, "挥剑", "strike", $"伤害 {low} - {high}", 0, Key.Key1);
-        Command(Move.Guard, _game.GuardName, "shield", $"预计承伤 {_game.Incoming(true)}", 1, Key.Key2);
+        string guard = pair ? $"本回合防御 +{_game.GuardBonus}" :
+            _game.TargetKey == "hero" ? $"预计承伤 {_game.Incoming(true)}" : "当前目标为同伴";
+        Command(Move.Guard, _game.GuardName, "shield", guard, 1, Key.Key2);
         Command(Move.Potion, "治疗药水", "potion", $"恢复 {_game.PotionHeal}  ·  剩 {Hero.Potions}", 2, Key.Key3);
         if (Hero.Level < 3) Command(Move.Skill, "强力一击", "skill", skill, 3, Key.Key4);
         else Inlay("Arts", "战斗技能", 856, 674, 245, 80, "skill", $"可用 {_game.Arts.Count(a => _game.Can(a.Move))} 招",
@@ -116,7 +163,8 @@ public partial class Main
                 enabled ? Mint : Amber, H.Right, false, false, inside);
             Type(art.Description, 17, 56, 286, 37, 16, enabled ? Cream : Fog, H.Left, false, false, inside);
         }
-        Type("使用技能后进入冷却，传说一击每场限一次。", 230, 625, 699, 51, 18, Fog);
+        Type("使用技能后进入冷却，传说一击每场限一次。", 230, 625, 483, 51, 18, Fog);
+        Btn("Passives", "战斗被动", 723, 619, 218, 58, () => Passives(Techniques), false, 19, true, Key.P);
         Btn("Back", "返回战斗", 964, 619, 244, 58, Combat, false, 20, true, Key.Escape);
     }
 
@@ -126,14 +174,14 @@ public partial class Main
         bar.CreateTween().TweenProperty(bar, "size:x", (float)width * value / max, .12);
     }
 
-    private async void TakeTurn(Move move)
+    private async void TakeTurn(Move move, string ally = "", bool rear = false)
     {
         _locked = true;
         foreach (var b in _buttons.Values) b.Disabled = true;
         var encounter = _game.Battle;
         string enemyAction = _game.Telegraph;
         int initialHp = Hero.Health, capacity = _game.MaxHealth, enemyCapacity = _game.Foe.Hp;
-        var turn = _game.Act(move);
+        var turn = move == Move.Assist ? _game.Assist(ally, rear) : _game.Act(move);
         if (!Commit()) return;
         void StrikeLanded()
         {
@@ -145,16 +193,38 @@ public partial class Main
         void ResponseLanded()
         {
             _feed.Text = turn.Summary;
-            int remaining = Math.Max(0, initialHp + turn.Heal - turn.Poison - turn.Received);
+            int remaining = Hero.Report?.Outcome == Outcome.Defeat ? 0 : Hero.Health;
             Meter(_hpBar, _hpText, "生命", remaining, capacity, 394);
             Meter(_energyBar, _energyText, "能量", encounter.Energy, 100, 124);
         }
+        Control Defender(string id)
+        {
+            if (id == "hero") return _player;
+            if (id != _wingId)
+            {
+                _wing.Hide();
+                SetWing(id);
+            }
+            return _wing;
+        }
         if (!_still)
         {
-            if (move is Move.Strike or Move.Skill or Move.Wheel or Move.Vital or Move.Legend or Move.Break or Move.Counter)
+            if (move == Move.Assist)
             {
                 Play("Cut");
-                await Clash(true, turn.Damage, turn.Critical, move != Move.Strike, StrikeLanded);
+                Pop(613, _game.Member(ally).Skill, Amber);
+                await Clash(true, rear ? turn.Splash : turn.Damage, false, true, StrikeLanded, _wing,
+                    rear ? _reserve : _opponent);
+                if (turn.Heal > 0)
+                {
+                    Pop(PlayerX, $"+{turn.Heal}", Mint);
+                    Meter(_hpBar, _hpText, "生命", initialHp + turn.Heal, capacity, 394);
+                }
+            }
+            else if (move is Move.Strike or Move.Skill or Move.Wheel or Move.Vital or Move.Legend or Move.Break or Move.Counter)
+            {
+                Play("Cut");
+                await Clash(true, turn.Damage, turn.Critical, move != Move.Strike, StrikeLanded, _player, _opponent);
             }
             else
             {
@@ -171,6 +241,7 @@ public partial class Main
                 Pop(PlayerX, sign, move == Move.Guard ? Amber : Mint);
                 await WaitFor(.37);
             }
+            if (!rear && turn.Splash > 0) Pop(_reserve.Position.X, $"-{turn.Splash}", Coral);
             if (turn.Poison != 0)
             {
                 Pop(PlayerX - 100, $"中毒 -{turn.Poison}", Lilac);
@@ -184,10 +255,28 @@ public partial class Main
                     Pop(FoeX, enemyAction, Amber);
                     _feed.Text = turn.Summary;
                 }
-                else await Clash(false, turn.Received, turn.Response == Intent.Critical, turn.Response is Intent.Heavy or Intent.Roar or Intent.Frenzy or Intent.Special, ResponseLanded);
+                else
+                {
+                    await Clash(false, turn.Received, turn.Response == Intent.Critical,
+                        turn.Response is Intent.Heavy or Intent.Roar or Intent.Frenzy or Intent.Special, ResponseLanded,
+                        _opponent, Defender(turn.Target));
+                }
             }
             else if (encounter.Health == 0)
                 _opponent.CreateTween().TweenProperty(_opponent, "modulate:a", 0, .30);
+            if (turn.Support is { } support)
+            {
+                if (support.Damage == 0 && !support.Dodged)
+                {
+                    Pop(PlayerX, "护盾吸收", Mint);
+                    ResponseLanded();
+                }
+                else
+                {
+                    if (!support.Dodged) Pop(_reserve.Position.X, support.Action, Amber);
+                    await Clash(false, support.Damage, false, false, ResponseLanded, _reserve, Defender(support.Target));
+                }
+            }
             await WaitFor(.37);
         }
         else Play("Impact");
@@ -196,21 +285,19 @@ public partial class Main
         ShowStage();
     }
 
-    private async Task Clash(bool player, int damage, bool critical, bool powerful, Action onImpact)
+    private async Task Clash(bool player, int damage, bool critical, bool powerful, Action onImpact, Control actor, Control target)
     {
-        var actor = player ? _player : _opponent;
-        var target = player ? _opponent : _player;
         float sign = player ? 1 : -1;
         float start = actor.Position.X, end = target.Position.X;
         var dash = actor.CreateTween();
         dash.TweenProperty(actor, "position:x", start - sign * 21, .066);
-        dash.TweenProperty(actor, "position:x", start + sign * 453, .142).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        dash.TweenProperty(actor, "position:x", end - sign * 207, .142).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
         await ToSignal(dash, Tween.SignalName.Finished);
         onImpact();
         if (damage > 0)
         {
             Play("Impact");
-            var flare = new HitFlash { Position = new(end - sign * 48, Ground - 145), LeftToRight = player, Heavy = powerful || critical };
+            var flare = new HitFlash { Position = new(end - sign * 48, target.Position.Y - 125), LeftToRight = player, Heavy = powerful || critical };
             _page.AddChild(flare);
             target.Modulate = new Color(1.55f, .48f, .38f);
             target.CreateTween().TweenProperty(target, "modulate", Colors.White, .23);
@@ -258,8 +345,10 @@ public partial class Main
             Center($"经验   +{r.Experience}", 355, 385, 253, 53, 26, Mint, true);
             Center($"金币   +{r.Gold}", 591, 385, 258, 53, 26, Amber, true);
             Center(r.Potions == 1 ? "药水   +1" : $"剩余生命   {Hero.Health}", 838, 385, 250, 53, 24, Cream, true);
-            Center($"Lv. {Hero.Level}    {_game.Title}       {Hero.Experience} / {_game.Rank.Experience}", 368, 461, 704, 39, 21, Cream);
-            Gauge(464, 518, 512, 11, Hero.Experience, _game.Rank.Experience, new Color("d1a258"));
+            bool capped = Hero.Level == _data.Levels.Length;
+            string progress = capped ? "已满级" : $"{Hero.Experience} / {_game.Rank.Experience}";
+            Center($"Lv. {Hero.Level}    {_game.Title}       {progress}", 368, 461, 704, 39, 21, Cream);
+            Gauge(464, 518, 512, 11, capped ? _game.Rank.Experience : Hero.Experience, _game.Rank.Experience, new Color("d1a258"));
             string message = r.NewLevel switch
             {
                 2 => "升至 2 级！生命回满，习得「强力一击」。",

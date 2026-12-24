@@ -61,10 +61,16 @@ public sealed partial class Adventure
         _ => throw new ArgumentOutOfRangeException(nameof(Battle.Intent))
     };
 
-    public int Incoming(bool guarding)
+    public int Incoming(bool guarding) => Math.Max(0, RawDamage(guarding) - (TargetKey == "hero" ? Team.Shield : 0));
+
+    private int TargetDefense(string target, bool guarding) => target == "hero" ?
+        DefenseNow + (guarding ? GuardBonus : 0) :
+        Member(target).Defense * (Joined("alwyn") && InFront(target) ? 110 : 100) / 100;
+
+    private int RawDamage(bool guarding)
     {
         if (Battle.Power == 0) return 0;
-        int defense = DefenseNow + (guarding ? GuardBonus : 0);
+        int defense = TargetDefense(TargetKey, guarding);
         int percent = Battle.Intent switch
         {
             Intent.Special => Specials[Foe.Special].Defense,
@@ -78,7 +84,7 @@ public sealed partial class Adventure
     private void Plan(bool charged)
     {
         var b = Battle;
-        int atk = Foe.Attack + Effects.EnrageAttack;
+        int atk = FoePower(Foe.Attack) + Effects.EnrageAttack;
         if (Foe.Key == "netharion")
         {
             if (Effects.Phase == 3) atk = atk * 13 / 10;
@@ -95,7 +101,7 @@ public sealed partial class Adventure
         {
             int n = ++Effects.Frenzy;
             atk = atk * 11 / 10;
-            Effects.EnrageAttack = atk - Foe.Attack;
+            Effects.EnrageAttack = atk - FoePower(Foe.Attack);
             Effects.Armor -= Foe.Defense / 5;
             (b.Intent, b.Power) = (Intent.Frenzy, n == 5 ? 0 : atk * (n % 2 == 0 ? 18 : 13) / 10);
         }
@@ -115,7 +121,7 @@ public sealed partial class Adventure
         }
     }
 
-    private string OnHit(int damage)
+    private string OnHit(int damage, string target)
     {
         var b = Battle;
         if (b.Intent == Intent.Frenzy)
@@ -125,14 +131,18 @@ public sealed partial class Adventure
         }
         if (b.Intent is not (Intent.Special or Intent.Poison)) return "";
         var ability = Specials[Foe.Special];
+        if (target == "hero" && (ability.Poison > 0 || ability.Stuns) && Resistance > 0 && Roll() < Resistance)
+            return "，抵抗了异常";
         if (ability.Poison > 0)
         {
-            b.Poison += ability.Poison;
-            return "，你中毒了";
+            if (target == "hero") b.Poison += ability.Poison;
+            else Team.Allies[target].Poison += ability.Poison;
+            return "，中毒";
         }
         if (ability.Stuns)
         {
-            Effects.Stun = 1;
+            if (target == "hero") Effects.Stun = 1;
+            else Team.Allies[target].Stun = 1;
             return "，眩晕一回合";
         }
         switch (Foe.Special)
@@ -143,7 +153,11 @@ public sealed partial class Adventure
             case "boneArmor":
                 Effects.Armor += 3;
                 return "，敌防御 +3";
-            case "shadowCurse" or "voidBolt" or "profaneLight" when Effects.Cry > 0:
+            case "profaneLight":
+                int lost = Math.Min(3, G.Blessings);
+                G.Blessings -= lost;
+                return lost > 0 ? $"，祝福 -{lost}" : "";
+            case "shadowCurse" or "voidBolt" when Effects.Cry > 0:
                 Effects.Cry = Math.Max(0, Effects.Cry - (Foe.Special == "shadowCurse" ? 1 : 2));
                 return "，怒吼削弱";
             case "devourShadow" or "fleshMend":
@@ -151,7 +165,7 @@ public sealed partial class Adventure
                 b.Health += hp;
                 return $"，敌回复 {hp}";
             case "bloodFrenzy":
-                Effects.EnrageAttack = (Foe.Attack + Effects.EnrageAttack) * 115 / 100 - Foe.Attack;
+                Effects.EnrageAttack = (FoePower(Foe.Attack) + Effects.EnrageAttack) * 115 / 100 - FoePower(Foe.Attack);
                 return "，敌攻击提升";
         }
         return "";

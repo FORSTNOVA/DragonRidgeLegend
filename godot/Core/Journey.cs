@@ -1,14 +1,16 @@
 namespace DragonRidge;
 
-public enum Stage { Opening, Village, Forest, Battle, Report, Growth, Story, Answer, Choice, Finale }
-public enum Move { Strike, Guard, Potion, Skill, Escape, Wheel, Cry, Counter, Break, Awaken, Vital, Legend, Rally, Recover }
+public enum Stage { Opening, Village, Forest, Battle, Report, Growth, Story, Answer, Choice, Finale, Weekly }
+public enum Move { Strike, Guard, Potion, Skill, Escape, Wheel, Cry, Counter, Break, Awaken, Vital, Legend, Rally, Recover, Assist }
 public enum Intent { Attack, Critical, Rush, Poison, Prepare, Heavy, Special, Frenzy, Claws, Barrage, Roar }
 public enum Outcome { Victory, Defeat, Escape }
 public enum Errand { Smith, Study, Inn, Shop, NextWeek }
 
 public sealed class Journey
 {
-    public int Version { get; init; } = 2;
+    public const int CurrentVersion = 3;
+    public int Version { get; init; } = CurrentVersion;
+    public required GuildState Guild { get; init; }
     public Trail Path { get; set; } = new();
     public required uint Seed { get; set; }
     public Stage Stage { get; set; } = Stage.Opening;
@@ -49,4 +51,6 @@ public sealed class Encounter
 public record Report(Outcome Outcome, int Monster, int Rounds, int Experience, int Gold, int Potions,
     int NewLevel, string LastMove);
 public record Exchange(Move Move, int Damage, bool Critical, int Heal, Intent Response,
-    int Received, int Poison, bool Dodged, bool Countered, int EnergyAfterMove, string ActionText, string Summary);
+    int Received, int Poison, bool Dodged, bool Countered, int EnergyAfterMove, string ActionText, string Summary,
+    string Target, int Splash, RearBlow? Support);
+public record RearBlow(string Target, string Action, int Damage, bool Dodged);

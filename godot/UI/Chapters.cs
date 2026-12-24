@@ -11,7 +11,7 @@ public partial class Main
     {
         Modal("Chapters", 1168, 710);
         Center("章 节 试 玩", 328, 85, 784, 57, 36, Amber, true);
-        Center("从选定地点的首次出发开始，沿用前面章节获得的装备和历练。", 230, 146, 980, 37, 19, Cream);
+        Center("主线、章节试玩和同伴试玩分别存档。选一个起点，带上之前获得的装备出发。", 209, 146, 1022, 37, 19, Cream);
         bool previous = File.Exists(_trialSave);
         Key[] shortcuts = [Key.Key1, Key.Key2, Key.Key3, Key.Key4, Key.Key5, Key.Key6];
         for (int i = 0; i < ChapterRoute.Stops.Length; i++)
@@ -42,15 +42,32 @@ public partial class Main
         }
         Line(194, 640, 1052);
         Btn("Back", "返回标题", 194, 663, 188, 56, TitleScreen, false, 20, true, Key.Escape);
-        Type("章节试玩独立存档，不会改动正常旅程。", 413, 663, 498, 56, 19, Mint);
+        bool squad = File.Exists(_partySave);
+        void Patrol()
+        {
+            _game = CompanionRoute.Start(_data);
+            _save = _partySave;
+            SaveAndShow();
+        }
+        Btn("TrialParty", squad ? "重玩同伴篇" : "同伴试玩   ·   山道伏击", 407, 663, squad ? 242 : 518, 56, () =>
+        {
+            if (squad) Confirm("同伴试玩", "重新开始将覆盖同伴试玩进度。\n正常旅程和章节档都会保留。", "重新开始", Patrol, Chapters);
+            else Patrol();
+        }, !squad, 20, true, Key.Key7);
+        if (squad)
+            Btn("PartyResume", "继续同伴篇", 664, 663, 261, 56, () =>
+            {
+                _save = _partySave;
+                Resume();
+            }, true, 20, true, Key.P);
         if (previous)
         {
-            Btn("ContinueTrial", "继续上次试玩   ›", 957, 663, 289, 56, () =>
+            Btn("ContinueTrial", "继续章节试玩   ›", 957, 663, 289, 56, () =>
             {
                 _save = _trialSave;
                 Resume();
             }, true, 21, true, Key.Enter);
         }
-        else Type("按 1 至 6 或点击章节出发", 917, 663, 329, 56, 18, Fog, H.Right);
+        else Type("快捷键   1 至 6 章节   /   7 同伴", 929, 663, 317, 56, 17, Fog, H.Right);
     }
 }

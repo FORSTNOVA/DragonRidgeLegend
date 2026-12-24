@@ -8,7 +8,7 @@ static class Campaign
         var area = a.Zone(id);
         for (int visit = 0; visit < 14; visit++)
         {
-            for (int rest = 0; !a.CanGo(area) && rest < 10; rest++) a.Do(Errand.NextWeek);
+            for (int rest = 0; !a.CanGo(area) && rest < 10; rest++) ChapterRoute.PassWeek(a);
             a.Depart(id);
             if (visit == 0 && !a.Known(scene) && !a.P.Queue.Contains(scene))
                 throw new Exception($"Missing {scene} on level {a.S.Level} revisit to {id}.");
@@ -27,7 +27,7 @@ static class Campaign
         {
             var filename = Path.Combine(fixtures, "v1-" + stage.ToString().ToLowerInvariant() + ".json");
             var a = Adventure.Load(data, filename);
-            Check(a.S.Stage == stage && a.S.Version == 2, $"upgrade v1 {stage}");
+            Check(a.S.Stage == stage && a.S.Version == Journey.CurrentVersion, $"upgrade v1 {stage}");
             using var old = JsonDocument.Parse(File.ReadAllText(filename));
             Check(!old.RootElement.TryGetProperty("Path", out _) && old.RootElement.GetProperty("Version").GetInt32() == 1, "fixture preservation");
             Check(a.P.Defeated.Count == (stage == Stage.Report ? 1 : 0), "no invented kills in v1");
@@ -45,7 +45,7 @@ static class Campaign
             var archive = Directory.GetFiles(Path.GetDirectoryName(path)!, Path.GetFileName(path) + ".v1-*.bak").Single();
             Check(File.ReadAllBytes(archive).SequenceEqual(File.ReadAllBytes(filename)), "one original v1 preserved byte for byte");
             File.Delete(archive);
-            Check(a.S.Seed == saved.S.Seed && a.S.Stage == saved.S.Stage, "v1 to v2 roundtrip");
+            Check(a.S.Seed == saved.S.Seed && a.S.Stage == saved.S.Stage, "v1 to current roundtrip");
             for (int step = 0; saved.S.Stage != Stage.Choice && step < 1200; step++)
                 ChapterRoute.Step(saved, 0);
             Check(saved.S.Stage == Stage.Choice && saved.Known("zeras") && saved.Known("dragon_win"),
@@ -133,7 +133,7 @@ static class Campaign
             foreach(var note in a.Notes) { a.ReadTown(note.Id); a.ReadPage(true); }
             a.Travel(1);
             foreach(var note in a.Notes) { a.ReadTown(note.Id); a.ReadPage(true); }
-            seen.UnionWith(a.P.Read);
+            seen.UnionWith(a.P.Read.Where(data.World.Scenes.ContainsKey));
         }
         Check(phases.SetEquals([1,2,3]), "three dragon phases");
         Check(foes.Count == data.Foes.Length, "encounter coverage " + string.Join(",", Enumerable.Range(0, data.Foes.Length).Except(foes)));
