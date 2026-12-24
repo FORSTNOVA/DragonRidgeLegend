@@ -40,6 +40,18 @@
         "type": "dialogue",
         "speaker": "npc_elder_allen",
         "textKey": "dialogue_elder_quote_start",
+        "next": "node_elder_advice"
+      },
+      "node_elder_advice": {
+        "type": "dialogue",
+        "speaker": "npc_elder_allen",
+        "textKey": "dialogue_elder_forest_advice",
+        "next": "node_departure"
+      },
+      "node_departure": {
+        "type": "dialogue",
+        "speaker": "narrator",
+        "textKey": "narrative_departure_village",
         "next": "node_town_start"
       },
       "node_town_start": {

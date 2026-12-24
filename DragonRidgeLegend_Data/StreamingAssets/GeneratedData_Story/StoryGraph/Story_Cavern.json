@@ -88,12 +88,18 @@
         "type": "dialogue",
         "speaker": "npc_elena",
         "textKey": "dialogue_elena_saved",
-        "next": "node_cavern_clear"
+        "next": "node_cavern_exit"
       },
       "node_cavern_clear": {
         "type": "action",
         "action": "set_flag|defeated_zeras|set_quest|quest_cavern_cleared",
         "next": "node_end"
+      },
+      "node_cavern_exit": {
+        "type": "dialogue",
+        "speaker": "narrator",
+        "textKey": "narrative_leave_cavern",
+        "next": "node_cavern_clear"
       }
     }
   }

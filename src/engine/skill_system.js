@@ -14,25 +14,25 @@ class SkillSystem {
       skill_power_strike: {
         key: 'skill_power_strike', nameKey: 'skill_name_power_strike',
         descKey: 'skill_desc_power_strike', effectKey: 'eff_power_strike',
-        unlockLevel: 2, cooldown: 3, category: 'active', targetTag: 'melee',
+        unlockLevel: 2, cooldown: 1, category: 'active', targetTag: 'melee',
         upgradeKey: 'skill_power_strike_ii', upgradeLevel: 7
       },
       skill_whirlwind: {
         key: 'skill_whirlwind', nameKey: 'skill_name_whirlwind',
         descKey: 'skill_desc_whirlwind', effectKey: 'eff_whirlwind',
-        unlockLevel: 3, cooldown: 4, category: 'active', targetTag: 'aoe',
+        unlockLevel: 3, cooldown: 2, category: 'active', targetTag: 'aoe',
         upgradeKey: 'skill_whirlwind_ii', upgradeLevel: 9
       },
       skill_battle_cry: {
         key: 'skill_battle_cry', nameKey: 'skill_name_battle_cry',
         descKey: 'skill_desc_battle_cry', effectKey: 'eff_battle_cry',
-        unlockLevel: 4, cooldown: 5, category: 'active', targetTag: 'self',
+        unlockLevel: 4, cooldown: 2, category: 'active', targetTag: 'self',
         upgradeKey: 'skill_battle_cry_ii', upgradeLevel: 11
       },
       skill_last_stand: {
         key: 'skill_last_stand', nameKey: 'skill_name_last_stand',
         descKey: 'skill_desc_last_stand', effectKey: 'eff_last_stand',
-        unlockLevel: 5, cooldown: 6, category: 'active', targetTag: 'melee',
+        unlockLevel: 5, cooldown: 3, category: 'active', targetTag: 'melee',
         upgradeKey: 'skill_last_stand_ii', upgradeLevel: 13
       },
 
@@ -40,49 +40,51 @@ class SkillSystem {
       skill_power_strike_ii: {
         key: 'skill_power_strike_ii', nameKey: 'skill_name_power_strike_ii',
         descKey: 'skill_desc_power_strike_ii', effectKey: 'eff_power_strike_ii',
-        unlockLevel: 7, cooldown: 2, category: 'upgrade', targetTag: 'melee', replaces: 'skill_power_strike'
+        unlockLevel: 7, cooldown: 1, category: 'upgrade', targetTag: 'melee', replaces: 'skill_power_strike'
       },
       skill_whirlwind_ii: {
         key: 'skill_whirlwind_ii', nameKey: 'skill_name_whirlwind_ii',
         descKey: 'skill_desc_whirlwind_ii', effectKey: 'eff_whirlwind_ii',
-        unlockLevel: 9, cooldown: 3, category: 'upgrade', targetTag: 'aoe', replaces: 'skill_whirlwind'
+        unlockLevel: 9, cooldown: 1, category: 'upgrade', targetTag: 'aoe', replaces: 'skill_whirlwind'
       },
       skill_battle_cry_ii: {
         key: 'skill_battle_cry_ii', nameKey: 'skill_name_battle_cry_ii',
         descKey: 'skill_desc_battle_cry_ii', effectKey: 'eff_battle_cry_ii',
-        unlockLevel: 11, cooldown: 5, category: 'upgrade', targetTag: 'self', replaces: 'skill_battle_cry'
+        unlockLevel: 11, cooldown: 2, category: 'upgrade', targetTag: 'self', replaces: 'skill_battle_cry'
       },
       skill_last_stand_ii: {
         key: 'skill_last_stand_ii', nameKey: 'skill_name_last_stand_ii',
         descKey: 'skill_desc_last_stand_ii', effectKey: 'eff_last_stand_ii',
-        unlockLevel: 13, cooldown: 5, category: 'upgrade', targetTag: 'melee', replaces: 'skill_last_stand'
+        unlockLevel: 13, cooldown: 2, category: 'upgrade', targetTag: 'melee', replaces: 'skill_last_stand'
       },
 
       // ═══ 新增主动技能（Lv10/15/16/19/20） ═══
       skill_armor_break: {
         key: 'skill_armor_break', nameKey: 'skill_name_armor_break',
         descKey: 'skill_desc_armor_break', effectKey: 'eff_armor_break',
-        unlockLevel: 10, cooldown: 4, category: 'active', targetTag: 'melee'
+        unlockLevel: 10, cooldown: 2, category: 'active', targetTag: 'melee'
       },
       skill_dragon_awakening: {
         key: 'skill_dragon_awakening', nameKey: 'skill_name_dragon_awakening',
         descKey: 'skill_desc_dragon_awakening', effectKey: 'eff_dragon_awakening',
-        unlockLevel: 15, cooldown: 8, category: 'active', targetTag: 'self'
+        unlockLevel: 15, cooldown: 4, category: 'active', targetTag: 'self'
       },
       skill_vital_strike: {
         key: 'skill_vital_strike', nameKey: 'skill_name_vital_strike',
         descKey: 'skill_desc_vital_strike', effectKey: 'eff_vital_strike',
-        unlockLevel: 16, cooldown: 5, category: 'active', targetTag: 'melee'
+        unlockLevel: 16, cooldown: 2, category: 'active', targetTag: 'melee'
       },
       skill_pre_battle_rally: {
         key: 'skill_pre_battle_rally', nameKey: 'skill_name_pre_battle_rally',
         descKey: 'skill_desc_pre_battle_rally', effectKey: 'eff_pre_battle_rally',
-        unlockLevel: 19, cooldown: 7, category: 'active', targetTag: 'self'
+        unlockLevel: 19, cooldown: 3, category: 'active', targetTag: 'self'
       },
       skill_legend_strike: {
         key: 'skill_legend_strike', nameKey: 'skill_name_legend_strike',
         descKey: 'skill_desc_legend_strike', effectKey: 'eff_legend_strike',
-        unlockLevel: 20, cooldown: 0, category: 'active', targetTag: 'pierce', oncePerBattle: true
+        // 阶段3.1：改为能量制终结技（终结技 = 满能量释放的爆发技）
+        unlockLevel: 12, cooldown: 0, category: 'ultimate', targetTag: 'pierce',
+        oncePerBattle: true, energyCost: 100
       },
 
       // ═══ 被动技能（Lv6/8/12/14/17/18） ═══
@@ -600,6 +602,24 @@ class SkillSystem {
 
   // ── 使用检查 ───────────────────────────────────
 
+  /**
+   * 技能能量消耗（阶段3.1）
+   * - 终结技（category 'ultimate'）：默认 100（满能量）
+   * - 普通主动技能：默认 energyCostActive（10）
+   * - 被动/天赋：不消耗
+   */
+  _getEnergyCost(def) {
+    if (!def) return 0;
+    if (def.category === 'passive' || def.category === 'upgrade') return 0;
+    if (def.energyCost !== undefined && def.energyCost !== null) return parseInt(def.energyCost) || 0;
+    if (def.category === 'ultimate') return 100;
+    if (def.category === 'active') {
+      var v = window.Config && window.Config.getParamNum ? window.Config.getParamNum('energyCostActive', 10) : 10;
+      return parseInt(v) || 0;
+    }
+    return 0;
+  }
+
   canUse(skillKey, hero, enemy) {
     var def = this.getEffectiveSkillDef(skillKey, hero);
     if (!def) return { ok: false, reason: 'not_found' };
@@ -614,6 +634,17 @@ class SkillSystem {
 
     var cd = this.cooldowns[skillKey] || 0;
     if (cd > 0) return { ok: false, reason: 'cooldown', remaining: cd };
+
+    // ── 能量检查（阶段3.1）──
+    // 终结技需满能量；普通主动技能消耗少量能量（由普攻/受击回复），
+    // 让「何时用技能」成为资源管理决策，而不是纯等冷却。
+    var energyCost = this._getEnergyCost(def);
+    if (energyCost > 0) {
+      var cur = window.BattleSys && window.BattleSys.getEnergy ? window.BattleSys.getEnergy() : 0;
+      if (cur < energyCost) {
+        return { ok: false, reason: 'not_enough_energy', required: energyCost, current: cur };
+      }
+    }
 
     var effect = this.getSkillEffect(def.effectKey);
     if (!effect) return { ok: true };
@@ -647,6 +678,17 @@ class SkillSystem {
     // Set cooldown
     var cd = parseInt(effectiveDef.cooldown || '0');
     if (cd > 0) this.cooldowns[skillKey] = cd;
+
+    // ── 扣除能量（阶段3.1）──
+    var energyCost = this._getEnergyCost(effectiveDef);
+    if (energyCost > 0 && window.BattleSys && window.BattleSys.spendEnergy) {
+      window.BattleSys.spendEnergy(energyCost);
+      if (effectiveDef.category === 'ultimate') {
+        result.messages.push({ text: '⚡ 终结技发动！能量 -' + energyCost, cls: 'level' });
+        if (window.AudioSys) window.AudioSys.playSfx('sfx_dragon_roar');
+        if (window.VfxSys) window.VfxSys.screenFlash('rgba(240,192,96,0.35)', 500);
+      }
+    }
 
     // Mark once-per-battle
     if (effectiveDef.oncePerBattle) {
@@ -691,6 +733,7 @@ class SkillSystem {
         }
         aoeResult.messages = aoeResult.messages.concat(subResult.messages);
         if (subResult.enemyDead) aoeResult.enemyDead = true;
+        if (subResult.phaseTransition) aoeResult.phaseTransition = subResult.phaseTransition;
       }
       if (aoeResult.messages.length === 0) {
         aoeResult.messages.push({ text: '⚔ 旋风斩席卷全场！但没有击中任何敌人。', cls: 'dmg' });
@@ -739,7 +782,7 @@ class SkillSystem {
     var mult = parseFloat(effect.damageMultiplier || '1.0');
     var atk = this._getHeroAtk(hero);
     if (hero.rallyStacks > 0) { mult *= 1.5; hero.rallyStacks--; }
-    var rawDmg = Math.max(1, Math.floor(atk * mult) - (enemy.def || 0));
+    var rawDmg = Math.max(1, Math.floor(atk * mult) - this._targetDef(enemy));
     if (window.LevelSys && hero.stats) {
       rawDmg = Math.floor(rawDmg * window.LevelSys.getSkillMultiplier(hero));
     }
@@ -767,17 +810,7 @@ class SkillSystem {
     }
 
     var dmg = rawDmg + Math.floor(Math.random() * 5);
-
-    // ── 魔龙阶段溢出保护 ──
-    if (enemy.key === 'netharion' && window.BattleSys && window.BattleSys.bossPhase > 0 && window.BattleSys._checkNetharionPhaseTransition) {
-      var phaseCheck = window.BattleSys._checkNetharionPhaseTransition(enemy, dmg);
-      dmg = phaseCheck.actualDmg;
-      if (phaseCheck.transition) {
-        result.phaseTransition = phaseCheck.newPhase;
-      }
-    } else {
-      enemy.hp = Math.max(0, enemy.hp - dmg);
-    }
+    dmg = this._commitSkillDamage(enemy, hero, dmg, result);
 
     var posTag = enemy.row === 'back' ? '后排' : '';
     result.messages.push({
@@ -786,6 +819,27 @@ class SkillSystem {
     });
     result.enemyDead = enemy.hp <= 0 && !result.phaseTransition;
     return result;
+  }
+
+  _commitSkillDamage(enemy, hero, dmg, result) {
+    if (!enemy) return 0;
+    if (window.BattleSys && enemy.key === 'shadow_knight' && window.BattleSys._checkMordredPhaseTransition) {
+      var mordredCheck = window.BattleSys._checkMordredPhaseTransition(enemy, dmg, hero);
+      if (mordredCheck && mordredCheck.actualDmg != null) dmg = mordredCheck.actualDmg;
+      if (mordredCheck && mordredCheck.transition) {
+        result.phaseTransition = 2;
+        result.messages.push({ text: '💀🌑 暗影纹路在莫德雷德的铠甲上蔓延——诅咒爆发了！！', cls: 'dmg' });
+      }
+    }
+    if (window.BattleSys && enemy.key === 'netharion' && window.BattleSys.bossPhase > 0 && window.BattleSys._checkNetharionPhaseTransition) {
+      var phaseCheck = window.BattleSys._checkNetharionPhaseTransition(enemy, dmg);
+      if (phaseCheck.transition) result.phaseTransition = phaseCheck.newPhase;
+      result.enemyDead = enemy.hp <= 0 && !result.phaseTransition;
+      return phaseCheck.actualDmg;
+    }
+    enemy.hp = Math.max(0, enemy.hp - dmg);
+    result.enemyDead = enemy.hp <= 0 && !result.phaseTransition;
+    return dmg;
   }
 
   // ── 伤害类技能 ─────────────────────────────────
@@ -798,7 +852,7 @@ class SkillSystem {
       mult *= 1.5;
       hero.rallyStacks--;
     }
-    var rawDmg = Math.max(1, Math.floor(atk * mult) - (enemy.def || 0));
+    var rawDmg = Math.max(1, Math.floor(atk * mult) - this._targetDef(enemy));
     // INT (imagination) 技能伤害倍率
     if (window.LevelSys && hero.stats) {
       rawDmg = Math.floor(rawDmg * window.LevelSys.getSkillMultiplier(hero));
@@ -864,7 +918,7 @@ class SkillSystem {
 
     var atk = this._getHeroAtk(hero);
     if (hero.rallyStacks > 0) { mult *= 1.5; hero.rallyStacks--; }
-    var dmg = Math.max(1, Math.floor(atk * mult) - (enemy.def || 0));
+    var dmg = Math.max(1, Math.floor(atk * mult) - this._targetDef(enemy));
     // 天赋加成
     dmg = Math.floor(dmg * (1 + this.getTalentSkillDmgBonus(hero)));
     var lowHp2 = this.getTalentLowHpDmgBonus(hero);
@@ -883,12 +937,12 @@ class SkillSystem {
       window.StatusFX.applyDefDebuff(enemy, defReduce, duration);
     }
 
-    enemy.hp = Math.max(0, enemy.hp - dmg);
+    dmg = this._commitSkillDamage(enemy, hero, dmg, result);
     result.messages.push({
       text: '🛡💥 破甲一击！' + dmg + '点伤害，敌人防御降低30%！（' + duration + '回合）',
       cls: 'dmg', floatText: '破甲! -' + dmg, floatCls: 'float-crit'
     });
-    result.enemyDead = enemy.hp <= 0;
+    result.enemyDead = enemy.hp <= 0 && !result.phaseTransition;
     return result;
   }
 
@@ -920,7 +974,7 @@ class SkillSystem {
 
     var atk = this._getHeroAtk(hero);
     if (hero.rallyStacks > 0) { mult *= 1.5; hero.rallyStacks--; }
-    var dmg = Math.max(1, Math.floor(atk * mult) - (enemy.def || 0));
+    var dmg = Math.max(1, Math.floor(atk * mult) - this._targetDef(enemy));
     // 天赋加成
     dmg = Math.floor(dmg * (1 + this.getTalentSkillDmgBonus(hero)));
     var lowHp3 = this.getTalentLowHpDmgBonus(hero);
@@ -934,7 +988,7 @@ class SkillSystem {
       dmg = Math.floor(dmg * window.BattleSys.calcDamageModifier(enemy, targetTag || 'melee'));
     }
 
-    enemy.hp = Math.max(0, enemy.hp - dmg);
+    dmg = this._commitSkillDamage(enemy, hero, dmg, result);
     result.messages.push({
       text: isExecute ?
         '🎯💀 要害打击（处决）！！造成' + dmg + '点致命伤害！！' :
@@ -943,7 +997,7 @@ class SkillSystem {
       floatText: isExecute ? '处决!! -' + dmg : '-' + dmg,
       floatCls: isExecute ? 'float-crit' : 'float-dmg'
     });
-    result.enemyDead = enemy.hp <= 0;
+    result.enemyDead = enemy.hp <= 0 && !result.phaseTransition;
     return result;
   }
 
@@ -963,7 +1017,7 @@ class SkillSystem {
 
     var atk = this._getHeroAtk(hero);
     if (hero.rallyStacks > 0) { mult *= 1.5; hero.rallyStacks--; }
-    var effectiveDef = Math.floor((enemy.def || 0) * (1 - ignoreDefPct));
+    var effectiveDef = this._targetDef(enemy, ignoreDefPct);
     var dmg = Math.max(1, Math.floor(atk * mult) - effectiveDef);
     // 天赋加成
     dmg = Math.floor(dmg * (1 + this.getTalentSkillDmgBonus(hero)));
@@ -976,12 +1030,12 @@ class SkillSystem {
     // 传说一击：穿刺标签，无位置惩罚，全额伤害
     // (无站位减伤，属于 pierce 标签豁免)
 
-    enemy.hp = Math.max(0, enemy.hp - dmg);
+    dmg = this._commitSkillDamage(enemy, hero, dmg, result);
     result.messages.push({
       text: '⚔✨🔥 传说一击！！！' + dmg + '点毁灭性伤害！！！',
       cls: 'level', floatText: '传说!! -' + dmg, floatCls: 'float-crit'
     });
-    result.enemyDead = enemy.hp <= 0;
+    result.enemyDead = enemy.hp <= 0 && !result.phaseTransition;
     return result;
   }
 
@@ -1113,6 +1167,14 @@ class SkillSystem {
   }
 
   // ── 攻击计算（考虑觉醒BUFF） ───────────────────
+
+  _targetDef(enemy, ignorePct) {
+    if (!enemy) return 0;
+    var def = window.StatusFX && window.StatusFX.getEffectiveDef ? window.StatusFX.getEffectiveDef(enemy) : (enemy.def || 0);
+    def = Math.max(0, def + (enemy.defBuff || 0));
+    if (ignorePct) def = Math.floor(def * (1 - ignorePct));
+    return def;
+  }
 
   _getHeroAtk(hero) {
     var atk = hero.baseAtk;

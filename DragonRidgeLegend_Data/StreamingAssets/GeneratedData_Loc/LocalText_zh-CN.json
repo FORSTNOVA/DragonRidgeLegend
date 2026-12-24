@@ -1,431 +1,1193 @@
 {
-  "game_title": {"zh-CN": "龙脊传说"},
-  "game_subtitle": {"zh-CN": "一个少年，一把剑，一段成为英雄的旅程——"},
-
-  "hero_name_rio": {"zh-CN": "里奥"},
-  "hero_name_desc": {"zh-CN": "阿什福德村的少年，梦想成为传说中的英雄"},
-  "hero_unarmed_weapon": {"zh-CN": "拳头"},
-  "hero_unarmed_armor": {"zh-CN": "破布衣"},
-
-  "title_village_boy": {"zh-CN": "村庄少年"},
-  "title_village_boy_desc": {"zh-CN": "梦想着成为英雄的起点"},
-  "title_trainee": {"zh-CN": "见习战士"},
-  "title_trainee_desc": {"zh-CN": "刚刚踏上冒险之旅"},
-  "title_adventurer": {"zh-CN": "勇敢冒险者"},
-  "title_adventurer_desc": {"zh-CN": "在战斗中证明了勇气"},
-  "title_elite_warrior": {"zh-CN": "精锐战士"},
-  "title_elite_warrior_desc": {"zh-CN": "技艺越发精湛"},
-  "title_aspiring_hero": {"zh-CN": "准英雄"},
-  "title_aspiring_hero_desc": {"zh-CN": "即将触碰英雄的边缘"},
-  "title_dragon_slayer": {"zh-CN": "屠龙者"},
-  "title_dragon_slayer_desc": {"zh-CN": "击败了传说之龙"},
-  "title_legendary_hero": {"zh-CN": "传说英雄"},
-  "title_legendary_hero_desc": {"zh-CN": "成为了新的传说"},
-
-  "zone_name_woods": {"zh-CN": "低语森林"},
-  "zone_desc_woods": {"zh-CN": "古老而神秘的森林，风穿过树叶时会发出奇怪的低语声。这里是冒险者最初的试炼之地。"},
-  "zone_tip_woods": {"zh-CN": "先在低语森林中练级，升到Lv.2解锁新技能"},
-  "zone_name_cavern": {"zh-CN": "暗影洞窟"},
-  "zone_desc_cavern": {"zh-CN": "隐藏在深山中的古老洞窟，被黑暗力量侵蚀。失踪的村民们最后的踪迹就消失在这里。"},
-  "zone_tip_cavern": {"zh-CN": "暗影洞窟已解锁，建议Lv.3以上再深入"},
-  "zone_name_peak": {"zh-CN": "龙脊峰"},
-  "zone_desc_peak": {"zh-CN": "高耸入云的火山峰，魔龙奈萨里奥盘踞的地方。山顶终年被暗影笼罩，空气中弥漫着硫磺的气息。"},
-  "zone_tip_peak": {"zh-CN": "龙脊峰极为危险，备足药水再出发！"},
-
-  "enemy_name_slime": {"zh-CN": "绿色史莱姆"},
-  "enemy_name_boar": {"zh-CN": "狂暴野猪"},
-  "enemy_name_goblin_scout": {"zh-CN": "哥布林侦察兵"},
-  "enemy_name_goblin_warrior": {"zh-CN": "哥布林战士"},
-  "enemy_name_skeleton": {"zh-CN": "骷髅士兵"},
-  "enemy_name_dark_mage": {"zh-CN": "暗法师泽拉斯"},
-  "enemy_name_dark_knight": {"zh-CN": "黑暗骑士莫德雷德"},
-  "enemy_name_fire_lizard": {"zh-CN": "火蜥蜴"},
-  "enemy_name_dragon_boss": {"zh-CN": "暗影魔龙·奈萨里奥"},
-
-  "story_slime": {"zh-CN": "一只黏糊糊的绿色生物从树丛中弹了出来，虽然看起来不太聪明，但它身上的酸液可不容小觑。"},
-  "story_boar": {"zh-CN": "一头浑身散发着野性气息的巨型野猪，獠牙在月光下闪着寒光。它刨着蹄子，发出低沉的咆哮。"},
-  "story_goblin_scout": {"zh-CN": "这个矮小的绿皮生物手持吹箭，腰间挂着几个小瓶子。它用狡猾的眼神打量着你，似乎在评估你的威胁程度。"},
-  "story_goblin_warrior": {"zh-CN": "这个哥布林比它的森林表亲更加强壮，身上的伤疤证明它经历过无数战斗。它挥舞着粗糙的斧头，眼中闪烁着嗜血的光芒。"},
-  "story_skeleton": {"zh-CN": "一副被黑暗魔法唤醒的枯骨，空洞的眼眶中燃烧着幽蓝的鬼火。它生前或许是一名战士，如今只剩下无尽的怨念。"},
-  "story_dark_mage": {"zh-CN": "\"又一个闯入我领地的虫子……\"暗法师的兜帽下传来冰冷的声音。黑暗能量在他指尖凝聚，空气中弥漫着腐朽的气息。"},
-  "story_dark_knight": {"zh-CN": "\"停下你的脚步，少年。\"黑暗骑士举起他的巨剑，铠甲上缠绕着暗影的纹路。他的声音中带着一丝惋惜——仿佛在你身上看到了他曾经的模样。"},
-  "story_fire_lizard": {"zh-CN": "一只体型庞大的火蜥蜴盘踞在火山岩上，鳞片间不断渗出灼热的岩浆。它张开巨口，喉咙深处涌动着毁灭性的烈焰。"},
-  "story_dragon_boss": {"zh-CN": "这就是一切灾难的源头——暗影魔龙奈萨里奥。它的体型遮天蔽日，双翼展开仿佛要将整个世界笼罩在黑暗之中。金色的竖瞳俯视着你，里面倒映着一个少年的身影。"},
-
-  "pool_name_woods": {"zh-CN": "低语森林敌人"},
-  "pool_name_cavern": {"zh-CN": "暗影洞窟敌人"},
-  "pool_name_peak": {"zh-CN": "龙脊峰敌人"},
-
-  "skill_name_power_strike": {"zh-CN": "强力一击"},
-  "skill_desc_power_strike": {"zh-CN": "凝聚全身力量的重击，造成2倍攻击伤害。冷却3回合。"},
-  "skill_name_whirlwind": {"zh-CN": "旋风斩"},
-  "skill_desc_whirlwind": {"zh-CN": "回旋斩击，造成1.5倍伤害并附加流血效果（3回合）。"},
-  "skill_name_battle_cry": {"zh-CN": "战斗怒吼"},
-  "skill_desc_battle_cry": {"zh-CN": "发出震天战吼，攻击力+50%持续3回合，同时恢复15%生命。"},
-  "skill_name_last_stand": {"zh-CN": "绝地反击"},
-  "skill_desc_last_stand": {"zh-CN": "当生命低于40%时才能发动的终极一击，造成3倍攻击力的毁灭性伤害。"},
-
-  "weapon_name_wooden_sword": {"zh-CN": "木质训练剑"},
-  "weapon_desc_wooden_sword": {"zh-CN": "艾伦长老年轻时的训练剑，虽然简陋却承载着期望。"},
-  "weapon_name_iron_sword": {"zh-CN": "铁制长剑"},
-  "weapon_desc_iron_sword": {"zh-CN": "铁匠汉斯精心锻造的利剑，削铁如泥。"},
-  "weapon_name_steel_sword": {"zh-CN": "精钢战剑"},
-  "weapon_desc_steel_sword": {"zh-CN": "用上等精钢打造，曾是王国精锐士兵的标配。"},
-  "weapon_name_hero_blade": {"zh-CN": "英雄之刃"},
-  "weapon_desc_hero_blade": {"zh-CN": "传说中的英雄佩剑，剑身上铭刻着古老的符文。"},
-
-  "armor_name_leather_vest": {"zh-CN": "皮革背心"},
-  "armor_desc_leather_vest": {"zh-CN": "猎人常用的轻便护甲。"},
-  "armor_name_chainmail": {"zh-CN": "铁锁甲"},
-  "armor_desc_chainmail": {"zh-CN": "铁环编织的锁子甲，提供坚实的防护。"},
-  "armor_name_plate": {"zh-CN": "钢板甲"},
-  "armor_desc_plate": {"zh-CN": "厚重的精钢板甲，刀枪不入。"},
-  "armor_name_dragon_scale": {"zh-CN": "龙鳞铠甲"},
-  "armor_desc_dragon_scale": {"zh-CN": "用龙鳞打造的传奇铠甲，轻如羽翼坚如龙鳞。"},
-
-  "zone_name_boulder_mines": {"zh-CN": "北矿山道"},
-  "zone_desc_boulder_mines": {"zh-CN": "通往北矿脉的山道，地精与暗影生物潜伏在废弃的矿坑中。"},
-  "zone_tip_boulder_mines": {"zh-CN": "建议Lv.5以上携带足够药水再进入"},
-  "zone_name_boulder_pass": {"zh-CN": "山麓古道"},
-  "zone_desc_boulder_pass": {"zh-CN": "连接磐石镇与辉石城的古老商道，如今被山贼和暗影议会控制。"},
-  "zone_tip_boulder_pass": {"zh-CN": "山贼的刀法来自实战，不要轻敌"},
-  "zone_name_luminara_plains": {"zh-CN": "辉石平原"},
-  "zone_desc_luminara_plains": {"zh-CN": "辉石城外的广袤平原，辉光石碎片散落在草丛中，暗影议会的斥候在此出没。"},
-  "zone_tip_luminara_plains": {"zh-CN": "辉光石的共鸣能增强魔法效果"},
-  "zone_name_luminara_ruins": {"zh-CN": "古代遗迹"},
-  "zone_desc_luminara_ruins": {"zh-CN": "辉石城外的远古龙族遗迹，隐藏着龙之契约的秘密。"},
-  "zone_tip_luminara_ruins": {"zh-CN": "远古龙族的守护者仍在巡逻"},
-  "zone_name_capital_road": {"zh-CN": "王都大道"},
-  "zone_desc_capital_road": {"zh-CN": "通往王都艾尔德兰的主干道，暗影议会残党的伏击地带。"},
-  "zone_tip_capital_road": {"zh-CN": "戒备森严——但警戒的对象可能不是敌人"},
-  "zone_name_capital_underground": {"zh-CN": "王都地下"},
-  "zone_desc_capital_underground": {"zh-CN": "王都地下的密道网络，暗影议会的秘密据点隐藏其中。"},
-  "zone_tip_capital_underground": {"zh-CN": "虚空之声的真身就在深处"},
-  "zone_name_eastern_wilds": {"zh-CN": "东部荒野"},
-  "zone_desc_eastern_wilds": {"zh-CN": "村庄东侧未开垦的荒野，传闻中有古代守护者沉睡于此。"},
-  "zone_tip_eastern_wilds": {"zh-CN": "击败低语森林的敌人后才能进入"},
-  "zone_name_dragon_shrine": {"zh-CN": "古代龙神殿"},
-  "zone_desc_dragon_shrine": {"zh-CN": "隐藏在遗迹深处的龙神祭坛，只有龙契者可以进入。"},
-  "zone_tip_dragon_shrine": {"zh-CN": "龙之契约的试炼之地"},
-
-  "pool_name_boulder_mines": {"zh-CN": "北矿山道敌人"},
-  "pool_name_boulder_pass": {"zh-CN": "山麓古道敌人"},
-  "pool_name_luminara_plains": {"zh-CN": "辉石平原敌人"},
-  "pool_name_luminara_ruins": {"zh-CN": "古代遗迹敌人"},
-  "pool_name_capital_road": {"zh-CN": "王都大道敌人"},
-  "pool_name_capital_underground": {"zh-CN": "王都地下敌人"},
-  "pool_name_eastern_wilds": {"zh-CN": "东部荒野敌人"},
-  "pool_name_dragon_shrine": {"zh-CN": "古代龙神殿敌人"},
-  "pool_name_dream_realm": {"zh-CN": "梦境生物"},
-
-  "npc_name_mia": {"zh-CN": "米娅"},
-  "npc_title_mia": {"zh-CN": "面包店女孩"},
-  "npc_name_old_tom": {"zh-CN": "老汤姆"},
-  "npc_title_old_tom": {"zh-CN": "退休农夫"},
-  "npc_name_gareth": {"zh-CN": "加雷斯"},
-  "npc_title_gareth": {"zh-CN": "村庄守卫"},
-  "npc_name_lilian": {"zh-CN": "莉莉安"},
-  "npc_title_lilian": {"zh-CN": "草药师"},
-  "npc_name_oldethan": {"zh-CN": "老伊森"},
-  "npc_title_oldethan": {"zh-CN": "说书人"},
-  "npc_name_elsa": {"zh-CN": "艾尔莎"},
-  "npc_title_elsa": {"zh-CN": "女神祭司"},
-  "npc_name_isabel": {"zh-CN": "伊莎贝尔"},
-  "npc_title_isabel": {"zh-CN": "冒险者公会负责人"},
-  "npc_name_garrick": {"zh-CN": "加里克"},
-  "npc_title_garrick": {"zh-CN": "矿工头领"},
-  "npc_name_lyra": {"zh-CN": "莱拉"},
-  "npc_title_lyra": {"zh-CN": "吟游诗人"},
-  "npc_name_said": {"zh-CN": "赛德"},
-  "npc_title_said": {"zh-CN": "前骑士团副团长"},
-  "npc_name_lucius": {"zh-CN": "卢修斯"},
-  "npc_title_lucius": {"zh-CN": "学者"},
-  "npc_name_crow": {"zh-CN": "乌鸦"},
-  "npc_title_crow": {"zh-CN": "斥候"},
-  "npc_name_ernest": {"zh-CN": "厄内斯特"},
-  "npc_title_ernest": {"zh-CN": "行商"},
-  "npc_name_cecilia": {"zh-CN": "塞西莉亚"},
-  "npc_title_cecilia": {"zh-CN": "歌姬"},
-  "npc_name_merlin": {"zh-CN": "梅林"},
-  "npc_title_merlin": {"zh-CN": "辉石学院院长"},
-  "npc_name_edmond": {"zh-CN": "艾德蒙"},
-  "npc_title_edmond": {"zh-CN": "辉石城骑士团长"},
-  "npc_name_silas": {"zh-CN": "塞拉斯"},
-  "npc_title_silas": {"zh-CN": "骑士"},
-  "npc_name_adrian": {"zh-CN": "艾德里安"},
-  "npc_title_adrian": {"zh-CN": "王太子"},
-  "npc_name_cassandra": {"zh-CN": "卡珊德拉"},
-  "npc_title_cassandra": {"zh-CN": "先知"},
-  "npc_name_elara": {"zh-CN": "艾拉拉"},
-  "npc_title_elara": {"zh-CN": "辉石学院讲师"},
-  "npc_name_augustus": {"zh-CN": "奥古斯都"},
-  "npc_title_augustus": {"zh-CN": "最高审判官"},
-  "npc_name_sera": {"zh-CN": "塞拉"},
-  "npc_title_sera": {"zh-CN": "炼金术师"},
-  "npc_name_ironheart": {"zh-CN": "铁心"},
-  "npc_title_ironheart": {"zh-CN": "矮人铁匠大师"},
-  "npc_name_ivy": {"zh-CN": "艾薇"},
-  "npc_title_ivy": {"zh-CN": "德鲁伊"},
-  "npc_name_king_ordwin": {"zh-CN": "奥德温国王"},
-  "npc_title_king_ordwin": {"zh-CN": "艾尔德兰国王"},
-  "npc_name_reynard": {"zh-CN": "雷纳德"},
-  "npc_title_reynard": {"zh-CN": "皇家卫队长"},
-  "npc_name_klaude": {"zh-CN": "克劳德"},
-  "npc_title_klaude": {"zh-CN": "宰相"},
-  "npc_name_gabriel": {"zh-CN": "加百列"},
-  "npc_title_gabriel": {"zh-CN": "圣骑士"},
-  "npc_name_otto": {"zh-CN": "奥托"},
-  "npc_title_otto": {"zh-CN": "财务大臣"},
-
-  "consumable_name_potion": {"zh-CN": "回复药水"},
-  "consumable_desc_potion": {"zh-CN": "旅店老板娘玛莎亲手调配的秘方，恢复40%生命值。"},
-
-  "shop_name_blacksmith": {"zh-CN": "汉斯的铁匠铺"},
-  "shop_greeting_blacksmith": {"zh-CN": "好武器能救你的命！别在装备上省钱，小子！"},
-
-  "inn_name_boar_rest": {"zh-CN": "安息野猪旅店"},
-  "inn_greeting_low_hp": {"zh-CN": "天哪，你身上的伤口！快进来歇歇！"},
-  "inn_greeting_normal": {"zh-CN": "累了吧孩子？来，坐下喝碗热汤。"},
-
-  "npc_name_elder_allen": {"zh-CN": "艾伦长老"},
-  "npc_title_elder_allen": {"zh-CN": "阿什福德村的长老"},
-  "npc_name_hans": {"zh-CN": "铁匠汉斯"},
-  "npc_title_hans": {"zh-CN": "村庄铁匠"},
-  "npc_name_martha": {"zh-CN": "老板娘玛莎"},
-  "npc_title_martha": {"zh-CN": "旅店老板娘"},
-  "npc_name_elena": {"zh-CN": "冒险者艾琳娜"},
-  "npc_title_elena": {"zh-CN": "王都冒险者"},
-  "npc_name_netharion": {"zh-CN": "暗影魔龙·奈萨里奥"},
-  "npc_title_netharion": {"zh-CN": "暗影之主"},
-  "npc_name_mordred": {"zh-CN": "黑暗骑士·莫德雷德"},
-  "npc_title_mordred": {"zh-CN": "堕落的圣骑士"},
-  "npc_name_zeras": {"zh-CN": "暗法师·泽拉斯"},
-  "npc_title_zeras": {"zh-CN": "暗影洞窟的支配者"},
-  "npc_name_mystery_voice": {"zh-CN": "？？？"},
-
-  "cinematic_intro_01": {"zh-CN": "在遥远的边境之地，有一个宁静的村庄——阿什福德。"},
-  "cinematic_intro_02": {"zh-CN": "村庄里住着一个少年，名叫里奥。他从小听着英雄的传说长大，梦想着有一天也能成为那样的人。"},
-  "cinematic_intro_03": {"zh-CN": "但他不知道的是……暗影魔龙的封印，正在逐渐崩塌。"},
-  "cinematic_intro_04": {"zh-CN": "而属于他的命运，即将拉开帷幕——"},
-
-  "dialogue_elder_gives_sword_text": {"zh-CN": "里奥，这把剑……是我年轻时的伙伴。现在，它属于你了。去吧，去成为你想成为的人。"},
-  "dialogue_elder_quote_start_text": {"zh-CN": "英雄不在于力量的大小，而在于面对恐惧时是否依然选择前进。准备好了吗，里奥？"},
-  "dialogue_elder_forest_advice_text": {"zh-CN": "低语森林虽不危险，但也大意不得。记住，每一次战斗都是一次学习。"},
-  "dialogue_elder_forest_continue_text": {"zh-CN": "我能看到你身上的变化。每一次战斗都在磨砺你的灵魂。继续前进吧，少年。"},
-  "dialogue_elder_cavern_hint_text": {"zh-CN": "暗影洞窟中隐藏着黑暗力量的源头。记住——真正的勇气不是不害怕，而是带着恐惧依然前行。"},
-  "dialogue_elder_peak_farewell_text": {"zh-CN": "里奥……无论山顶上等待你的是什么，记住——我已经为你骄傲了。"},
-  "dialogue_elder_truth_parents_text": {"zh-CN": "里奥，这是你父母的遗物。你是英雄的后裔。你从来都不是被抛弃的——你是被寄予希望的。"},
-  "dialogue_elder_level2_text": {"zh-CN": "你终于感受到了……那是属于你的力量。你已经不再是那个只会挥舞木棍的少年了。"},
-  "dialogue_elder_default": {"zh-CN": "每一天都要比昨天更强一点。去吧，里奥。"},
-  "dialogue_elder_post_game": {"zh-CN": "你做到了，里奥。你不仅是英雄的后裔——你是属于你自己的英雄。"},
-  "dialogue_elder_level6": {"zh-CN": "龙脊峰上的魔龙……比我年轻时面对的那条还要强大。但你，里奥，你已经超越了当年的我。去吧，完成你的命运。"},
-  "dialogue_elder_level4": {"zh-CN": "暗影洞窟中隐藏着黑暗力量的源头。记住——真正的勇气不是不害怕，而是带着恐惧依然前行。"},
-  "dialogue_elder_level2_default": {"zh-CN": "我能看到你身上的变化。每一次战斗都在磨砺你的灵魂。继续前进吧，少年。"},
-
-  "dialogue_hans_default": {"zh-CN": "好武器能救你的命！别在装备上省钱，小子！"},
-  "dialogue_hans_level4_text": {"zh-CN": "天哪小子，你简直脱胎换骨了！要不要看看我最好的装备？"},
-  "dialogue_hans_hero_blade_text": {"zh-CN": "这把剑……在你手中竟然活了。看来它终于等到了真正的主人。"},
-  "dialogue_hans_hero_blade_owned": {"zh-CN": "英雄之刃选择你是有原因的，小子。别辜负了它。"},
-
-  "dialogue_martha_default": {"zh-CN": "吃饱了才有力气打怪物！来，把这碗炖肉喝完。"},
-  "dialogue_martha_low_hp": {"zh-CN": "天哪，你身上的伤口！快进来歇歇！"},
-  "dialogue_martha_post_game": {"zh-CN": "我们的英雄回来了！今晚炖肉免费——这可是英雄待遇！"},
-
-  "dialogue_elena_first_meet_text": {"zh-CN": "你就是那个从阿什福德村来的少年？我叫艾琳娜，王都冒险者。听说你一个人就敢闯低语森林？"},
-  "dialogue_elena_friendly_response_text": {"zh-CN": "看来你比我想象的更有礼貌。也许我们可以互相照应。"},
-  "dialogue_elena_challenge_response_text": {"zh-CN": "哼，口气不小。不过我喜欢你的斗志。别拖我后腿就好！"},
-  "dialogue_elena_cavern_entry_text": {"zh-CN": "就是这里了。失踪的村民们……一定在里面。里奥，你准备好了吗？"},
-  "dialogue_elena_saved_text": {"zh-CN": "里奥……你救了我。我承认，你比我更强。但这不代表我会放弃！下次见面，我不会再输给你了。"},
-  "dialogue_elena_farewell_text": {"zh-CN": "里奥……你变了。不再是那个只会做梦的少年了。下次见面，我不会再输给你。"},
-  "dialogue_elena_default": {"zh-CN": "别小看我，我可是王都剑术大赛的第三名！"},
-  "dialogue_elena_met": {"zh-CN": "又见面了，里奥。继续一起冒险吧！"},
-  "dialogue_elena_post_zeras": {"zh-CN": "谢谢你救了我。我会变得更强，强到能站在你身边并肩作战。"},
-  "dialogue_elena_post_game": {"zh-CN": "你做到了，里奥。你不仅拯救了王国，也让我明白了——真正的强大来自内心。"},
-
-  "dialogue_mordred_encounter_text": {"zh-CN": "天真的少年，你的正义在真正的力量面前毫无意义。我曾经也像你一样……直到我明白了这个世界的真相。"},
-  "dialogue_mordred_defeat_text": {"zh-CN": "也许……你才是对的。真正的力量……不该来自黑暗。谢谢你，少年……让我想起了自己曾经的模样……"},
-
-  "dialogue_dragon_encounter_text": {"zh-CN": "又一个前来送死的'英雄'。你们人类，永远学不会教训。你的恐惧……我闻得到。它在你的血液里流淌。"},
-
-  "dialogue_mystery_voice_dream_text": {"zh-CN": "你……终于来了……不要害怕……你从来都不是孤独的……"},
-
-  "narrative_forest_first_entry": {"zh-CN": "你推开村庄最后一道栅栏，踏入了低语森林的小径。阳光透过层层叠叠的树叶洒下斑驳的光点，空气中混合着松脂和泥土的气息。你握紧了手中的剑——这是你第一次真正离开村庄。"},
-  "narrative_forest_first_hint": {"zh-CN": "森林深处传来窸窣的声响。有什么东西正在靠近……准备好迎接你的第一次战斗吧。"},
-  "narrative_level2_growth": {"zh-CN": "一股温暖的力量在体内涌动着。你感觉到肌肉中涌动着前所未有的力量——这就是变强的感觉吗？"},
-  "narrative_forest_cleared": {"zh-CN": "低语森林再也无法束缚你的脚步。你已经证明了自己——不再是那个只会做梦的少年。"},
-
-  "narrative_cavern_first_entry": {"zh-CN": "洞窟的入口如同巨兽的咽喉，吞噬着一切光明。阴冷的风从深处吹来，带着腐朽与硫磺的气息。你点燃了火把，昏暗的光线下，洞壁上隐约可见古老的符文——那是上一次封印魔龙时留下的痕迹。"},
-  "narrative_level3_whirlwind": {"zh-CN": "你的剑法越来越纯熟。在战斗中，你领悟了旋风斩——回旋的剑刃能撕裂敌人的防御。低语森林已经无法满足你了。暗影洞窟的入口就在前方……"},
-  "narrative_level4_battle_cry": {"zh-CN": "你的气势发生了翻天覆地的变化。现在，仅仅是你的战斗怒吼就足以震慑敌人。"},
-  "narrative_defeat_zeras": {"zh-CN": "暗法师的兜帽落下，露出一张被黑暗力量侵蚀得面目全非的脸。他最后的声音在洞窟中回荡：\"你以为……这就结束了？龙脊峰上的那位大人……会让你知道什么才是真正的黑暗……\""},
-
-  "narrative_peak_first_entry": {"zh-CN": "龙脊峰——这个名字让无数冒险者望而却步。火山灰遮蔽了天空，滚烫的岩石在你脚下发出暗红色的光芒。抬头望去，山顶被永不消散的暗影笼罩。在那阴影之中，有什么东西正在注视着你。"},
-  "narrative_level5_last_stand": {"zh-CN": "你触碰到了力量的边缘。在最危急的时刻，你感觉到内心深处沉睡的力量——绝地反击。这是一种只有在生命垂危时才能发动的终极技艺。"},
-  "narrative_dragon_defeat": {"zh-CN": "传说……成真了。暗影魔龙庞大的身躯轰然倒地，暗影从它的鳞片上溃散，化作点点流光消散在空气中。三百年的诅咒——终结了。你站在龙脊峰之巅，伤痕累累，但眼中倒映着久违的阳光。那一刻你明白了——真正的英雄，不是屠龙的人。而是那个在每一次跌倒后，依然选择站起来的少年。"},
-
-  "narrative_villagers_cheer": {"zh-CN": "阿什福德村的钟声回荡在山谷间。村民们涌到村口，看着那个浑身是伤却面带微笑的少年——不，是英雄——缓缓走来。"},
-  "narrative_dream_wake": {"zh-CN": "第二天清晨，你精神焕发地醒来。那个遥远的声音仍然在你心中回荡。你有一种奇怪的感觉——仿佛有人在某个地方等着你。"},
-
-  "cinematic_epilogue_return": {"zh-CN": "里奥带着魔龙的鳞片回到了村庄。天空中的暗影终于消散，阳光温暖地洒在大地上——三百年来第一次。"},
-  "cinematic_final_scene": {"zh-CN": "故事结束了。但里奥知道，这只是另一个开始。世界上还有很多需要守护的东西，还有更多的冒险在等着他。但他不再害怕。因为他终于明白——英雄不是天生的，而是选择成为的。"},
-  "cinematic_hero_blade_glow": {"zh-CN": "当你握住这把剑的瞬间，剑身上的符文发出了金色的光芒。整个铁匠铺都被这光芒照亮了。"},
-  "cinematic_dream_start": {"zh-CN": "你躺在柔软的稻草床上，喝着玛莎特制的热炖汤。在梦中，你仿佛听到了一个遥远的声音……"},
-
-  "choice_greet_friendly": {"zh-CN": "\"你好，我是里奥。很高兴认识你。\""},
-  "choice_challenge": {"zh-CN": "\"我一个人也没问题。你确定你能跟得上吗？\""},
-
-  "dialogue_first_forest": {"zh-CN": "艾伦长老站在村口，目送你的背影消失在森林小径中。\"低语森林虽不危险，但也大意不得。\"他轻声说道。"},
-  "dialogue_first_cavern": {"zh-CN": "洞窟入口散发着令人不安的寒意。艾琳娜握紧了剑柄：\"就是这里了。失踪的村民们……一定在里面。\"你深吸一口气，迈入了黑暗之中。"},
-  "dialogue_first_peak": {"zh-CN": "艾伦长老在山脚握住了你的手，他的眼中闪烁着复杂的光芒。\"里奥……无论山顶上等待你的是什么，记住——我已经为你骄傲了。\""},
-
-  "achieve_name_first_kill": {"zh-CN": "初战告捷"},
-  "achieve_desc_first_kill": {"zh-CN": "击败第一个敌人"},
-  "achieve_name_ten_kills": {"zh-CN": "怪物猎人"},
-  "achieve_desc_ten_kills": {"zh-CN": "累计击败10个敌人"},
-  "achieve_name_fifty_kills": {"zh-CN": "身经百战"},
-  "achieve_desc_fifty_kills": {"zh-CN": "累计击败50个敌人"},
-  "achieve_name_first_level": {"zh-CN": "初露锋芒"},
-  "achieve_desc_first_level": {"zh-CN": "升到第2级"},
-  "achieve_name_mid_level": {"zh-CN": "英雄之姿"},
-  "achieve_desc_mid_level": {"zh-CN": "升到第5级"},
-  "achieve_name_first_boss": {"zh-CN": "屠龙者"},
-  "achieve_desc_first_boss": {"zh-CN": "击败暗影魔龙"},
-  "achieve_name_rich": {"zh-CN": "富甲一方"},
-  "achieve_desc_rich": {"zh-CN": "攒够500金币"},
-  "achieve_name_big_spender": {"zh-CN": "挥金如土"},
-  "achieve_desc_big_spender": {"zh-CN": "购买英雄之刃"},
-  "achieve_name_survivor": {"zh-CN": "绝处逢生"},
-  "achieve_desc_survivor": {"zh-CN": "只剩1点生命时活下来"},
-  "achieve_name_combo3": {"zh-CN": "连击大师"},
-  "achieve_desc_combo3": {"zh-CN": "连续3次暴击"},
-  "achieve_name_all_skills": {"zh-CN": "武道大成"},
-  "achieve_desc_all_skills": {"zh-CN": "学会所有技能"},
-  "achieve_name_forest_clear": {"zh-CN": "森林征服者"},
-  "achieve_desc_forest_clear": {"zh-CN": "在低语森林击败所有类型怪物"},
-  "achieve_name_cavern_clear": {"zh-CN": "洞窟探索者"},
-  "achieve_desc_cavern_clear": {"zh-CN": "在暗影洞窟击败所有类型怪物"},
-
-  "quest_name_prologue": {"zh-CN": "踏上冒险之旅"},
-  "quest_desc_prologue": {"zh-CN": "踏上冒险之旅，成为足以对抗魔龙的英雄"},
-  "quest_name_forest_start": {"zh-CN": "探索低语森林"},
-  "quest_desc_forest_start": {"zh-CN": "在低语森林中开始你的第一次冒险"},
-  "quest_name_forest_continue": {"zh-CN": "继续历练"},
-  "quest_desc_forest_continue": {"zh-CN": "继续在低语森林中历练，积累力量和经验"},
-  "quest_name_forest_cleared": {"zh-CN": "森林的试炼"},
-  "quest_desc_forest_cleared": {"zh-CN": "你已征服低语森林，准备迎接更严峻的挑战"},
-  "quest_name_cavern_start": {"zh-CN": "深入暗影洞窟"},
-  "quest_desc_cavern_start": {"zh-CN": "深入暗影洞窟，调查村民失踪的真相"},
-  "quest_name_cavern_deeper": {"zh-CN": "黑暗中的追击"},
-  "quest_desc_cavern_deeper": {"zh-CN": "深入洞窟，追踪暗法师泽拉斯的踪迹"},
-  "quest_name_cavern_boss": {"zh-CN": "对决暗法师"},
-  "quest_desc_cavern_boss": {"zh-CN": "击败暗法师泽拉斯，终结洞窟的黑暗"},
-  "quest_name_cavern_cleared": {"zh-CN": "洞窟的真相"},
-  "quest_desc_cavern_cleared": {"zh-CN": "暗影洞窟的黑暗已被驱散，但更大的威胁仍在龙脊峰上"},
-  "quest_name_peak_start": {"zh-CN": "登上龙脊峰"},
-  "quest_desc_peak_start": {"zh-CN": "登上龙脊峰，面对最终的试炼"},
-  "quest_name_peak_final": {"zh-CN": "最终决战"},
-  "quest_desc_peak_final": {"zh-CN": "击败暗影魔龙奈萨里奥，拯救王国！"},
-  "quest_name_game_completed": {"zh-CN": "传说诞生"},
-  "quest_desc_game_completed": {"zh-CN": "你击败了暗影魔龙，拯救了王国"},
-
-  "story_name_prologue": {"zh-CN": "序章：预言的开始"},
-  "story_name_forest": {"zh-CN": "第一章：低语森林"},
-  "story_name_cavern": {"zh-CN": "第二章：暗影洞窟"},
-  "story_name_peak": {"zh-CN": "第三章：龙脊峰"},
-  "story_name_epilogue": {"zh-CN": "终章：英雄归来"},
-
-  "scenario_name_elena": {"zh-CN": "艾琳娜的相遇"},
-  "scenario_name_dream": {"zh-CN": "梦境中的低语"},
-  "scenario_name_hero_blade": {"zh-CN": "英雄之刃的觉醒"},
-
-  "special_name_charge": {"zh-CN": "冲锋"},
-  "special_name_poisonDart": {"zh-CN": "毒镖"},
-  "special_name_rage": {"zh-CN": "狂暴"},
-  "special_name_boneArmor": {"zh-CN": "骨甲护体"},
-  "special_name_darkBolt": {"zh-CN": "暗影箭"},
-  "special_name_shieldBash": {"zh-CN": "盾击"},
-  "special_name_fireBreath": {"zh-CN": "烈焰吐息"},
-  "special_name_shadowFlame": {"zh-CN": "暗影吐息"},
-
-  "param_desc_max_level": {"zh-CN": "最大等级"},
-  "param_desc_base_xp": {"zh-CN": "基础升级所需经验"},
-  "param_desc_xp_inc": {"zh-CN": "每级额外增加经验"},
-  "param_desc_hp_gain": {"zh-CN": "每级生命增加"},
-  "param_desc_atk_gain": {"zh-CN": "每级攻击增加"},
-  "param_desc_def_gain": {"zh-CN": "每级防御增加"},
-  "param_desc_crit_base": {"zh-CN": "基础暴击率"},
-  "param_desc_crit_mult": {"zh-CN": "暴击伤害倍数"},
-  "param_desc_dodge_base": {"zh-CN": "基础闪避率"},
-  "param_desc_dodge_goblin": {"zh-CN": "哥布林侦察兵额外闪避"},
-  "param_desc_enemy_scale": {"zh-CN": "敌人每级属性缩放"},
-  "param_desc_defend_def": {"zh-CN": "防御姿态额外防御"},
-  "param_desc_potion_heal": {"zh-CN": "药水恢复百分比"},
-  "param_desc_flee_base": {"zh-CN": "基础逃跑成功率"},
-  "param_desc_flee_level": {"zh-CN": "每级逃跑奖励"},
-  "param_desc_death_gold": {"zh-CN": "死亡金币损失比例"},
-  "param_desc_death_cap": {"zh-CN": "死亡损失上限"},
-  "param_desc_max_potions": {"zh-CN": "最大药水携带数"},
-  "param_desc_potion_cost": {"zh-CN": "药水价格"},
-  "param_desc_inn_base": {"zh-CN": "旅店基础费用"},
-  "param_desc_inn_level": {"zh-CN": "旅店每级额外费用"},
-  "param_desc_inn_cap": {"zh-CN": "旅店费用上限"},
-  "param_desc_special": {"zh-CN": "敌人特殊攻击概率"},
-  "param_desc_drop_potion": {"zh-CN": "药水掉落率"},
-  "param_desc_drop_gold": {"zh-CN": "额外金币掉落率"},
-  "param_desc_drop_gold_mult": {"zh-CN": "额外金币掉落倍数"},
-  "param_desc_combo_crit": {"zh-CN": "连击每层额外暴击率"},
-  "param_desc_enemy_crit_mult": {"zh-CN": "敌人暴击伤害倍数"},
-  "param_desc_enemy_crit": {"zh-CN": "敌人基础暴击率"},
-  "param_desc_player_poison": {"zh-CN": "玩家中毒每回合伤害百分比"},
-  "param_desc_enemy_bleed": {"zh-CN": "敌人流血每回合伤害百分比"},
-  "param_desc_enemy_poison": {"zh-CN": "敌人中毒每回合伤害百分比"},
-  "param_desc_autosave": {"zh-CN": "自动存档间隔（毫秒）"},
-  "param_desc_combo_max": {"zh-CN": "最大连击数"},
-
-  "skill_name_power_strike_ii": {"zh-CN": "强力一击·改"},
-  "skill_desc_power_strike_ii": {"zh-CN": "凝聚全身力量的重击，造成2.5倍攻击伤害。冷却2回合。"},
-  "skill_name_whirlwind_ii": {"zh-CN": "旋风斩·改"},
-  "skill_desc_whirlwind_ii": {"zh-CN": "回旋斩击，造成2倍伤害并附加流血效果（4回合）。冷却3回合。"},
-  "skill_name_battle_cry_ii": {"zh-CN": "战斗怒吼·改"},
-  "skill_desc_battle_cry_ii": {"zh-CN": "发出震天战吼，攻击力+70%持续4回合，同时恢复20%生命。冷却5回合。"},
-  "skill_name_last_stand_ii": {"zh-CN": "绝地反击·改"},
-  "skill_desc_last_stand_ii": {"zh-CN": "当生命低于50%时发动的终极一击，造成3.5倍攻击力的毁灭性伤害。冷却5回合。"},
-
-  "skill_name_armor_break": {"zh-CN": "破甲一击"},
-  "skill_desc_armor_break": {"zh-CN": "精准攻击敌人防御薄弱处，无视50%防御并造成1.8倍伤害。冷却4回合。"},
-  "skill_name_dragon_awakening": {"zh-CN": "龙魂觉醒"},
-  "skill_desc_dragon_awakening": {"zh-CN": "唤醒体内龙之契约的力量，全属性+30%持续4回合。冷却8回合。"},
-  "skill_name_vital_strike": {"zh-CN": "要害打击"},
-  "skill_desc_vital_strike": {"zh-CN": "瞄准敌人要害的精准一击，必定暴击并造成2倍伤害。冷却5回合。"},
-  "skill_name_pre_battle_rally": {"zh-CN": "战前鼓舞"},
-  "skill_desc_pre_battle_rally": {"zh-CN": "战斗开始时的鼓舞呐喊，全体攻击力+40%持续3回合。冷却7回合。"},
-  "skill_name_legend_strike": {"zh-CN": "传说一击"},
-  "skill_desc_legend_strike": {"zh-CN": "贯穿前后排的终极一击，无视后排减伤，造成3倍伤害。每场战斗仅可使用一次。"},
-
-  "passive_name_shield_block": {"zh-CN": "盾牌格挡"},
-  "passive_desc_shield_block": {"zh-CN": "防御时额外获得6点防御加成"},
-  "passive_name_battle_instinct": {"zh-CN": "战斗直觉"},
-  "passive_desc_battle_instinct": {"zh-CN": "战斗中闪避率+8%"},
-  "passive_name_bloodlust": {"zh-CN": "嗜血欲望"},
-  "passive_desc_bloodlust": {"zh-CN": "击败敌人后恢复8%最大生命值"},
-  "passive_name_dragon_heritage": {"zh-CN": "龙族血脉"},
-  "passive_desc_dragon_heritage": {"zh-CN": "战斗开始时获得10%最大生命值的护盾"},
-  "passive_name_fatal_chain": {"zh-CN": "致命连锁"},
-  "passive_desc_fatal_chain": {"zh-CN": "5连击以上时暴击倍率提升至3倍"},
-  "passive_name_indomitable_will": {"zh-CN": "不屈意志"},
-  "passive_desc_indomitable_will": {"zh-CN": "受到致命伤害时触发一次免死，保留1点生命"},
-
-  "event_name_academy_entrance": {"zh-CN": "辉石学院入学典礼"},
-  "event_desc_academy_entrance": {"zh-CN": "辉石学院的大门向你敞开，梅林院长亲自发出了邀请。"},
-  "event_name_birthday": {"zh-CN": "里奥的生日"},
-  "event_desc_birthday": {"zh-CN": "村民们悄悄为你准备了生日惊喜，连艾伦长老都露出了难得的笑容。"},
-  "event_name_season_end": {"zh-CN": "季节更替"},
-  "event_desc_season_end": {"zh-CN": "一个季节过去了，你感到自己成长了不少。"},
-  "event_name_year_end": {"zh-CN": "岁末回顾"},
-  "event_desc_year_end": {"zh-CN": "一年过去了，曾经的村庄少年已经成长为独当一面的冒险者。"},
-  "event_name_elder_visit": {"zh-CN": "艾伦长老的探访"},
-  "event_name_mystery_dream": {"zh-CN": "神秘的梦境"},
-  "event_name_summer_festival": {"zh-CN": "夏日祭典"},
-  "event_name_autumn_harvest": {"zh-CN": "秋收节"},
-  "event_name_winter_solstice": {"zh-CN": "冬至祭"}
+  "game_title": {
+    "zh-CN": "龙脊传说"
+  },
+  "game_subtitle": {
+    "zh-CN": "一个少年，一把剑，一段成为英雄的旅程——"
+  },
+  "hero_name_rio": {
+    "zh-CN": "里奥"
+  },
+  "hero_name_desc": {
+    "zh-CN": "阿什福德村的少年，梦想成为传说中的英雄"
+  },
+  "hero_unarmed_weapon": {
+    "zh-CN": "拳头"
+  },
+  "hero_unarmed_armor": {
+    "zh-CN": "破布衣"
+  },
+  "title_village_boy": {
+    "zh-CN": "村庄少年"
+  },
+  "title_village_boy_desc": {
+    "zh-CN": "梦想着成为英雄的起点"
+  },
+  "title_trainee": {
+    "zh-CN": "见习战士"
+  },
+  "title_trainee_desc": {
+    "zh-CN": "刚刚踏上冒险之旅"
+  },
+  "title_adventurer": {
+    "zh-CN": "勇敢冒险者"
+  },
+  "title_adventurer_desc": {
+    "zh-CN": "在战斗中证明了勇气"
+  },
+  "title_elite_warrior": {
+    "zh-CN": "精锐战士"
+  },
+  "title_elite_warrior_desc": {
+    "zh-CN": "技艺越发精湛"
+  },
+  "title_aspiring_hero": {
+    "zh-CN": "准英雄"
+  },
+  "title_aspiring_hero_desc": {
+    "zh-CN": "即将触碰英雄的边缘"
+  },
+  "title_dragon_slayer": {
+    "zh-CN": "屠龙者"
+  },
+  "title_dragon_slayer_desc": {
+    "zh-CN": "击败了传说之龙"
+  },
+  "title_legendary_hero": {
+    "zh-CN": "传说英雄"
+  },
+  "title_legendary_hero_desc": {
+    "zh-CN": "成为了新的传说"
+  },
+  "zone_name_woods": {
+    "zh-CN": "低语森林"
+  },
+  "zone_desc_woods": {
+    "zh-CN": "古老而神秘的森林，风穿过树叶时会发出奇怪的低语声。这里是冒险者最初的试炼之地。"
+  },
+  "zone_tip_woods": {
+    "zh-CN": "先在低语森林中练级，升到Lv.2解锁新技能"
+  },
+  "zone_name_cavern": {
+    "zh-CN": "暗影洞窟"
+  },
+  "zone_desc_cavern": {
+    "zh-CN": "隐藏在深山中的古老洞窟，被黑暗力量侵蚀。失踪的村民们最后的踪迹就消失在这里。"
+  },
+  "zone_tip_cavern": {
+    "zh-CN": "暗影洞窟已解锁，建议Lv.3以上再深入"
+  },
+  "zone_name_peak": {
+    "zh-CN": "龙脊峰"
+  },
+  "zone_desc_peak": {
+    "zh-CN": "高耸入云的火山峰，魔龙奈萨里奥盘踞的地方。山顶终年被暗影笼罩，空气中弥漫着硫磺的气息。"
+  },
+  "zone_tip_peak": {
+    "zh-CN": "龙脊峰极为危险，备足药水再出发！"
+  },
+  "enemy_name_slime": {
+    "zh-CN": "绿色史莱姆"
+  },
+  "enemy_name_boar": {
+    "zh-CN": "狂暴野猪"
+  },
+  "enemy_name_goblin_scout": {
+    "zh-CN": "哥布林侦察兵"
+  },
+  "enemy_name_goblin_warrior": {
+    "zh-CN": "哥布林战士"
+  },
+  "enemy_name_skeleton": {
+    "zh-CN": "骷髅士兵"
+  },
+  "enemy_name_dark_mage": {
+    "zh-CN": "暗法师泽拉斯"
+  },
+  "enemy_name_dark_knight": {
+    "zh-CN": "黑暗骑士莫德雷德"
+  },
+  "enemy_name_fire_lizard": {
+    "zh-CN": "火蜥蜴"
+  },
+  "enemy_name_dragon_boss": {
+    "zh-CN": "暗影魔龙·奈萨里奥"
+  },
+  "story_slime": {
+    "zh-CN": "一只黏糊糊的绿色生物从树丛中弹了出来，虽然看起来不太聪明，但它身上的酸液可不容小觑。"
+  },
+  "story_boar": {
+    "zh-CN": "一头浑身散发着野性气息的巨型野猪，獠牙在月光下闪着寒光。它刨着蹄子，发出低沉的咆哮。"
+  },
+  "story_goblin_scout": {
+    "zh-CN": "这个矮小的绿皮生物手持吹箭，腰间挂着几个小瓶子。它用狡猾的眼神打量着你，似乎在评估你的威胁程度。"
+  },
+  "story_goblin_warrior": {
+    "zh-CN": "这个哥布林比它的森林表亲更加强壮，身上的伤疤证明它经历过无数战斗。它挥舞着粗糙的斧头，眼中闪烁着嗜血的光芒。"
+  },
+  "story_skeleton": {
+    "zh-CN": "一副被黑暗魔法唤醒的枯骨，空洞的眼眶中燃烧着幽蓝的鬼火。它生前或许是一名战士，如今只剩下无尽的怨念。"
+  },
+  "story_dark_mage": {
+    "zh-CN": "\"又一个闯入我领地的虫子……\"暗法师的兜帽下传来冰冷的声音。黑暗能量在他指尖凝聚，空气中弥漫着腐朽的气息。"
+  },
+  "story_dark_knight": {
+    "zh-CN": "\"停下你的脚步，少年。\"黑暗骑士举起他的巨剑，铠甲上缠绕着暗影的纹路。他的声音中带着一丝惋惜——仿佛在你身上看到了他曾经的模样。"
+  },
+  "story_fire_lizard": {
+    "zh-CN": "一只体型庞大的火蜥蜴盘踞在火山岩上，鳞片间不断渗出灼热的岩浆。它张开巨口，喉咙深处涌动着毁灭性的烈焰。"
+  },
+  "story_dragon_boss": {
+    "zh-CN": "这就是一切灾难的源头——暗影魔龙奈萨里奥。它的体型遮天蔽日，双翼展开仿佛要将整个世界笼罩在黑暗之中。金色的竖瞳俯视着你，里面倒映着一个少年的身影。"
+  },
+  "pool_name_woods": {
+    "zh-CN": "低语森林敌人"
+  },
+  "pool_name_cavern": {
+    "zh-CN": "暗影洞窟敌人"
+  },
+  "pool_name_peak": {
+    "zh-CN": "龙脊峰敌人"
+  },
+  "skill_name_power_strike": {
+    "zh-CN": "强力一击"
+  },
+  "skill_desc_power_strike": {
+    "zh-CN": "凝聚全身力量的重击，造成2倍攻击伤害。冷却3回合。"
+  },
+  "skill_name_whirlwind": {
+    "zh-CN": "旋风斩"
+  },
+  "skill_desc_whirlwind": {
+    "zh-CN": "回旋斩击，造成1.5倍伤害并附加流血效果（3回合）。"
+  },
+  "skill_name_battle_cry": {
+    "zh-CN": "战斗怒吼"
+  },
+  "skill_desc_battle_cry": {
+    "zh-CN": "发出震天战吼，攻击力+50%持续3回合，同时恢复15%生命。"
+  },
+  "skill_name_last_stand": {
+    "zh-CN": "绝地反击"
+  },
+  "skill_desc_last_stand": {
+    "zh-CN": "当生命低于40%时才能发动的终极一击，造成3倍攻击力的毁灭性伤害。"
+  },
+  "weapon_name_wooden_sword": {
+    "zh-CN": "木质训练剑"
+  },
+  "weapon_desc_wooden_sword": {
+    "zh-CN": "艾伦长老年轻时的训练剑，虽然简陋却承载着期望。"
+  },
+  "weapon_name_iron_sword": {
+    "zh-CN": "铁制长剑"
+  },
+  "weapon_desc_iron_sword": {
+    "zh-CN": "铁匠汉斯精心锻造的利剑，削铁如泥。"
+  },
+  "weapon_name_steel_sword": {
+    "zh-CN": "精钢战剑"
+  },
+  "weapon_desc_steel_sword": {
+    "zh-CN": "用上等精钢打造，曾是王国精锐士兵的标配。"
+  },
+  "weapon_name_hero_blade": {
+    "zh-CN": "英雄之刃"
+  },
+  "weapon_desc_hero_blade": {
+    "zh-CN": "传说中的英雄佩剑，剑身上铭刻着古老的符文。"
+  },
+  "armor_name_leather_vest": {
+    "zh-CN": "皮革背心"
+  },
+  "armor_desc_leather_vest": {
+    "zh-CN": "猎人常用的轻便护甲。"
+  },
+  "armor_name_chainmail": {
+    "zh-CN": "铁锁甲"
+  },
+  "armor_desc_chainmail": {
+    "zh-CN": "铁环编织的锁子甲，提供坚实的防护。"
+  },
+  "armor_name_plate": {
+    "zh-CN": "钢板甲"
+  },
+  "armor_desc_plate": {
+    "zh-CN": "厚重的精钢板甲，刀枪不入。"
+  },
+  "armor_name_dragon_scale": {
+    "zh-CN": "龙鳞铠甲"
+  },
+  "armor_desc_dragon_scale": {
+    "zh-CN": "用龙鳞打造的传奇铠甲，轻如羽翼坚如龙鳞。"
+  },
+  "zone_name_boulder_mines": {
+    "zh-CN": "北矿山道"
+  },
+  "zone_desc_boulder_mines": {
+    "zh-CN": "通往北矿脉的山道，地精与暗影生物潜伏在废弃的矿坑中。"
+  },
+  "zone_tip_boulder_mines": {
+    "zh-CN": "建议Lv.5以上携带足够药水再进入"
+  },
+  "zone_name_boulder_pass": {
+    "zh-CN": "山麓古道"
+  },
+  "zone_desc_boulder_pass": {
+    "zh-CN": "连接磐石镇与辉石城的古老商道，如今被山贼和暗影议会控制。"
+  },
+  "zone_tip_boulder_pass": {
+    "zh-CN": "山贼的刀法来自实战，不要轻敌"
+  },
+  "zone_name_luminara_plains": {
+    "zh-CN": "辉石平原"
+  },
+  "zone_desc_luminara_plains": {
+    "zh-CN": "辉石城外的广袤平原，辉光石碎片散落在草丛中，暗影议会的斥候在此出没。"
+  },
+  "zone_tip_luminara_plains": {
+    "zh-CN": "辉光石的共鸣能增强魔法效果"
+  },
+  "zone_name_luminara_ruins": {
+    "zh-CN": "古代遗迹"
+  },
+  "zone_desc_luminara_ruins": {
+    "zh-CN": "辉石城外的远古龙族遗迹，隐藏着龙之契约的秘密。"
+  },
+  "zone_tip_luminara_ruins": {
+    "zh-CN": "远古龙族的守护者仍在巡逻"
+  },
+  "zone_name_capital_road": {
+    "zh-CN": "王都大道"
+  },
+  "zone_desc_capital_road": {
+    "zh-CN": "通往王都艾尔德兰的主干道，暗影议会残党的伏击地带。"
+  },
+  "zone_tip_capital_road": {
+    "zh-CN": "戒备森严——但警戒的对象可能不是敌人"
+  },
+  "zone_name_capital_underground": {
+    "zh-CN": "王都地下"
+  },
+  "zone_desc_capital_underground": {
+    "zh-CN": "王都地下的密道网络，暗影议会的秘密据点隐藏其中。"
+  },
+  "zone_tip_capital_underground": {
+    "zh-CN": "虚空之声的真身就在深处"
+  },
+  "zone_name_eastern_wilds": {
+    "zh-CN": "东部荒野"
+  },
+  "zone_desc_eastern_wilds": {
+    "zh-CN": "村庄东侧未开垦的荒野，传闻中有古代守护者沉睡于此。"
+  },
+  "zone_tip_eastern_wilds": {
+    "zh-CN": "击败低语森林的敌人后才能进入"
+  },
+  "zone_name_dragon_shrine": {
+    "zh-CN": "古代龙神殿"
+  },
+  "zone_desc_dragon_shrine": {
+    "zh-CN": "隐藏在遗迹深处的龙神祭坛，只有龙契者可以进入。"
+  },
+  "zone_tip_dragon_shrine": {
+    "zh-CN": "龙之契约的试炼之地"
+  },
+  "pool_name_boulder_mines": {
+    "zh-CN": "北矿山道敌人"
+  },
+  "pool_name_boulder_pass": {
+    "zh-CN": "山麓古道敌人"
+  },
+  "pool_name_luminara_plains": {
+    "zh-CN": "辉石平原敌人"
+  },
+  "pool_name_luminara_ruins": {
+    "zh-CN": "古代遗迹敌人"
+  },
+  "pool_name_capital_road": {
+    "zh-CN": "王都大道敌人"
+  },
+  "pool_name_capital_underground": {
+    "zh-CN": "王都地下敌人"
+  },
+  "pool_name_eastern_wilds": {
+    "zh-CN": "东部荒野敌人"
+  },
+  "pool_name_dragon_shrine": {
+    "zh-CN": "古代龙神殿敌人"
+  },
+  "pool_name_dream_realm": {
+    "zh-CN": "梦境生物"
+  },
+  "npc_name_mia": {
+    "zh-CN": "米娅"
+  },
+  "npc_title_mia": {
+    "zh-CN": "面包店女孩"
+  },
+  "npc_name_old_tom": {
+    "zh-CN": "老汤姆"
+  },
+  "npc_title_old_tom": {
+    "zh-CN": "退休农夫"
+  },
+  "npc_name_gareth": {
+    "zh-CN": "加雷斯"
+  },
+  "npc_title_gareth": {
+    "zh-CN": "村庄守卫"
+  },
+  "npc_name_lilian": {
+    "zh-CN": "莉莉安"
+  },
+  "npc_title_lilian": {
+    "zh-CN": "草药师"
+  },
+  "npc_name_oldethan": {
+    "zh-CN": "老伊森"
+  },
+  "npc_title_oldethan": {
+    "zh-CN": "说书人"
+  },
+  "npc_name_elsa": {
+    "zh-CN": "艾尔莎"
+  },
+  "npc_title_elsa": {
+    "zh-CN": "女神祭司"
+  },
+  "npc_name_isabel": {
+    "zh-CN": "伊莎贝尔"
+  },
+  "npc_title_isabel": {
+    "zh-CN": "冒险者公会负责人"
+  },
+  "npc_name_garrick": {
+    "zh-CN": "加里克"
+  },
+  "npc_title_garrick": {
+    "zh-CN": "矿工头领"
+  },
+  "npc_name_lyra": {
+    "zh-CN": "莱拉"
+  },
+  "npc_title_lyra": {
+    "zh-CN": "吟游诗人"
+  },
+  "npc_name_said": {
+    "zh-CN": "赛德"
+  },
+  "npc_title_said": {
+    "zh-CN": "前骑士团副团长"
+  },
+  "npc_name_lucius": {
+    "zh-CN": "卢修斯"
+  },
+  "npc_title_lucius": {
+    "zh-CN": "学者"
+  },
+  "npc_name_crow": {
+    "zh-CN": "乌鸦"
+  },
+  "npc_title_crow": {
+    "zh-CN": "斥候"
+  },
+  "npc_name_ernest": {
+    "zh-CN": "厄内斯特"
+  },
+  "npc_title_ernest": {
+    "zh-CN": "行商"
+  },
+  "npc_name_cecilia": {
+    "zh-CN": "塞西莉亚"
+  },
+  "npc_title_cecilia": {
+    "zh-CN": "歌姬"
+  },
+  "npc_name_merlin": {
+    "zh-CN": "梅林"
+  },
+  "npc_title_merlin": {
+    "zh-CN": "辉石学院院长"
+  },
+  "npc_name_edmond": {
+    "zh-CN": "艾德蒙"
+  },
+  "npc_title_edmond": {
+    "zh-CN": "辉石城骑士团长"
+  },
+  "npc_name_silas": {
+    "zh-CN": "塞拉斯"
+  },
+  "npc_title_silas": {
+    "zh-CN": "骑士"
+  },
+  "npc_name_adrian": {
+    "zh-CN": "艾德里安"
+  },
+  "npc_title_adrian": {
+    "zh-CN": "王太子"
+  },
+  "npc_name_cassandra": {
+    "zh-CN": "卡珊德拉"
+  },
+  "npc_title_cassandra": {
+    "zh-CN": "先知"
+  },
+  "npc_name_elara": {
+    "zh-CN": "艾拉拉"
+  },
+  "npc_title_elara": {
+    "zh-CN": "辉石学院讲师"
+  },
+  "npc_name_augustus": {
+    "zh-CN": "奥古斯都"
+  },
+  "npc_title_augustus": {
+    "zh-CN": "最高审判官"
+  },
+  "npc_name_sera": {
+    "zh-CN": "塞拉"
+  },
+  "npc_title_sera": {
+    "zh-CN": "炼金术师"
+  },
+  "npc_name_ironheart": {
+    "zh-CN": "铁心"
+  },
+  "npc_title_ironheart": {
+    "zh-CN": "矮人铁匠大师"
+  },
+  "npc_name_ivy": {
+    "zh-CN": "艾薇"
+  },
+  "npc_title_ivy": {
+    "zh-CN": "德鲁伊"
+  },
+  "npc_name_king_ordwin": {
+    "zh-CN": "奥德温国王"
+  },
+  "npc_title_king_ordwin": {
+    "zh-CN": "艾尔德兰国王"
+  },
+  "npc_name_reynard": {
+    "zh-CN": "雷纳德"
+  },
+  "npc_title_reynard": {
+    "zh-CN": "皇家卫队长"
+  },
+  "npc_name_klaude": {
+    "zh-CN": "克劳德"
+  },
+  "npc_title_klaude": {
+    "zh-CN": "宰相"
+  },
+  "npc_name_gabriel": {
+    "zh-CN": "加百列"
+  },
+  "npc_title_gabriel": {
+    "zh-CN": "圣骑士"
+  },
+  "npc_name_otto": {
+    "zh-CN": "奥托"
+  },
+  "npc_title_otto": {
+    "zh-CN": "财务大臣"
+  },
+  "consumable_name_potion": {
+    "zh-CN": "回复药水"
+  },
+  "consumable_desc_potion": {
+    "zh-CN": "旅店老板娘玛莎亲手调配的秘方，恢复40%生命值。"
+  },
+  "shop_name_blacksmith": {
+    "zh-CN": "汉斯的铁匠铺"
+  },
+  "shop_greeting_blacksmith": {
+    "zh-CN": "好武器能救你的命！别在装备上省钱，小子！"
+  },
+  "inn_name_boar_rest": {
+    "zh-CN": "安息野猪旅店"
+  },
+  "inn_greeting_low_hp": {
+    "zh-CN": "天哪，你身上的伤口！快进来歇歇！"
+  },
+  "inn_greeting_normal": {
+    "zh-CN": "累了吧孩子？来，坐下喝碗热汤。"
+  },
+  "npc_name_elder_allen": {
+    "zh-CN": "艾伦长老"
+  },
+  "npc_title_elder_allen": {
+    "zh-CN": "阿什福德村的长老"
+  },
+  "npc_name_hans": {
+    "zh-CN": "铁匠汉斯"
+  },
+  "npc_title_hans": {
+    "zh-CN": "村庄铁匠"
+  },
+  "npc_name_martha": {
+    "zh-CN": "老板娘玛莎"
+  },
+  "npc_title_martha": {
+    "zh-CN": "旅店老板娘"
+  },
+  "npc_name_elena": {
+    "zh-CN": "冒险者艾琳娜"
+  },
+  "npc_title_elena": {
+    "zh-CN": "王都冒险者"
+  },
+  "npc_name_netharion": {
+    "zh-CN": "暗影魔龙·奈萨里奥"
+  },
+  "npc_title_netharion": {
+    "zh-CN": "暗影之主"
+  },
+  "npc_name_mordred": {
+    "zh-CN": "黑暗骑士·莫德雷德"
+  },
+  "npc_title_mordred": {
+    "zh-CN": "堕落的圣骑士"
+  },
+  "npc_name_zeras": {
+    "zh-CN": "暗法师·泽拉斯"
+  },
+  "npc_title_zeras": {
+    "zh-CN": "暗影洞窟的支配者"
+  },
+  "npc_name_mystery_voice": {
+    "zh-CN": "？？？"
+  },
+  "cinematic_intro_01": {
+    "zh-CN": "在遥远的边境之地，有一个宁静的村庄——阿什福德。"
+  },
+  "cinematic_intro_02": {
+    "zh-CN": "村庄里住着一个少年，名叫里奥。他从小听着英雄的传说长大，梦想着有一天也能成为那样的人。"
+  },
+  "cinematic_intro_03": {
+    "zh-CN": "但他不知道的是……暗影魔龙的封印，正在逐渐崩塌。"
+  },
+  "cinematic_intro_04": {
+    "zh-CN": "而属于他的命运，即将拉开帷幕——"
+  },
+  "dialogue_elder_gives_sword_text": {
+    "zh-CN": "里奥，这把剑……是我年轻时的伙伴。现在，它属于你了。去吧，去成为你想成为的人。"
+  },
+  "dialogue_elder_quote_start_text": {
+    "zh-CN": "英雄不在于力量的大小，而在于面对恐惧时是否依然选择前进。准备好了吗，里奥？"
+  },
+  "dialogue_elder_forest_advice_text": {
+    "zh-CN": "低语森林虽不危险，但也大意不得。记住，每一次战斗都是一次学习。"
+  },
+  "dialogue_elder_forest_continue_text": {
+    "zh-CN": "我能看到你身上的变化。每一次战斗都在磨砺你的灵魂。继续前进吧，少年。"
+  },
+  "dialogue_elder_cavern_hint_text": {
+    "zh-CN": "暗影洞窟中隐藏着黑暗力量的源头。记住——真正的勇气不是不害怕，而是带着恐惧依然前行。"
+  },
+  "dialogue_elder_peak_farewell_text": {
+    "zh-CN": "里奥……无论山顶上等待你的是什么，记住——我已经为你骄傲了。"
+  },
+  "dialogue_elder_truth_parents_text": {
+    "zh-CN": "里奥，这是你父母的遗物。你是英雄的后裔。你从来都不是被抛弃的——你是被寄予希望的。"
+  },
+  "dialogue_elder_level2_text": {
+    "zh-CN": "你终于感受到了……那是属于你的力量。你已经不再是那个只会挥舞木棍的少年了。"
+  },
+  "dialogue_elder_default": {
+    "zh-CN": "每一天都要比昨天更强一点。去吧，里奥。"
+  },
+  "dialogue_elder_post_game": {
+    "zh-CN": "你做到了，里奥。你不仅是英雄的后裔——你是属于你自己的英雄。"
+  },
+  "dialogue_elder_level6": {
+    "zh-CN": "龙脊峰上的魔龙……比我年轻时面对的那条还要强大。但你，里奥，你已经超越了当年的我。去吧，完成你的命运。"
+  },
+  "dialogue_elder_level4": {
+    "zh-CN": "才四级就敢往洞窟深处闯？……不错。但听好了，暗影不会因为你有胆量，就对你手下留情。"
+  },
+  "dialogue_elder_level2_default": {
+    "zh-CN": "有进步。继续保持，里奥——总有一天你会强到不需要我给你指路。"
+  },
+  "dialogue_hans_default": {
+    "zh-CN": "好武器能救你的命！别在装备上省钱，小子！"
+  },
+  "dialogue_hans_level4_text": {
+    "zh-CN": "天哪小子，你简直脱胎换骨了！要不要看看我最好的装备？"
+  },
+  "dialogue_hans_hero_blade_text": {
+    "zh-CN": "这把剑……在你手中竟然活了。看来它终于等到了真正的主人。"
+  },
+  "dialogue_hans_hero_blade_owned": {
+    "zh-CN": "英雄之刃选择你是有原因的，小子。别辜负了它。"
+  },
+  "dialogue_martha_default": {
+    "zh-CN": "吃饱了才有力气打怪物！来，把这碗炖肉喝完。"
+  },
+  "dialogue_martha_low_hp": {
+    "zh-CN": "天哪，你身上的伤口！快进来歇歇！"
+  },
+  "dialogue_martha_post_game": {
+    "zh-CN": "我们的英雄回来了！今晚炖肉免费——这可是英雄待遇！"
+  },
+  "dialogue_elena_first_meet_text": {
+    "zh-CN": "你就是那个从阿什福德村来的少年？我叫艾琳娜，王都冒险者。听说你一个人就敢闯低语森林？"
+  },
+  "dialogue_elena_friendly_response_text": {
+    "zh-CN": "看来你比我想象的更有礼貌。也许我们可以互相照应。"
+  },
+  "dialogue_elena_challenge_response_text": {
+    "zh-CN": "哼，口气不小。不过我喜欢你的斗志。别拖我后腿就好！"
+  },
+  "dialogue_elena_cavern_entry_text": {
+    "zh-CN": "就是这里了。失踪的村民们……一定在里面。里奥，你准备好了吗？"
+  },
+  "dialogue_elena_saved_text": {
+    "zh-CN": "里奥……你救了我。我承认，你比我更强。但这不代表我会放弃！下次见面，我不会再输给你了。"
+  },
+  "dialogue_elena_farewell_text": {
+    "zh-CN": "里奥……你变了。不再是那个只会做梦的少年了。下次见面，我不会再输给你。"
+  },
+  "dialogue_elena_default": {
+    "zh-CN": "别小看我，我可是王都剑术大赛的第三名！"
+  },
+  "dialogue_elena_met": {
+    "zh-CN": "又见面了，里奥。继续一起冒险吧！"
+  },
+  "dialogue_elena_post_zeras": {
+    "zh-CN": "谢谢你救了我。我会变得更强，强到能站在你身边并肩作战。"
+  },
+  "dialogue_elena_post_game": {
+    "zh-CN": "你做到了，里奥。你不仅拯救了王国，也让我明白了——真正的强大来自内心。"
+  },
+  "dialogue_mordred_encounter_text": {
+    "zh-CN": "天真的少年，你的正义在真正的力量面前毫无意义。我曾经也像你一样……直到我明白了这个世界的真相。"
+  },
+  "dialogue_mordred_defeat_text": {
+    "zh-CN": "也许……你才是对的。真正的力量……不该来自黑暗。谢谢你，少年……让我想起了自己曾经的模样……"
+  },
+  "dialogue_dragon_encounter_text": {
+    "zh-CN": "又一个前来送死的'英雄'。你们人类，永远学不会教训。你的恐惧……我闻得到。它在你的血液里流淌。"
+  },
+  "dialogue_mystery_voice_dream_text": {
+    "zh-CN": "你……终于来了……不要害怕……你从来都不是孤独的……"
+  },
+  "narrative_forest_first_entry": {
+    "zh-CN": "你推开村庄最后一道栅栏，踏入了低语森林的小径。阳光透过层层叠叠的树叶洒下斑驳的光点，空气中混合着松脂和泥土的气息。你握紧了手中的剑——这是你第一次真正离开村庄。"
+  },
+  "narrative_forest_first_hint": {
+    "zh-CN": "森林深处传来窸窣的声响。有什么东西正在靠近……准备好迎接你的第一次战斗吧。"
+  },
+  "narrative_level2_growth": {
+    "zh-CN": "一股温暖的力量在体内涌动着。你感觉到肌肉中涌动着前所未有的力量——这就是变强的感觉吗？"
+  },
+  "narrative_forest_cleared": {
+    "zh-CN": "低语森林再也无法束缚你的脚步。你已经证明了自己——不再是那个只会做梦的少年。"
+  },
+  "narrative_cavern_first_entry": {
+    "zh-CN": "洞窟的入口如同巨兽的咽喉，吞噬着一切光明。阴冷的风从深处吹来，带着腐朽与硫磺的气息。你点燃了火把，昏暗的光线下，洞壁上隐约可见古老的符文——那是上一次封印魔龙时留下的痕迹。"
+  },
+  "narrative_level3_whirlwind": {
+    "zh-CN": "你的剑法越来越纯熟。在战斗中，你领悟了旋风斩——回旋的剑刃能撕裂敌人的防御。低语森林已经无法满足你了。暗影洞窟的入口就在前方……"
+  },
+  "narrative_level4_battle_cry": {
+    "zh-CN": "你的气势发生了翻天覆地的变化。现在，仅仅是你的战斗怒吼就足以震慑敌人。"
+  },
+  "narrative_defeat_zeras": {
+    "zh-CN": "暗法师的兜帽落下，露出一张被黑暗力量侵蚀得面目全非的脸。他最后的声音在洞窟中回荡：\"你以为……这就结束了？龙脊峰上的那位大人……会让你知道什么才是真正的黑暗……\""
+  },
+  "narrative_peak_first_entry": {
+    "zh-CN": "龙脊峰——这个名字让无数冒险者望而却步。火山灰遮蔽了天空，滚烫的岩石在你脚下发出暗红色的光芒。抬头望去，山顶被永不消散的暗影笼罩。在那阴影之中，有什么东西正在注视着你。"
+  },
+  "narrative_level5_last_stand": {
+    "zh-CN": "你触碰到了力量的边缘。在最危急的时刻，你感觉到内心深处沉睡的力量——绝地反击。这是一种只有在生命垂危时才能发动的终极技艺。"
+  },
+  "narrative_dragon_defeat": {
+    "zh-CN": "传说……成真了。暗影魔龙庞大的身躯轰然倒地，暗影从它的鳞片上溃散，化作点点流光消散在空气中。三百年的诅咒——终结了。你站在龙脊峰之巅，伤痕累累，但眼中倒映着久违的阳光。那一刻你明白了——真正的英雄，不是屠龙的人。而是那个在每一次跌倒后，依然选择站起来的少年。"
+  },
+  "narrative_villagers_cheer": {
+    "zh-CN": "阿什福德村的钟声回荡在山谷间。村民们涌到村口，看着那个浑身是伤却面带微笑的少年——不，是英雄——缓缓走来。"
+  },
+  "narrative_dream_wake": {
+    "zh-CN": "第二天清晨，你精神焕发地醒来。那个遥远的声音仍然在你心中回荡。你有一种奇怪的感觉——仿佛有人在某个地方等着你。"
+  },
+  "cinematic_epilogue_return": {
+    "zh-CN": "里奥带着魔龙的鳞片回到了村庄。天空中的暗影终于消散，阳光温暖地洒在大地上——三百年来第一次。"
+  },
+  "cinematic_final_scene": {
+    "zh-CN": "故事结束了。但里奥知道，这只是另一个开始。世界上还有很多需要守护的东西，还有更多的冒险在等着他。但他不再害怕。因为他终于明白——英雄不是天生的，而是选择成为的。"
+  },
+  "cinematic_hero_blade_glow": {
+    "zh-CN": "当你握住这把剑的瞬间，剑身上的符文发出了金色的光芒。整个铁匠铺都被这光芒照亮了。"
+  },
+  "cinematic_dream_start": {
+    "zh-CN": "你躺在柔软的稻草床上，喝着玛莎特制的热炖汤。在梦中，你仿佛听到了一个遥远的声音……"
+  },
+  "choice_greet_friendly": {
+    "zh-CN": "\"你好，我是里奥。很高兴认识你。\""
+  },
+  "choice_challenge": {
+    "zh-CN": "\"我一个人也没问题。你确定你能跟得上吗？\""
+  },
+  "dialogue_first_forest": {
+    "zh-CN": "艾伦长老站在村口，目送你的背影消失在森林小径中。\"低语森林虽不危险，但也大意不得。\"他轻声说道。"
+  },
+  "dialogue_first_cavern": {
+    "zh-CN": "洞窟入口散发着令人不安的寒意。艾琳娜握紧了剑柄：\"就是这里了。失踪的村民们……一定在里面。\"你深吸一口气，迈入了黑暗之中。"
+  },
+  "dialogue_first_peak": {
+    "zh-CN": "艾伦长老在山脚握住了你的手，他的眼中闪烁着复杂的光芒。\"里奥……无论山顶上等待你的是什么，记住——我已经为你骄傲了。\""
+  },
+  "achieve_name_first_kill": {
+    "zh-CN": "初战告捷"
+  },
+  "achieve_desc_first_kill": {
+    "zh-CN": "击败第一个敌人"
+  },
+  "achieve_name_ten_kills": {
+    "zh-CN": "怪物猎人"
+  },
+  "achieve_desc_ten_kills": {
+    "zh-CN": "累计击败10个敌人"
+  },
+  "achieve_name_fifty_kills": {
+    "zh-CN": "身经百战"
+  },
+  "achieve_desc_fifty_kills": {
+    "zh-CN": "累计击败50个敌人"
+  },
+  "achieve_name_first_level": {
+    "zh-CN": "初露锋芒"
+  },
+  "achieve_desc_first_level": {
+    "zh-CN": "升到第2级"
+  },
+  "achieve_name_mid_level": {
+    "zh-CN": "英雄之姿"
+  },
+  "achieve_desc_mid_level": {
+    "zh-CN": "升到第5级"
+  },
+  "achieve_name_first_boss": {
+    "zh-CN": "屠龙者"
+  },
+  "achieve_desc_first_boss": {
+    "zh-CN": "击败暗影魔龙"
+  },
+  "achieve_name_rich": {
+    "zh-CN": "富甲一方"
+  },
+  "achieve_desc_rich": {
+    "zh-CN": "攒够500金币"
+  },
+  "achieve_name_big_spender": {
+    "zh-CN": "挥金如土"
+  },
+  "achieve_desc_big_spender": {
+    "zh-CN": "购买英雄之刃"
+  },
+  "achieve_name_survivor": {
+    "zh-CN": "绝处逢生"
+  },
+  "achieve_desc_survivor": {
+    "zh-CN": "只剩1点生命时活下来"
+  },
+  "achieve_name_combo3": {
+    "zh-CN": "连击大师"
+  },
+  "achieve_desc_combo3": {
+    "zh-CN": "连续3次暴击"
+  },
+  "achieve_name_all_skills": {
+    "zh-CN": "武道大成"
+  },
+  "achieve_desc_all_skills": {
+    "zh-CN": "学会所有技能"
+  },
+  "achieve_name_forest_clear": {
+    "zh-CN": "森林征服者"
+  },
+  "achieve_desc_forest_clear": {
+    "zh-CN": "在低语森林击败所有类型怪物"
+  },
+  "achieve_name_cavern_clear": {
+    "zh-CN": "洞窟探索者"
+  },
+  "achieve_desc_cavern_clear": {
+    "zh-CN": "在暗影洞窟击败所有类型怪物"
+  },
+  "quest_name_prologue": {
+    "zh-CN": "踏上冒险之旅"
+  },
+  "quest_desc_prologue": {
+    "zh-CN": "踏上冒险之旅，成为足以对抗魔龙的英雄"
+  },
+  "quest_name_forest_start": {
+    "zh-CN": "探索低语森林"
+  },
+  "quest_desc_forest_start": {
+    "zh-CN": "在低语森林中开始你的第一次冒险"
+  },
+  "quest_name_forest_continue": {
+    "zh-CN": "继续历练"
+  },
+  "quest_desc_forest_continue": {
+    "zh-CN": "继续在低语森林中历练，积累力量和经验"
+  },
+  "quest_name_forest_cleared": {
+    "zh-CN": "森林的试炼"
+  },
+  "quest_desc_forest_cleared": {
+    "zh-CN": "你已征服低语森林，准备迎接更严峻的挑战"
+  },
+  "quest_name_cavern_start": {
+    "zh-CN": "深入暗影洞窟"
+  },
+  "quest_desc_cavern_start": {
+    "zh-CN": "深入暗影洞窟，调查村民失踪的真相"
+  },
+  "quest_name_cavern_deeper": {
+    "zh-CN": "黑暗中的追击"
+  },
+  "quest_desc_cavern_deeper": {
+    "zh-CN": "深入洞窟，追踪暗法师泽拉斯的踪迹"
+  },
+  "quest_name_cavern_boss": {
+    "zh-CN": "对决暗法师"
+  },
+  "quest_desc_cavern_boss": {
+    "zh-CN": "击败暗法师泽拉斯，终结洞窟的黑暗"
+  },
+  "quest_name_cavern_cleared": {
+    "zh-CN": "洞窟的真相"
+  },
+  "quest_desc_cavern_cleared": {
+    "zh-CN": "暗影洞窟的黑暗已被驱散，但更大的威胁仍在龙脊峰上"
+  },
+  "quest_name_peak_start": {
+    "zh-CN": "登上龙脊峰"
+  },
+  "quest_desc_peak_start": {
+    "zh-CN": "登上龙脊峰，面对最终的试炼"
+  },
+  "quest_name_peak_final": {
+    "zh-CN": "最终决战"
+  },
+  "quest_desc_peak_final": {
+    "zh-CN": "击败暗影魔龙奈萨里奥，拯救王国！"
+  },
+  "quest_name_game_completed": {
+    "zh-CN": "传说诞生"
+  },
+  "quest_desc_game_completed": {
+    "zh-CN": "你击败了暗影魔龙，拯救了王国"
+  },
+  "story_name_prologue": {
+    "zh-CN": "序章：预言的开始"
+  },
+  "story_name_forest": {
+    "zh-CN": "第一章：低语森林"
+  },
+  "story_name_cavern": {
+    "zh-CN": "第二章：暗影洞窟"
+  },
+  "story_name_peak": {
+    "zh-CN": "第三章：龙脊峰"
+  },
+  "story_name_epilogue": {
+    "zh-CN": "终章：英雄归来"
+  },
+  "scenario_name_elena": {
+    "zh-CN": "艾琳娜的相遇"
+  },
+  "scenario_name_dream": {
+    "zh-CN": "梦境中的低语"
+  },
+  "scenario_name_hero_blade": {
+    "zh-CN": "英雄之刃的觉醒"
+  },
+  "special_name_charge": {
+    "zh-CN": "冲锋"
+  },
+  "special_name_poisonDart": {
+    "zh-CN": "毒镖"
+  },
+  "special_name_rage": {
+    "zh-CN": "狂暴"
+  },
+  "special_name_boneArmor": {
+    "zh-CN": "骨甲护体"
+  },
+  "special_name_darkBolt": {
+    "zh-CN": "暗影箭"
+  },
+  "special_name_shieldBash": {
+    "zh-CN": "盾击"
+  },
+  "special_name_fireBreath": {
+    "zh-CN": "烈焰吐息"
+  },
+  "special_name_shadowFlame": {
+    "zh-CN": "暗影吐息"
+  },
+  "param_desc_max_level": {
+    "zh-CN": "最大等级"
+  },
+  "param_desc_base_xp": {
+    "zh-CN": "基础升级所需经验"
+  },
+  "param_desc_xp_inc": {
+    "zh-CN": "每级额外增加经验"
+  },
+  "param_desc_hp_gain": {
+    "zh-CN": "每级生命增加"
+  },
+  "param_desc_atk_gain": {
+    "zh-CN": "每级攻击增加"
+  },
+  "param_desc_def_gain": {
+    "zh-CN": "每级防御增加"
+  },
+  "param_desc_crit_base": {
+    "zh-CN": "基础暴击率"
+  },
+  "param_desc_crit_mult": {
+    "zh-CN": "暴击伤害倍数"
+  },
+  "param_desc_dodge_base": {
+    "zh-CN": "基础闪避率"
+  },
+  "param_desc_dodge_goblin": {
+    "zh-CN": "哥布林侦察兵额外闪避"
+  },
+  "param_desc_enemy_scale": {
+    "zh-CN": "敌人每级属性缩放"
+  },
+  "param_desc_defend_def": {
+    "zh-CN": "防御姿态额外防御"
+  },
+  "param_desc_potion_heal": {
+    "zh-CN": "药水恢复百分比"
+  },
+  "param_desc_flee_base": {
+    "zh-CN": "基础逃跑成功率"
+  },
+  "param_desc_flee_level": {
+    "zh-CN": "每级逃跑奖励"
+  },
+  "param_desc_death_gold": {
+    "zh-CN": "死亡金币损失比例"
+  },
+  "param_desc_death_cap": {
+    "zh-CN": "死亡损失上限"
+  },
+  "param_desc_max_potions": {
+    "zh-CN": "最大药水携带数"
+  },
+  "param_desc_potion_cost": {
+    "zh-CN": "药水价格"
+  },
+  "param_desc_inn_base": {
+    "zh-CN": "旅店基础费用"
+  },
+  "param_desc_inn_level": {
+    "zh-CN": "旅店每级额外费用"
+  },
+  "param_desc_inn_cap": {
+    "zh-CN": "旅店费用上限"
+  },
+  "param_desc_special": {
+    "zh-CN": "敌人特殊攻击概率"
+  },
+  "param_desc_drop_potion": {
+    "zh-CN": "药水掉落率"
+  },
+  "param_desc_drop_gold": {
+    "zh-CN": "额外金币掉落率"
+  },
+  "param_desc_drop_gold_mult": {
+    "zh-CN": "额外金币掉落倍数"
+  },
+  "param_desc_combo_crit": {
+    "zh-CN": "连击每层额外暴击率"
+  },
+  "param_desc_enemy_crit_mult": {
+    "zh-CN": "敌人暴击伤害倍数"
+  },
+  "param_desc_enemy_crit": {
+    "zh-CN": "敌人基础暴击率"
+  },
+  "param_desc_player_poison": {
+    "zh-CN": "玩家中毒每回合伤害百分比"
+  },
+  "param_desc_enemy_bleed": {
+    "zh-CN": "敌人流血每回合伤害百分比"
+  },
+  "param_desc_enemy_poison": {
+    "zh-CN": "敌人中毒每回合伤害百分比"
+  },
+  "param_desc_autosave": {
+    "zh-CN": "自动存档间隔（毫秒）"
+  },
+  "param_desc_combo_max": {
+    "zh-CN": "最大连击数"
+  },
+  "skill_name_power_strike_ii": {
+    "zh-CN": "强力一击·改"
+  },
+  "skill_desc_power_strike_ii": {
+    "zh-CN": "凝聚全身力量的重击，造成2.5倍攻击伤害。冷却2回合。"
+  },
+  "skill_name_whirlwind_ii": {
+    "zh-CN": "旋风斩·改"
+  },
+  "skill_desc_whirlwind_ii": {
+    "zh-CN": "回旋斩击，造成2倍伤害并附加流血效果（4回合）。冷却3回合。"
+  },
+  "skill_name_battle_cry_ii": {
+    "zh-CN": "战斗怒吼·改"
+  },
+  "skill_desc_battle_cry_ii": {
+    "zh-CN": "发出震天战吼，攻击力+70%持续4回合，同时恢复20%生命。冷却5回合。"
+  },
+  "skill_name_last_stand_ii": {
+    "zh-CN": "绝地反击·改"
+  },
+  "skill_desc_last_stand_ii": {
+    "zh-CN": "当生命低于50%时发动的终极一击，造成3.5倍攻击力的毁灭性伤害。冷却5回合。"
+  },
+  "skill_name_armor_break": {
+    "zh-CN": "破甲一击"
+  },
+  "skill_desc_armor_break": {
+    "zh-CN": "精准攻击敌人防御薄弱处，无视50%防御并造成1.8倍伤害。冷却4回合。"
+  },
+  "skill_name_dragon_awakening": {
+    "zh-CN": "龙魂觉醒"
+  },
+  "skill_desc_dragon_awakening": {
+    "zh-CN": "唤醒体内龙之契约的力量，全属性+30%持续4回合。冷却8回合。"
+  },
+  "skill_name_vital_strike": {
+    "zh-CN": "要害打击"
+  },
+  "skill_desc_vital_strike": {
+    "zh-CN": "瞄准敌人要害的精准一击，必定暴击并造成2倍伤害。冷却5回合。"
+  },
+  "skill_name_pre_battle_rally": {
+    "zh-CN": "战前鼓舞"
+  },
+  "skill_desc_pre_battle_rally": {
+    "zh-CN": "战斗开始时的鼓舞呐喊，全体攻击力+40%持续3回合。冷却7回合。"
+  },
+  "skill_name_legend_strike": {
+    "zh-CN": "传说一击"
+  },
+  "skill_desc_legend_strike": {
+    "zh-CN": "贯穿前后排的终极一击，无视后排减伤，造成3倍伤害。每场战斗仅可使用一次。"
+  },
+  "passive_name_shield_block": {
+    "zh-CN": "盾牌格挡"
+  },
+  "passive_desc_shield_block": {
+    "zh-CN": "防御时额外获得6点防御加成"
+  },
+  "passive_name_battle_instinct": {
+    "zh-CN": "战斗直觉"
+  },
+  "passive_desc_battle_instinct": {
+    "zh-CN": "战斗中闪避率+8%"
+  },
+  "passive_name_bloodlust": {
+    "zh-CN": "嗜血欲望"
+  },
+  "passive_desc_bloodlust": {
+    "zh-CN": "击败敌人后恢复8%最大生命值"
+  },
+  "passive_name_dragon_heritage": {
+    "zh-CN": "龙族血脉"
+  },
+  "passive_desc_dragon_heritage": {
+    "zh-CN": "战斗开始时获得10%最大生命值的护盾"
+  },
+  "passive_name_fatal_chain": {
+    "zh-CN": "致命连锁"
+  },
+  "passive_desc_fatal_chain": {
+    "zh-CN": "5连击以上时暴击倍率提升至3倍"
+  },
+  "passive_name_indomitable_will": {
+    "zh-CN": "不屈意志"
+  },
+  "passive_desc_indomitable_will": {
+    "zh-CN": "受到致命伤害时触发一次免死，保留1点生命"
+  },
+  "event_name_academy_entrance": {
+    "zh-CN": "辉石学院入学典礼"
+  },
+  "event_desc_academy_entrance": {
+    "zh-CN": "辉石学院的大门向你敞开，梅林院长亲自发出了邀请。"
+  },
+  "event_name_birthday": {
+    "zh-CN": "里奥的生日"
+  },
+  "event_desc_birthday": {
+    "zh-CN": "村民们悄悄为你准备了生日惊喜，连艾伦长老都露出了难得的笑容。"
+  },
+  "event_name_season_end": {
+    "zh-CN": "季节更替"
+  },
+  "event_desc_season_end": {
+    "zh-CN": "一个季节过去了，你感到自己成长了不少。"
+  },
+  "event_name_year_end": {
+    "zh-CN": "岁末回顾"
+  },
+  "event_desc_year_end": {
+    "zh-CN": "一年过去了，曾经的村庄少年已经成长为独当一面的冒险者。"
+  },
+  "event_name_elder_visit": {
+    "zh-CN": "艾伦长老的探访"
+  },
+  "event_name_mystery_dream": {
+    "zh-CN": "神秘的梦境"
+  },
+  "event_name_summer_festival": {
+    "zh-CN": "夏日祭典"
+  },
+  "event_name_autumn_harvest": {
+    "zh-CN": "秋收节"
+  },
+  "event_name_winter_solstice": {
+    "zh-CN": "冬至祭"
+  },
+  "param_desc_energy_max": {
+    "zh-CN": "能量上限"
+  },
+  "param_desc_energy_start": {
+    "zh-CN": "战斗初始能量"
+  },
+  "param_desc_energy_atk": {
+    "zh-CN": "普攻获得能量"
+  },
+  "param_desc_energy_hit": {
+    "zh-CN": "受击获得能量比例"
+  },
+  "param_desc_energy_hit_max": {
+    "zh-CN": "单次受击能量上限"
+  },
+  "param_desc_energy_cost": {
+    "zh-CN": "主动技能能量消耗"
+  },
+  "param_desc_charge_chance": {
+    "zh-CN": "敌人蓄力概率"
+  },
+  "narrative_departure_village": {
+    "zh-CN": "艾伦没有再说什么，只是轻轻拍了拍你的肩膀。你转身走向村口的时候，身后传来铁匠汉斯的喊声——「别死在外头啊，小子！」那是第一次有人用这种语气喊你的名字，像是玩笑，又像是真的担心。钟楼敲响了一声，替你数着离家的步子。"
+  },
+  "narrative_leave_cavern": {
+    "zh-CN": "你从洞窟深处走出来时，天光已经斜了。风从山脊吹下来，带着火山灰干燥的气息。穿过磐石镇的喧嚣、辉石城的钟声，还有无数双打量你的眼睛之后，龙脊峰就在那里了——暗影魔龙沉睡的地方。"
+  }
 }

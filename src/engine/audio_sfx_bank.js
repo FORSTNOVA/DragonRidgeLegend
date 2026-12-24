@@ -694,4 +694,12 @@ class _SfxBank {
     }, 300);
   }
 }
-Object.assign(window.AudioSys.constructor.prototype, _SfxBank.prototype);
+// 修复（2026-10-16）：Object.assign 只拷贝「可枚举自有属性」，而 class 方法
+// enumerable=false —— 原写法 Object.assign(proto, _SfxBank.prototype) 是静默 no-op，
+// 导致 71 个 _synth* 音效方法全部丢失（playSfx 分发时抛 "is not a function"，
+// 连锁导致 TitleUI.startNewGame 中断、游戏无法开始）。
+// 必须按自有属性名显式复制。
+Object.getOwnPropertyNames(_SfxBank.prototype).forEach(function(k) {
+  if (k === 'constructor') return;
+  window.AudioSys.constructor.prototype[k] = _SfxBank.prototype[k];
+});

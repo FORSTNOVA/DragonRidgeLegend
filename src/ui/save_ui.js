@@ -4,6 +4,20 @@ const SaveUI = {
   async show() {
     const hero = window.Game.hero;
     const saves = window.SaveMgr ? await window.SaveMgr.listSaves() : [];
+    const preactUI = (window.DRL && window.DRL.PreactUI) || window.PreactUI;
+    if (preactUI && window.Renderer && typeof window.Renderer.mountComponent === 'function') {
+      const heroTitle = window.LevelSys ? window.LevelSys.getTitleForLevel(hero.level) : '冒险者';
+      const vnode = preactUI.h(preactUI.SavePanel, {
+        hero: hero,
+        heroTitle: heroTitle,
+        saves: saves,
+        onLoadSlot: function(s) { window.UI.loadSlot(s); },
+        onSaveSlot: function(s) { window.UI.saveSlot(s); },
+        onDeleteSlot: function(s) { window.UI.deleteSlot(s); },
+        onBack: function() { TownUI.show(); }
+      });
+      if (window.Renderer.mountComponent('💾 存档管理', vnode)) return;
+    }
     let html = '<p class="text-center mb-8 text-sm text-warm-dim">选择一个存档槽进行存档或读取</p>';
 
     // 当前角色信息条

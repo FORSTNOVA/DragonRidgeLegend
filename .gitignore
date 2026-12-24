@@ -1,5 +1,6 @@
 # 依赖与构建产物
 node_modules/
+dist/
 build/
 
 # 运行时数据（存档/日志/用户 Mod）
@@ -8,7 +9,10 @@ Mods/
 
 # 工具残留与工作区
 .workbuddy/
+.cursor/
 .backup_*/
+.tmp_ref/
+*.bak
 
 # 一次性输出残留
 _run_out*.txt

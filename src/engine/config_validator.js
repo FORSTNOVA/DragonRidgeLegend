@@ -32,26 +32,29 @@ class ConfigValidator {
       }
     }
 
-    // 检查 EnemyPoolConfig 引用的敌人是否在 EnemyConfig 中存在
+    // 检查 EnemyPoolConfig 引用的敌人是否在 EnemyTemplateConfig 或 EnemyConfig 中存在
     var epTable = cfg.configs['EnemyPoolConfig'];
     var eTable = cfg.configs['EnemyConfig'];
+    var etTable = cfg.configs['EnemyTemplateConfig'] || {};
+    var hasTemplates = Object.keys(etTable).length > 0;
     if (epTable && eTable) {
       for (var zone in epTable) {
         var pool = epTable[zone] || {};
         // 修复：数据已全面迁移到 formations 格式（模板 key），旧 'enemies' 管道已废弃。
-        // 对 formations 校验"非空编队/未知 key"（模板 key 由 battle_system 硬编码维护，
-        // 完整性与 referential 校验由 test_full_flow.js 承担，此处避免旧格式误报）。
+        // 优先对齐 EnemyTemplateConfig.json 单一事实源校验未知敌人引用。
         if (pool.formations && pool.formations.length > 0) {
           pool.formations.forEach(function(fm, fi) {
             var keys = (fm.front || []).concat(fm.back || []);
             if (keys.length === 0) {
               issues.push({ level: 'warn', msg: 'EnemyPool "' + zone + '" formation[' + fi + '] is empty' });
             }
-            keys.forEach(function(k) {
-              if (!eTable[k] && k.indexOf('enemy_') !== 0 && !fm._templateKeyChecked) {
-                // 模板 key（shadow_slime 等）不在 EnemyConfig 中——合法，不报
-              }
-            });
+            if (hasTemplates) {
+              keys.forEach(function(k) {
+                if (!etTable[k] && !eTable[k]) {
+                  issues.push({ level: 'warn', msg: 'EnemyPool "' + zone + '" formation[' + fi + '] refs unknown: ' + k });
+                }
+              });
+            }
           });
         } else {
           // 旧格式兼容校验
@@ -81,8 +84,30 @@ class ConfigValidator {
       }
     });
 
+    // 检查 SkillConfig.effectKey 是否在 SkillEffects 中存在（Step 2 契约对齐）
+    var skTable = cfg.configs['SkillConfig'];
+    var fxTable = cfg.configs['SkillEffects'];
+    if (skTable && fxTable && Object.keys(fxTable).length > 0) {
+      for (var sid in skTable) {
+        var sk = skTable[sid];
+        if (sk && sk.effectKey && !fxTable[sk.effectKey]) {
+          issues.push({ level: 'warn', msg: 'SkillConfig "' + sid + '" refs unknown effectKey: ' + sk.effectKey });
+        }
+      }
+    }
+
     if (issues.length === 0) return [];
     return issues;
+  }
+
+  validateWithSchemas() {
+    var cfg = window.Config;
+    if (!cfg || !cfg.configs) return [{ level: 'fatal', msg: 'Config not loaded' }];
+    var schemas = (window.DRL && window.DRL.ConfigSchemas) || window.ConfigSchemas;
+    if (schemas && typeof schemas.validateAllTables === 'function') {
+      return schemas.validateAllTables(cfg.configs);
+    }
+    return this.validate();
   }
 
   printReport() {

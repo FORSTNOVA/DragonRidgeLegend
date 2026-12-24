@@ -10,6 +10,14 @@ class BattleSystem {
     this.currentTown = null;
     this.currentFormation = null;
     this.zoneIdx = -1;
+    // ── 回合制改造（阶段3.1）──
+    // turnCount：当前战斗回合数（玩家行动 = 1 回合，含敌人回合）
+    this.turnCount = 0;
+    // 能量系统（星铁式）：普攻/受击蓄能，满能量释放终结技
+    this.heroEnergy = 0;
+    this.energyMax = 100;
+    // 敌人意图预告：玩家回合开始时计算，敌人回合执行时消费
+    this.enemyIntents = {};
     // ── 魔龙Boss三阶段状态机 ──
     this.bossPhase = 0;
     this._netharionTurnCounter = 0;
@@ -41,6 +49,128 @@ class BattleSystem {
   getFrontEnemies() { return this.currentEnemies.filter(function(e) { return e.row === 'front' && e.hp > 0; }); }
   getBackEnemies() { return this.currentEnemies.filter(function(e) { return e.row === 'back' && e.hp > 0; }); }
   isFrontLineDead() { return this.getFrontEnemies().length === 0; }
+
+  // ══════════════════════════════════════════════
+  // 能量系统（阶段3.1 · 参照星铁的充能-爆发节奏）
+  // ══════════════════════════════════════════════
+  _energyParam(key, fallback) {
+    if (window.Config && window.Config.getParamNum) {
+      var v = window.Config.getParamNum(key, fallback);
+      return v === null || isNaN(v) ? fallback : v;
+    }
+    return fallback;
+  }
+
+  /** 获得能量。amount 为负表示消耗（不会低于 0）。 */
+  gainEnergy(amount) {
+    var max = this.energyMax || 100;
+    var before = this.heroEnergy;
+    this.heroEnergy = Math.max(0, Math.min(max, this.heroEnergy + amount));
+    var gained = this.heroEnergy - before;
+    if (gained > 0 && this.heroEnergy >= max) {
+      // 满能量提示（终结技可用）
+      if (window.Game) window.Game.addLog('⚡ 能量已满！终结技就绪！', 'level');
+      if (window.AudioSys) window.AudioSys.playSfx('sfx_quest_complete');
+    }
+    return gained;
+  }
+
+  /** 消耗能量。不足返回 false。 */
+  spendEnergy(amount) {
+    if (this.heroEnergy < amount) return false;
+    this.heroEnergy = Math.max(0, this.heroEnergy - amount);
+    return true;
+  }
+
+  getEnergy() { return this.heroEnergy; }
+  getEnergyMax() { return this.energyMax || 100; }
+  isEnergyFull() { return this.heroEnergy >= (this.energyMax || 100); }
+
+  // ══════════════════════════════════════════════
+  // 敌人意图预告（阶段3.1 · 参照星铁弱点/第七史诗意图）
+  // ══════════════════════════════════════════════
+  /**
+   * 计算单个敌人的下回合意图。玩家回合开始时调用，结果展示给玩家，
+   * 使「防御 / 抢攻 / 打断」成为真正的决策而非事后反应。
+   * 返回 { type, label, icon, target, dmg, desc }
+   */
+  computeIntent(enemy) {
+    if (!enemy || enemy.hp <= 0) return null;
+    var hero = window.Game ? window.Game.hero : null;
+
+    // BOSS 与特殊 AI 有专属节奏，不做通用预告
+    if (enemy.key === 'netharion' && this.bossPhase > 0) {
+      return { type: 'boss', label: '魔龙行动', icon: '🐉', target: '你', dmg: 0, desc: '魔龙的威压笼罩战场' };
+    }
+    if (enemy.key === 'shadow_knight' && enemy._mordredPhase >= 2) {
+      return { type: 'heavy', label: '诅咒爆发', icon: '💀', target: '你', dmg: this._estimateDamage(enemy, hero, 1.6), desc: '暗影纹路正在蔓延' };
+    }
+    if (enemy.key.indexOf('fire_lizard') === 0) {
+      return { type: 'special', label: '火焰吐息', icon: '🔥', target: '全体', dmg: this._estimateDamage(enemy, hero, 1.4), desc: '蓄积的热量即将喷发' };
+    }
+
+    // 蓄力 → 下一回合重击（血量低于 40% 的敌人有概率蓄力）
+    if (enemy._charging) {
+      return { type: 'heavy', label: '蓄力重击', icon: '💢', target: '你', dmg: this._estimateDamage(enemy, hero, 1.8), desc: '它正在蓄力！' };
+    }
+    var chargeChance = this._energyParam('enemyChargeChance', 0.3);
+    if (enemy.hp <= enemy.maxHp * 0.4 && Math.random() < chargeChance) {
+      enemy._charging = true;
+      return { type: 'charge', label: '蓄力中', icon: '🔺', target: '—', dmg: 0, desc: '敌人正在蓄力，下回合将重击！' };
+    }
+
+    // 特殊攻击意图
+    var specialChance = this._energyParam('enemySpecialChance', 0.25);
+    if (enemy.special && enemy.special !== '0' && Math.random() < specialChance) {
+      return { type: 'special', label: '特殊技', icon: '✴', target: '你', dmg: this._estimateDamage(enemy, hero, 1.5), desc: '危险的特殊技能！' };
+    }
+
+    // 普通攻击
+    var atkType = enemy.attackType || 'melee';
+    var isRanged = atkType === 'ranged' || atkType === 'magic';
+    return {
+      type: 'attack',
+      label: isRanged ? '远程攻击' : '攻击',
+      icon: isRanged ? '🏹' : '⚔',
+      target: isRanged ? '后排' : '你',
+      dmg: this._estimateDamage(enemy, hero, 1.0),
+      desc: '准备发动攻击'
+    };
+  }
+
+  /** 估算敌人对英雄的预期伤害（用于意图预告） */
+  _estimateDamage(enemy, hero, mult) {
+    if (!hero) return 0;
+    var atk = enemy.atk || 0;
+    var def = this.getHeroDef ? this.getHeroDef(hero) : 0;
+    var avg = atk + 1.5;   // Math.floor(Math.random()*4) 的期望 ≈ 1.5
+    return Math.max(1, Math.floor((avg - def * 0.3) * (mult || 1)));
+  }
+
+  /**
+   * 为所有存活敌人计算意图（玩家回合开始时调用）。
+   * 同时清空蓄力标记，让「蓄力」只持续一回合。
+   */
+  refreshEnemyIntents() {
+    this.enemyIntents = {};
+    var alive = this.getAllAlive();
+    for (var i = 0; i < alive.length; i++) {
+      var e = alive[i];
+      var intent = this.computeIntent(e);
+      if (intent) {
+        this.enemyIntents[e.key + '_' + i] = intent;
+        e._intent = intent;
+      }
+    }
+    return this.enemyIntents;
+  }
+
+  /** 取得某敌人的当前意图（UI 用） */
+  getEnemyIntent(enemy) {
+    if (!enemy) return null;
+    if (enemy._intent) return enemy._intent;
+    return null;
+  }
 
   getValidTargets(attackType) {
     if (attackType === 'melee') {
@@ -140,6 +270,29 @@ class BattleSystem {
     }
     if (hero._defendStance) def += hero._defendStance;
     return def;
+  }
+
+  /** 开战时重置同伴生命，并结算「战斗开始回复」类被动。 */
+  _prepareBattleAllies(hero) {
+    var comps = window.PartySys && window.PartySys.getActivePartyDefs ? window.PartySys.getActivePartyDefs() : [];
+    for (var i = 0; i < comps.length; i++) {
+      var c = comps[i];
+      if (!c) continue;
+      if (c.maxHp) c.hp = c.maxHp;
+      c._inspired = false;
+      if (hero && c.passive && c.passive.healPct) {
+        var heal = Math.floor(hero.maxHp * c.passive.healPct);
+        if (heal > 0) hero.hp = Math.min(hero.maxHp, hero.hp + heal);
+      }
+    }
+  }
+
+  /** 暗影侵蚀：英雄受到的伤害按层数提高（每层 10%，最多 3 层）。 */
+  _scaleHeroDamage(hero, dmg) {
+    if (!hero || dmg <= 0) return dmg || 0;
+    var bonus = window.StatusFX && window.StatusFX.getShadowErosionBonus ? window.StatusFX.getShadowErosionBonus(hero) : 0;
+    if (bonus > 0) return Math.max(1, Math.floor(dmg * (1 + bonus)));
+    return dmg;
   }
 
   // ── 敌人模板（扩展版） ──────────────────────
@@ -309,6 +462,13 @@ class BattleSystem {
     this.inBattle = true;
     this.comboCount = 0;
     this._firstHit = true;
+    // ── 回合制状态重置（阶段3.1）──
+    this.turnCount = 0;
+    this.energyMax = this._energyParam('energyMax', 100);
+    this.heroEnergy = this._energyParam('energyStart', 20);
+    this.enemyIntents = {};
+    for (var ei = 0; ei < enemies.length; ei++) { enemies[ei]._charging = false; enemies[ei]._intent = null; }
+    this._prepareBattleAllies(hero);
 
     var hasBoss = enemies.some(function(e) { return e.boss; });
     // 遇敌音效 + 战斗序奏 + BGM切换
@@ -374,6 +534,15 @@ class BattleSystem {
     this._firstHit = true;
 
     var hero = window.Game ? window.Game.hero : null;
+    enemy.sourceKey = enemyKey;
+    if (enemy.key === 'enemy_dragon_boss') enemy.key = 'netharion';
+    if (enemy.key === 'enemy_dark_knight') enemy.key = 'shadow_knight';
+    this.turnCount = 0;
+    this.energyMax = this._energyParam('energyMax', 100);
+    this.heroEnergy = this._energyParam('energyStart', 20);
+    this.enemyIntents = {};
+    enemy._charging = false;
+    enemy._intent = null;
     if (window.SkillSys && hero) {
       window.SkillSys.resetBattleState(hero);
       hero._talentFirstStrikeUsed = false;
@@ -382,6 +551,10 @@ class BattleSystem {
       hero._tacticsUsed = false;
       var shield = window.SkillSys.getCombatShield(hero);
       if (shield > 0) hero._combatShield = shield;
+    }
+    this._prepareBattleAllies(hero);
+    if (enemy.key === 'netharion' && hero && this._initNetharionBoss) {
+      this._initNetharionBoss(hero);
     }
     if (window.AudioSys) {
       window.AudioSys.setParam('combatIntensity', enemy.boss ? 1.0 : 0.7);
@@ -724,6 +897,9 @@ class BattleSystem {
       result.hit = false;
       result.messages.push({ text: '你的攻击落空了！' + enemy.name + '灵巧地闪避了！', cls: '' });
       if (window.GameAudio) window.GameAudio.sfx('sfx_attack_miss');
+      // 阶段3.1：被闪避也给少量能量——行动本身是有效的，
+      // 否则"连续被闪避 → 攒不出能量 → 放不出技能"会形成恶性循环。
+      this.gainEnergy(Math.floor(this._energyParam('energyGainOnAttack', 25) * 0.4));
       return result;
     }
 
@@ -828,6 +1004,11 @@ class BattleSystem {
     }
 
     result.enemyDead = enemy.hp <= 0 && !result.phaseTransition;
+
+    // ── 能量充能：普攻命中蓄能（阶段3.1）──
+    if (result.hit) {
+      this.gainEnergy(this._energyParam('energyGainOnAttack', 25));
+    }
     return result;
   }
 
@@ -889,6 +1070,21 @@ class BattleSystem {
     for (var i = 0; i < alive.length; i++) {
       var enemy = alive[i];
       if (enemy.hp <= 0) continue;
+
+      // ── 蓄力兑现：上一回合预告的蓄力 → 本回合重击（阶段3.1）──
+      if (enemy._charging) {
+        enemy._charging = false;
+        var chargeDmg = this._estimateDamage(enemy, hero, 1.8);
+        var chargeDef = this.getHeroDef ? this.getHeroDef(hero) : 0;
+        var realCharge = this._scaleHeroDamage(hero, Math.max(1, Math.floor(chargeDmg - chargeDef * 0.3)));
+        hero.hp = Math.max(0, hero.hp - realCharge);
+        allResults.messages.push({ text: '💢 ' + enemy.name + '蓄力完毕，发动重击！造成' + realCharge + '点伤害！', cls: 'dmg' });
+        allResults.totalDmg += realCharge;
+        if (window.GameAudio) window.GameAudio.sfx('sfx_enemy_crit');
+        this.gainEnergy(this._energyParam('energyGainOnHitMax', 30));
+        if (hero.hp <= 0) { allResults.heroDead = true; break; }
+        continue;
+      }
 
       // 状态处理
       if (window.StatusFX) {
@@ -960,6 +1156,7 @@ class BattleSystem {
       // 普通攻击
       var targetDef = targetInfo.ref === hero ? this.getHeroDef(hero) : (targetInfo.ref.def || 0);
       var rawDmg = Math.max(1, enemy.atk + Math.floor(Math.random() * 4) - targetDef);
+      if (targetInfo.ref === hero) rawDmg = this._scaleHeroDamage(hero, rawDmg);
 
       // 护盾吸收（仅对英雄）
       if (targetInfo.ref === hero && hero._combatShield > 0) {
@@ -1003,6 +1200,11 @@ class BattleSystem {
       // 对目标造成伤害
       if (targetInfo.ref === hero) {
         hero.hp = Math.max(0, hero.hp - rawDmg);
+        // ── 能量充能：受击蓄能（阶段3.1）──
+        // 按伤害比例蓄能，单次上限 energyGainOnHitMax，避免被秒时能量爆表
+        var hitGain = Math.floor(rawDmg * this._energyParam('energyGainOnHitRatio', 0.5));
+        var cap = this._energyParam('energyGainOnHitMax', 30);
+        this.gainEnergy(Math.min(hitGain, cap));
       } else {
         targetInfo.ref.hp = Math.max(0, (targetInfo.ref.hp || 0) - companionDmg);
       }
@@ -1229,6 +1431,10 @@ class BattleSystem {
     result.dmg = dmg;
     // 对目标造成伤害
     if (targetInfo.ref === hero) {
+      var scaled = this._scaleHeroDamage(hero, dmg);
+      if (scaled !== dmg) result.messages.push({ text: '🌑 暗影侵蚀使伤害提高到' + scaled + '点！', cls: 'dmg' });
+      dmg = scaled;
+      result.dmg = dmg;
       hero.hp = Math.max(0, hero.hp - dmg);
     } else {
       targetInfo.ref.hp = Math.max(0, (targetInfo.ref.hp || 0) - dmg);
@@ -1363,7 +1569,13 @@ class BattleSystem {
     this._phaseTransitionQueued = false;
     this._pendingOverflow = 0;
     this._nextPhase = 0;
+    // ── 回合制状态（阶段3.1）──
+    this.turnCount = 0;
+    this.heroEnergy = 0;
+    this.enemyIntents = {};
     if (window.SkillSys) window.SkillSys.resetAllCooldowns();
+    // 阶段 3.2：重置技能演出播放记录（下一场战斗可重播）
+    if (window.VfxSys && window.VfxSys.resetCinematics) window.VfxSys.resetCinematics();
     // 重置音乐参数
     if (window.AudioSys) window.AudioSys.setParam('combatIntensity', 0);
     // 修复（2026-10-10 审查）：hero 战斗状态清理收口到 endBattle。

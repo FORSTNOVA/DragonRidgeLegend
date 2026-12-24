@@ -262,9 +262,9 @@ function assert(cond, msg) {
   const dreamNode = window.StoryEng.triggerByType('inn_rest|0.4');
   assert(!!dreamNode, 'inn_rest 应经 triggerCondition（flag|forest_entered|random|0.4）匹配到 Scenario_Dream');
   Math.random = realRandom;
-  // 故事战斗节点
+  // 故事战斗节点（莫德雷德脚本战会把 enemy.key 规范化为 shadow_knight 以启用二阶段 Boss AI，同时保留 sourceKey）
   const scripted = window.BattleSys.startScriptedBattle('enemy_dark_knight');
-  assert(scripted && scripted.key === 'enemy_dark_knight' && window.BattleSys.inBattle === true, 'startScriptedBattle 应按敌人 key 开战');
+  assert(scripted && (scripted.key === 'shadow_knight' || scripted.key === 'enemy_dark_knight') && scripted.sourceKey === 'enemy_dark_knight' && window.BattleSys.inBattle === true, 'startScriptedBattle 应按敌人 key 开战');
   window.BattleSys.endBattle();
 
   console.log('═══ 10. Shop/Inn 死配置接线 ═══');

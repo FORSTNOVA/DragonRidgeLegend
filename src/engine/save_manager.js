@@ -242,7 +242,14 @@ class SaveManager {
       _awakeningDefBuff: hero._awakeningDefBuff || 0,
       _awakeningCdAccel: hero._awakeningCdAccel || 0,
       stats: hero.stats || { STR: 5, INT: 5, CHA: 5, CON: 5, WIL: 5, AGI: 5 },
-      row: hero.row || 'front'
+      row: hero.row || 'front',
+      _curveGainHp: hero._curveGainHp || 0,
+      _curveGainAtk: hero._curveGainAtk || 0,
+      _curveGainDef: hero._curveGainDef || 0,
+      _talentGoldSpent: hero._talentGoldSpent || 0,
+      _respecUsed: !!hero._respecUsed,
+      _boostTrainUsed: hero._boostTrainUsed || 0,
+      _boostTrainWeek: hero._boostTrainWeek || 0
     };
   }
 
@@ -267,14 +274,22 @@ class SaveManager {
       _awakeningDefBuff: data._awakeningDefBuff || 0,
       _awakeningCdAccel: data._awakeningCdAccel || 0,
       stats: data.stats || { STR: 5, INT: 5, CHA: 5, CON: 5, WIL: 5, AGI: 5 },
-      row: data.row || 'front'
+      row: data.row || 'front',
+      _curveGainHp: data._curveGainHp || 0,
+      _curveGainAtk: data._curveGainAtk || 0,
+      _curveGainDef: data._curveGainDef || 0,
+      _talentGoldSpent: data._talentGoldSpent || 0,
+      _respecUsed: !!data._respecUsed,
+      _boostTrainUsed: data._boostTrainUsed || 0,
+      _boostTrainWeek: data._boostTrainWeek || 0
     };
   }
 
   // ── 自动存档 ──────────────────────────────────
   startAutoSave(callback) {
     this._autoSaveTimer = setInterval(() => {
-      if (this.currentSlot >= 0 && callback) callback(this.currentSlot);
+      // 只要已有活跃存档（currentSlot >= 0），自动存档回调固定写 Slot 0，防止覆盖手动槽位 1~4
+      if (this.currentSlot >= 0 && callback) callback(0);
     }, this.autoSaveInterval);
   }
 

@@ -1,47 +1,119 @@
 {
   "enemy_slime": {
-    "nameKey":"enemy_name_slime","baseHp":"18","baseAtk":"4","baseDef":"1",
-    "xpReward":"15","goldMin":"8","goldMax":"15","special":"0",
-    "boss":"0","storyKey":"story_slime","dodgeBonus":"0"
+    "nameKey": "enemy_name_slime",
+    "baseHp": "47",
+    "baseAtk": "6",
+    "baseDef": "1",
+    "xpReward": "20",
+    "goldMin": "8",
+    "goldMax": "15",
+    "special": "0",
+    "boss": "0",
+    "storyKey": "story_slime",
+    "dodgeBonus": "0"
   },
   "enemy_boar": {
-    "nameKey":"enemy_name_boar","baseHp":"25","baseAtk":"6","baseDef":"3",
-    "xpReward":"22","goldMin":"12","goldMax":"20","special":"charge",
-    "boss":"0","storyKey":"story_boar","dodgeBonus":"0"
+    "nameKey": "enemy_name_boar",
+    "baseHp": "65",
+    "baseAtk": "10",
+    "baseDef": "4",
+    "xpReward": "30",
+    "goldMin": "12",
+    "goldMax": "20",
+    "special": "charge",
+    "boss": "0",
+    "storyKey": "story_boar",
+    "dodgeBonus": "0"
   },
   "enemy_goblin_scout": {
-    "nameKey":"enemy_name_goblin_scout","baseHp":"30","baseAtk":"8","baseDef":"4",
-    "xpReward":"30","goldMin":"18","goldMax":"28","special":"poisonDart",
-    "boss":"0","storyKey":"story_goblin_scout","dodgeBonus":"0.15"
+    "nameKey": "enemy_name_goblin_scout",
+    "baseHp": "78",
+    "baseAtk": "13",
+    "baseDef": "5",
+    "xpReward": "41",
+    "goldMin": "18",
+    "goldMax": "28",
+    "special": "poisonDart",
+    "boss": "0",
+    "storyKey": "story_goblin_scout",
+    "dodgeBonus": "0.15"
   },
   "enemy_goblin_warrior": {
-    "nameKey":"enemy_name_goblin_warrior","baseHp":"40","baseAtk":"11","baseDef":"5",
-    "xpReward":"40","goldMin":"25","goldMax":"40","special":"rage",
-    "boss":"0","storyKey":"story_goblin_warrior","dodgeBonus":"0"
+    "nameKey": "enemy_name_goblin_warrior",
+    "baseHp": "104",
+    "baseAtk": "18",
+    "baseDef": "7",
+    "xpReward": "54",
+    "goldMin": "25",
+    "goldMax": "40",
+    "special": "rage",
+    "boss": "0",
+    "storyKey": "story_goblin_warrior",
+    "dodgeBonus": "0"
   },
   "enemy_skeleton": {
-    "nameKey":"enemy_name_skeleton","baseHp":"50","baseAtk":"13","baseDef":"7",
-    "xpReward":"50","goldMin":"30","goldMax":"50","special":"boneArmor",
-    "boss":"0","storyKey":"story_skeleton","dodgeBonus":"0"
+    "nameKey": "enemy_name_skeleton",
+    "baseHp": "130",
+    "baseAtk": "21",
+    "baseDef": "9",
+    "xpReward": "68",
+    "goldMin": "30",
+    "goldMax": "50",
+    "special": "boneArmor",
+    "boss": "0",
+    "storyKey": "story_skeleton",
+    "dodgeBonus": "0"
   },
   "enemy_dark_mage": {
-    "nameKey":"enemy_name_dark_mage","baseHp":"38","baseAtk":"16","baseDef":"4",
-    "xpReward":"55","goldMin":"35","goldMax":"55","special":"darkBolt",
-    "boss":"0","storyKey":"story_dark_mage","dodgeBonus":"0"
+    "nameKey": "enemy_name_dark_mage",
+    "baseHp": "99",
+    "baseAtk": "26",
+    "baseDef": "5",
+    "xpReward": "74",
+    "goldMin": "35",
+    "goldMax": "55",
+    "special": "darkBolt",
+    "boss": "0",
+    "storyKey": "story_dark_mage",
+    "dodgeBonus": "0"
   },
   "enemy_dark_knight": {
-    "nameKey":"enemy_name_dark_knight","baseHp":"65","baseAtk":"16","baseDef":"10",
-    "xpReward":"70","goldMin":"50","goldMax":"80","special":"shieldBash",
-    "boss":"0","storyKey":"story_dark_knight","dodgeBonus":"0"
+    "nameKey": "enemy_name_dark_knight",
+    "baseHp": "169",
+    "baseAtk": "26",
+    "baseDef": "13",
+    "xpReward": "95",
+    "goldMin": "50",
+    "goldMax": "80",
+    "special": "shieldBash",
+    "boss": "0",
+    "storyKey": "story_dark_knight",
+    "dodgeBonus": "0"
   },
   "enemy_fire_lizard": {
-    "nameKey":"enemy_name_fire_lizard","baseHp":"80","baseAtk":"20","baseDef":"12",
-    "xpReward":"90","goldMin":"60","goldMax":"100","special":"fireBreath",
-    "boss":"0","storyKey":"story_fire_lizard","dodgeBonus":"0"
+    "nameKey": "enemy_name_fire_lizard",
+    "baseHp": "208",
+    "baseAtk": "32",
+    "baseDef": "16",
+    "xpReward": "122",
+    "goldMin": "60",
+    "goldMax": "100",
+    "special": "fireBreath",
+    "boss": "0",
+    "storyKey": "story_fire_lizard",
+    "dodgeBonus": "0"
   },
   "enemy_dragon_boss": {
-    "nameKey":"enemy_name_dragon_boss","baseHp":"200","baseAtk":"25","baseDef":"15",
-    "xpReward":"300","goldMin":"300","goldMax":"500","special":"shadowFlame",
-    "boss":"1","storyKey":"story_dragon_boss","dodgeBonus":"0"
+    "nameKey": "enemy_name_dragon_boss",
+    "baseHp": "520",
+    "baseAtk": "40",
+    "baseDef": "20",
+    "xpReward": "405",
+    "goldMin": "300",
+    "goldMax": "500",
+    "special": "shadowFlame",
+    "boss": "1",
+    "storyKey": "story_dragon_boss",
+    "dodgeBonus": "0"
   }
 }

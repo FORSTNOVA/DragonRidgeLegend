@@ -278,4 +278,10 @@ class _AmbienceBank {
   // ═══════════════════════════════════════════════
 
 }
-Object.assign(window.AudioSys.constructor.prototype, _AmbienceBank.prototype);
+// 修复（2026-10-16）：同 audio_sfx_bank —— class 方法不可枚举，
+// Object.assign(proto, _AmbienceBank.prototype) 是静默 no-op，
+// 11 个环境音方法（playAmbience 等）全部丢失。改为显式按名复制。
+Object.getOwnPropertyNames(_AmbienceBank.prototype).forEach(function(k) {
+  if (k === 'constructor') return;
+  window.AudioSys.constructor.prototype[k] = _AmbienceBank.prototype[k];
+});

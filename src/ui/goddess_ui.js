@@ -15,6 +15,21 @@ const GoddessUI = {
     // 女神像空灵氛围
     if (window.AudioSys) window.AudioSys.playAmbience('goddess_sanctum');
 
+    const preactUI = (window.DRL && window.DRL.PreactUI) || window.PreactUI;
+    if (preactUI && window.Renderer && typeof window.Renderer.mountComponent === 'function') {
+      const vnode = preactUI.h(preactUI.GoddessPanel, {
+        blessingStacks: battles,
+        canAfford: canAfford,
+        cost: cost,
+        onBless: function() { window.UI.goddessBless(); },
+        onBack: function() { TownUI.show(); }
+      });
+      if (window.Renderer.mountComponent('🗿 女神像 — 艾瑟琳的庇佑', vnode)) {
+        setTimeout(() => this._initCanvas(), 100);
+        return;
+      }
+    }
+
     const desc = battles > 0
       ? '女神艾瑟琳的恩赐笼罩着你。<br>当前祈福：<span style="color:#f0c060;font-size:18px;font-weight:bold;">剩余 ' + battles + ' 场战斗</span>（每场攻击力 +10%）'
       : '女神艾瑟琳静静伫立，她的目光温柔而深邃。传说她在远古时代守护着这片土地，用神圣之力庇佑每一位勇敢的冒险者。';

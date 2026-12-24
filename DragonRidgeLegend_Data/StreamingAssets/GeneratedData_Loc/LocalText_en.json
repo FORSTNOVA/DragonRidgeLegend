@@ -1,165 +1,467 @@
 {
-  "game_title": {"en": "Dragon Ridge Legend"},
-  "game_subtitle": {"en": "One boy, one sword, a journey to become a hero—"},
-
-  "hero_name_rio": {"en": "Leo"},
-  "hero_name_desc": {"en": "A youth from Ashford Village who dreams of becoming a legendary hero"},
-  "hero_unarmed_weapon": {"en": "Fists"},
-  "hero_unarmed_armor": {"en": "Tattered Cloth"},
-
-  "title_village_boy": {"en": "Village Boy"},
-  "title_village_boy_desc": {"en": "Dreaming of becoming a hero"},
-  "title_trainee": {"en": "Trainee Warrior"},
-  "title_trainee_desc": {"en": "Just set out on the adventure"},
-  "title_adventurer": {"en": "Brave Adventurer"},
-  "title_adventurer_desc": {"en": "Proven courage in battle"},
-  "title_elite_warrior": {"en": "Elite Warrior"},
-  "title_elite_warrior_desc": {"en": "Skills growing ever sharper"},
-  "title_aspiring_hero": {"en": "Aspiring Hero"},
-  "title_aspiring_hero_desc": {"en": "On the verge of touching heroism"},
-  "title_dragon_slayer": {"en": "Dragon Slayer"},
-  "title_dragon_slayer_desc": {"en": "Defeated the legendary dragon"},
-  "title_legendary_hero": {"en": "Legendary Hero"},
-  "title_legendary_hero_desc": {"en": "Became a new legend"},
-
-  "zone_name_woods": {"en": "Whispering Woods"},
-  "zone_desc_woods": {"en": "An ancient and mysterious forest where the wind makes strange whispering sounds through the leaves. The first trial ground for adventurers."},
-  "zone_tip_woods": {"en": "Train in the Whispering Woods first, reach Lv.2 to unlock new skills"},
-  "zone_name_cavern": {"en": "Shadow Cavern"},
-  "zone_desc_cavern": {"en": "An ancient cavern hidden deep in the mountains, corrupted by dark forces. The missing villagers' trail ends here."},
-  "zone_tip_cavern": {"en": "Shadow Cavern unlocked, recommended Lv.3+ before venturing deeper"},
-  "zone_name_peak": {"en": "Dragon's Peak"},
-  "zone_desc_peak": {"en": "The towering volcanic peak where the dread dragon Netharion dwells. The summit is perpetually shrouded in shadow, the air thick with sulfur."},
-  "zone_tip_peak": {"en": "Dragon's Peak is extremely dangerous, stock up on potions before departing!"},
-
-  "enemy_name_slime": {"en": "Green Slime"},
-  "enemy_name_boar": {"en": "Raging Boar"},
-  "enemy_name_goblin_scout": {"en": "Goblin Scout"},
-  "enemy_name_goblin_warrior": {"en": "Goblin Warrior"},
-  "enemy_name_skeleton": {"en": "Skeleton Soldier"},
-  "enemy_name_dark_mage": {"en": "Dark Mage Zeras"},
-  "enemy_name_dark_knight": {"en": "Dark Knight Mordred"},
-  "enemy_name_fire_lizard": {"en": "Fire Lizard"},
-  "enemy_name_dragon_boss": {"en": "Shadow Dragon Netharion"},
-
-  "story_slime": {"en": "A slimy green creature bounces out from the bushes. It doesn't look very smart, but the acid on its body is not to be underestimated."},
-  "story_boar": {"en": "A giant boar radiating wild ferocity, its tusks gleaming coldly in the moonlight. It paws the ground, emitting a low growl."},
-  "story_goblin_scout": {"en": "This short green-skinned creature holds a blowgun, with small vials hanging from its belt. It eyes you with a cunning gaze, seemingly assessing your threat level."},
-  "story_goblin_warrior": {"en": "This goblin is stronger than its forest cousins, scars across its body proof of countless battles. It swings a crude axe, bloodlust gleaming in its eyes."},
-  "story_skeleton": {"en": "A skeleton animated by dark magic, eerie blue flames burning in its hollow eye sockets. It may have been a warrior in life, now only endless resentment remains."},
-  "story_dark_mage": {"en": "\"Another insect crawling into my domain...\" A cold voice comes from beneath the dark mage's hood. Dark energy coalesces at his fingertips, the air thick with decay."},
-  "story_dark_knight": {"en": "\"Hold your steps, boy.\" The dark knight raises his greatsword, shadowy runes coiling around his armor. His voice carries a hint of regret — as if seeing his former self in you."},
-  "story_fire_lizard": {"en": "A massive fire lizard perches on volcanic rock, molten lava seeping from between its scales. It opens its huge maw, destructive flames churning deep in its throat."},
-  "story_dragon_boss": {"en": "This is the source of all calamity — the Shadow Dragon Netharion. Its form blots out the sky, wings spanning as if to engulf the entire world in darkness. Golden vertical pupils gaze down at you, reflecting the silhouette of a single youth."},
-
-  "pool_name_woods": {"en": "Whispering Woods Enemies"},
-  "pool_name_cavern": {"en": "Shadow Cavern Enemies"},
-  "pool_name_peak": {"en": "Dragon's Peak Enemies"},
-
-  "skill_name_power_strike": {"en": "Power Strike"},
-  "skill_desc_power_strike": {"en": "A heavy blow channeling all your strength, dealing 2x ATK damage. 3 turn cooldown."},
-  "skill_name_whirlwind": {"en": "Whirlwind"},
-  "skill_desc_whirlwind": {"en": "A spinning slash dealing 1.5x damage and inflicting Bleed (3 turns)."},
-  "skill_name_battle_cry": {"en": "Battle Cry"},
-  "skill_desc_battle_cry": {"en": "A thundering war cry that boosts ATK by 50% for 3 turns and restores 15% HP."},
-  "skill_name_last_stand": {"en": "Last Stand"},
-  "skill_desc_last_stand": {"en": "The ultimate technique, usable only when HP is below 40%. Deals devastating 3x ATK damage."},
-
-  "weapon_name_wooden_sword": {"en": "Wooden Training Sword"},
-  "weapon_desc_wooden_sword": {"en": "Elder Allen's training sword from his youth. Simple, yet carries great expectations."},
-  "weapon_name_iron_sword": {"en": "Iron Longsword"},
-  "weapon_desc_iron_sword": {"en": "A sharp blade carefully forged by Blacksmith Hans. Cuts through iron like mud."},
-  "weapon_name_steel_sword": {"en": "Steel War Sword"},
-  "weapon_desc_steel_sword": {"en": "Forged from fine steel, once standard issue for the kingdom's elite soldiers."},
-  "weapon_name_hero_blade": {"en": "Hero's Blade"},
-  "weapon_desc_hero_blade": {"en": "The legendary sword of heroes, ancient runes etched into its blade."},
-
-  "armor_name_leather_vest": {"en": "Leather Vest"},
-  "armor_desc_leather_vest": {"en": "Light armor commonly used by hunters."},
-  "armor_name_chainmail": {"en": "Chainmail"},
-  "armor_desc_chainmail": {"en": "Mail armor woven from iron rings, providing solid protection."},
-  "armor_name_plate": {"en": "Steel Plate Armor"},
-  "armor_desc_plate": {"en": "Heavy fine steel plate armor, impervious to blades."},
-  "armor_name_dragon_scale": {"en": "Dragon Scale Armor"},
-  "armor_desc_dragon_scale": {"en": "Legendary armor forged from dragon scales. Light as feathers, strong as dragon hide."},
-
-  "consumable_name_potion": {"en": "Health Potion"},
-  "consumable_desc_potion": {"en": "Innkeeper Martha's secret recipe. Restores 40% HP."},
-
-  "shop_name_blacksmith": {"en": "Hans's Blacksmith Shop"},
-  "shop_greeting_blacksmith": {"en": "A good weapon can save your life! Don't skimp on gear, lad!"},
-
-  "inn_name_boar_rest": {"en": "The Resting Boar Inn"},
-  "inn_greeting_low_hp": {"en": "Good heavens, those wounds! Come in and rest quickly!"},
-  "inn_greeting_normal": {"en": "Tired, child? Come, sit down and have some hot soup."},
-
-  "npc_name_elder_allen": {"en": "Elder Allen"},
-  "npc_title_elder_allen": {"en": "Elder of Ashford Village"},
-  "npc_name_hans": {"en": "Blacksmith Hans"},
-  "npc_title_hans": {"en": "Village Blacksmith"},
-  "npc_name_martha": {"en": "Innkeeper Martha"},
-  "npc_title_martha": {"en": "Innkeeper"},
-  "npc_name_elena": {"en": "Adventurer Elena"},
-  "npc_title_elena": {"en": "Royal Capital Adventurer"},
-  "npc_name_netharion": {"en": "Shadow Dragon Netharion"},
-  "npc_title_netharion": {"en": "Lord of Shadows"},
-  "npc_name_mordred": {"en": "Dark Knight Mordred"},
-  "npc_title_mordred": {"en": "Fallen Paladin"},
-  "npc_name_zeras": {"en": "Dark Mage Zeras"},
-  "npc_title_zeras": {"en": "Master of the Shadow Cavern"},
-  "npc_name_mystery_voice": {"en": "???"},
-
-  "cinematic_intro_01": {"en": "In a distant borderland, there lies a peaceful village — Ashford."},
-  "cinematic_intro_02": {"en": "In the village lives a youth named Leo. Raised on tales of heroes, he dreams of one day becoming one himself."},
-  "cinematic_intro_03": {"en": "But what he doesn't know... is that the Shadow Dragon's seal is crumbling."},
-  "cinematic_intro_04": {"en": "And the destiny that awaits him is about to unfold—"},
-
-  "dialogue_elder_gives_sword_text": {"en": "Leo, this sword... was my companion in my youth. Now, it belongs to you. Go, become the person you want to be."},
-  "dialogue_elder_quote_start_text": {"en": "Heroism is not about the size of your strength, but whether you still choose to move forward in the face of fear. Are you ready, Leo?"},
-
-  "achieve_name_first_kill": {"en": "First Victory"},
-  "achieve_desc_first_kill": {"en": "Defeat your first enemy"},
-  "achieve_name_ten_kills": {"en": "Monster Hunter"},
-  "achieve_desc_ten_kills": {"en": "Defeat 10 enemies"},
-  "achieve_name_fifty_kills": {"en": "Battle-Hardened"},
-  "achieve_desc_fifty_kills": {"en": "Defeat 50 enemies"},
-  "achieve_name_first_level": {"en": "First Step"},
-  "achieve_desc_first_level": {"en": "Reach level 2"},
-  "achieve_name_mid_level": {"en": "Hero's Bearing"},
-  "achieve_desc_mid_level": {"en": "Reach level 5"},
-  "achieve_name_first_boss": {"en": "Dragon Slayer"},
-  "achieve_desc_first_boss": {"en": "Defeat the Shadow Dragon"},
-  "achieve_name_rich": {"en": "Fortune's Favorite"},
-  "achieve_desc_rich": {"en": "Save up 500 gold"},
-  "achieve_name_big_spender": {"en": "Big Spender"},
-  "achieve_desc_big_spender": {"en": "Purchase the Hero's Blade"},
-  "achieve_name_survivor": {"en": "Against All Odds"},
-  "achieve_desc_survivor": {"en": "Survive with only 1 HP remaining"},
-  "achieve_name_combo3": {"en": "Combo Master"},
-  "achieve_desc_combo3": {"en": "Land 3 critical hits in a row"},
-  "achieve_name_all_skills": {"en": "Master of Arms"},
-  "achieve_desc_all_skills": {"en": "Learn all skills"},
-  "achieve_name_forest_clear": {"en": "Forest Conqueror"},
-  "achieve_desc_forest_clear": {"en": "Defeat all enemy types in the Whispering Woods"},
-  "achieve_name_cavern_clear": {"en": "Cavern Explorer"},
-  "achieve_desc_cavern_clear": {"en": "Defeat all enemy types in the Shadow Cavern"},
-
-  "special_name_charge": {"en": "Charge"},
-  "special_name_poisonDart": {"en": "Poison Dart"},
-  "special_name_rage": {"en": "Rage"},
-  "special_name_boneArmor": {"en": "Bone Armor"},
-  "special_name_darkBolt": {"en": "Dark Bolt"},
-  "special_name_shieldBash": {"en": "Shield Bash"},
-  "special_name_fireBreath": {"en": "Fire Breath"},
-  "special_name_shadowFlame": {"en": "Shadow Flame"},
-
-  "story_name_prologue": {"en": "Prologue: The Beginning of the Prophecy"},
-  "story_name_forest": {"en": "Chapter 1: The Whispering Woods"},
-  "story_name_cavern": {"en": "Chapter 2: The Shadow Cavern"},
-  "story_name_peak": {"en": "Chapter 3: Dragon's Peak"},
-  "story_name_epilogue": {"en": "Epilogue: The Hero Returns"},
-
-  "scenario_name_elena": {"en": "Meeting Elena"},
-  "scenario_name_dream": {"en": "Whispers in the Dream"},
-  "scenario_name_hero_blade": {"en": "Awakening of the Hero's Blade"}
+  "game_title": {
+    "en": "Dragon Ridge Legend"
+  },
+  "game_subtitle": {
+    "en": "One boy, one sword, a journey to become a hero—"
+  },
+  "hero_name_rio": {
+    "en": "Leo"
+  },
+  "hero_name_desc": {
+    "en": "A youth from Ashford Village who dreams of becoming a legendary hero"
+  },
+  "hero_unarmed_weapon": {
+    "en": "Fists"
+  },
+  "hero_unarmed_armor": {
+    "en": "Tattered Cloth"
+  },
+  "title_village_boy": {
+    "en": "Village Boy"
+  },
+  "title_village_boy_desc": {
+    "en": "Dreaming of becoming a hero"
+  },
+  "title_trainee": {
+    "en": "Trainee Warrior"
+  },
+  "title_trainee_desc": {
+    "en": "Just set out on the adventure"
+  },
+  "title_adventurer": {
+    "en": "Brave Adventurer"
+  },
+  "title_adventurer_desc": {
+    "en": "Proven courage in battle"
+  },
+  "title_elite_warrior": {
+    "en": "Elite Warrior"
+  },
+  "title_elite_warrior_desc": {
+    "en": "Skills growing ever sharper"
+  },
+  "title_aspiring_hero": {
+    "en": "Aspiring Hero"
+  },
+  "title_aspiring_hero_desc": {
+    "en": "On the verge of touching heroism"
+  },
+  "title_dragon_slayer": {
+    "en": "Dragon Slayer"
+  },
+  "title_dragon_slayer_desc": {
+    "en": "Defeated the legendary dragon"
+  },
+  "title_legendary_hero": {
+    "en": "Legendary Hero"
+  },
+  "title_legendary_hero_desc": {
+    "en": "Became a new legend"
+  },
+  "zone_name_woods": {
+    "en": "Whispering Woods"
+  },
+  "zone_desc_woods": {
+    "en": "An ancient and mysterious forest where the wind makes strange whispering sounds through the leaves. The first trial ground for adventurers."
+  },
+  "zone_tip_woods": {
+    "en": "Train in the Whispering Woods first, reach Lv.2 to unlock new skills"
+  },
+  "zone_name_cavern": {
+    "en": "Shadow Cavern"
+  },
+  "zone_desc_cavern": {
+    "en": "An ancient cavern hidden deep in the mountains, corrupted by dark forces. The missing villagers' trail ends here."
+  },
+  "zone_tip_cavern": {
+    "en": "Shadow Cavern unlocked, recommended Lv.3+ before venturing deeper"
+  },
+  "zone_name_peak": {
+    "en": "Dragon's Peak"
+  },
+  "zone_desc_peak": {
+    "en": "The towering volcanic peak where the dread dragon Netharion dwells. The summit is perpetually shrouded in shadow, the air thick with sulfur."
+  },
+  "zone_tip_peak": {
+    "en": "Dragon's Peak is extremely dangerous, stock up on potions before departing!"
+  },
+  "enemy_name_slime": {
+    "en": "Green Slime"
+  },
+  "enemy_name_boar": {
+    "en": "Raging Boar"
+  },
+  "enemy_name_goblin_scout": {
+    "en": "Goblin Scout"
+  },
+  "enemy_name_goblin_warrior": {
+    "en": "Goblin Warrior"
+  },
+  "enemy_name_skeleton": {
+    "en": "Skeleton Soldier"
+  },
+  "enemy_name_dark_mage": {
+    "en": "Dark Mage Zeras"
+  },
+  "enemy_name_dark_knight": {
+    "en": "Dark Knight Mordred"
+  },
+  "enemy_name_fire_lizard": {
+    "en": "Fire Lizard"
+  },
+  "enemy_name_dragon_boss": {
+    "en": "Shadow Dragon Netharion"
+  },
+  "story_slime": {
+    "en": "A slimy green creature bounces out from the bushes. It doesn't look very smart, but the acid on its body is not to be underestimated."
+  },
+  "story_boar": {
+    "en": "A giant boar radiating wild ferocity, its tusks gleaming coldly in the moonlight. It paws the ground, emitting a low growl."
+  },
+  "story_goblin_scout": {
+    "en": "This short green-skinned creature holds a blowgun, with small vials hanging from its belt. It eyes you with a cunning gaze, seemingly assessing your threat level."
+  },
+  "story_goblin_warrior": {
+    "en": "This goblin is stronger than its forest cousins, scars across its body proof of countless battles. It swings a crude axe, bloodlust gleaming in its eyes."
+  },
+  "story_skeleton": {
+    "en": "A skeleton animated by dark magic, eerie blue flames burning in its hollow eye sockets. It may have been a warrior in life, now only endless resentment remains."
+  },
+  "story_dark_mage": {
+    "en": "\"Another insect crawling into my domain...\" A cold voice comes from beneath the dark mage's hood. Dark energy coalesces at his fingertips, the air thick with decay."
+  },
+  "story_dark_knight": {
+    "en": "\"Hold your steps, boy.\" The dark knight raises his greatsword, shadowy runes coiling around his armor. His voice carries a hint of regret — as if seeing his former self in you."
+  },
+  "story_fire_lizard": {
+    "en": "A massive fire lizard perches on volcanic rock, molten lava seeping from between its scales. It opens its huge maw, destructive flames churning deep in its throat."
+  },
+  "story_dragon_boss": {
+    "en": "This is the source of all calamity — the Shadow Dragon Netharion. Its form blots out the sky, wings spanning as if to engulf the entire world in darkness. Golden vertical pupils gaze down at you, reflecting the silhouette of a single youth."
+  },
+  "pool_name_woods": {
+    "en": "Whispering Woods Enemies"
+  },
+  "pool_name_cavern": {
+    "en": "Shadow Cavern Enemies"
+  },
+  "pool_name_peak": {
+    "en": "Dragon's Peak Enemies"
+  },
+  "skill_name_power_strike": {
+    "en": "Power Strike"
+  },
+  "skill_desc_power_strike": {
+    "en": "A heavy blow channeling all your strength, dealing 2x ATK damage. 3 turn cooldown."
+  },
+  "skill_name_whirlwind": {
+    "en": "Whirlwind"
+  },
+  "skill_desc_whirlwind": {
+    "en": "A spinning slash dealing 1.5x damage and inflicting Bleed (3 turns)."
+  },
+  "skill_name_battle_cry": {
+    "en": "Battle Cry"
+  },
+  "skill_desc_battle_cry": {
+    "en": "A thundering war cry that boosts ATK by 50% for 3 turns and restores 15% HP."
+  },
+  "skill_name_last_stand": {
+    "en": "Last Stand"
+  },
+  "skill_desc_last_stand": {
+    "en": "The ultimate technique, usable only when HP is below 40%. Deals devastating 3x ATK damage."
+  },
+  "weapon_name_wooden_sword": {
+    "en": "Wooden Training Sword"
+  },
+  "weapon_desc_wooden_sword": {
+    "en": "Elder Allen's training sword from his youth. Simple, yet carries great expectations."
+  },
+  "weapon_name_iron_sword": {
+    "en": "Iron Longsword"
+  },
+  "weapon_desc_iron_sword": {
+    "en": "A sharp blade carefully forged by Blacksmith Hans. Cuts through iron like mud."
+  },
+  "weapon_name_steel_sword": {
+    "en": "Steel War Sword"
+  },
+  "weapon_desc_steel_sword": {
+    "en": "Forged from fine steel, once standard issue for the kingdom's elite soldiers."
+  },
+  "weapon_name_hero_blade": {
+    "en": "Hero's Blade"
+  },
+  "weapon_desc_hero_blade": {
+    "en": "The legendary sword of heroes, ancient runes etched into its blade."
+  },
+  "armor_name_leather_vest": {
+    "en": "Leather Vest"
+  },
+  "armor_desc_leather_vest": {
+    "en": "Light armor commonly used by hunters."
+  },
+  "armor_name_chainmail": {
+    "en": "Chainmail"
+  },
+  "armor_desc_chainmail": {
+    "en": "Mail armor woven from iron rings, providing solid protection."
+  },
+  "armor_name_plate": {
+    "en": "Steel Plate Armor"
+  },
+  "armor_desc_plate": {
+    "en": "Heavy fine steel plate armor, impervious to blades."
+  },
+  "armor_name_dragon_scale": {
+    "en": "Dragon Scale Armor"
+  },
+  "armor_desc_dragon_scale": {
+    "en": "Legendary armor forged from dragon scales. Light as feathers, strong as dragon hide."
+  },
+  "consumable_name_potion": {
+    "en": "Health Potion"
+  },
+  "consumable_desc_potion": {
+    "en": "Innkeeper Martha's secret recipe. Restores 40% HP."
+  },
+  "shop_name_blacksmith": {
+    "en": "Hans's Blacksmith Shop"
+  },
+  "shop_greeting_blacksmith": {
+    "en": "A good weapon can save your life! Don't skimp on gear, lad!"
+  },
+  "inn_name_boar_rest": {
+    "en": "The Resting Boar Inn"
+  },
+  "inn_greeting_low_hp": {
+    "en": "Good heavens, those wounds! Come in and rest quickly!"
+  },
+  "inn_greeting_normal": {
+    "en": "Tired, child? Come, sit down and have some hot soup."
+  },
+  "npc_name_elder_allen": {
+    "en": "Elder Allen"
+  },
+  "npc_title_elder_allen": {
+    "en": "Elder of Ashford Village"
+  },
+  "npc_name_hans": {
+    "en": "Blacksmith Hans"
+  },
+  "npc_title_hans": {
+    "en": "Village Blacksmith"
+  },
+  "npc_name_martha": {
+    "en": "Innkeeper Martha"
+  },
+  "npc_title_martha": {
+    "en": "Innkeeper"
+  },
+  "npc_name_elena": {
+    "en": "Adventurer Elena"
+  },
+  "npc_title_elena": {
+    "en": "Royal Capital Adventurer"
+  },
+  "npc_name_netharion": {
+    "en": "Shadow Dragon Netharion"
+  },
+  "npc_title_netharion": {
+    "en": "Lord of Shadows"
+  },
+  "npc_name_mordred": {
+    "en": "Dark Knight Mordred"
+  },
+  "npc_title_mordred": {
+    "en": "Fallen Paladin"
+  },
+  "npc_name_zeras": {
+    "en": "Dark Mage Zeras"
+  },
+  "npc_title_zeras": {
+    "en": "Master of the Shadow Cavern"
+  },
+  "npc_name_mystery_voice": {
+    "en": "???"
+  },
+  "cinematic_intro_01": {
+    "en": "In a distant borderland, there lies a peaceful village — Ashford."
+  },
+  "cinematic_intro_02": {
+    "en": "In the village lives a youth named Leo. Raised on tales of heroes, he dreams of one day becoming one himself."
+  },
+  "cinematic_intro_03": {
+    "en": "But what he doesn't know... is that the Shadow Dragon's seal is crumbling."
+  },
+  "cinematic_intro_04": {
+    "en": "And the destiny that awaits him is about to unfold—"
+  },
+  "dialogue_elder_gives_sword_text": {
+    "en": "Leo, this sword... was my companion in my youth. Now, it belongs to you. Go, become the person you want to be."
+  },
+  "dialogue_elder_quote_start_text": {
+    "en": "Heroism is not about the size of your strength, but whether you still choose to move forward in the face of fear. Are you ready, Leo?"
+  },
+  "achieve_name_first_kill": {
+    "en": "First Victory"
+  },
+  "achieve_desc_first_kill": {
+    "en": "Defeat your first enemy"
+  },
+  "achieve_name_ten_kills": {
+    "en": "Monster Hunter"
+  },
+  "achieve_desc_ten_kills": {
+    "en": "Defeat 10 enemies"
+  },
+  "achieve_name_fifty_kills": {
+    "en": "Battle-Hardened"
+  },
+  "achieve_desc_fifty_kills": {
+    "en": "Defeat 50 enemies"
+  },
+  "achieve_name_first_level": {
+    "en": "First Step"
+  },
+  "achieve_desc_first_level": {
+    "en": "Reach level 2"
+  },
+  "achieve_name_mid_level": {
+    "en": "Hero's Bearing"
+  },
+  "achieve_desc_mid_level": {
+    "en": "Reach level 5"
+  },
+  "achieve_name_first_boss": {
+    "en": "Dragon Slayer"
+  },
+  "achieve_desc_first_boss": {
+    "en": "Defeat the Shadow Dragon"
+  },
+  "achieve_name_rich": {
+    "en": "Fortune's Favorite"
+  },
+  "achieve_desc_rich": {
+    "en": "Save up 500 gold"
+  },
+  "achieve_name_big_spender": {
+    "en": "Big Spender"
+  },
+  "achieve_desc_big_spender": {
+    "en": "Purchase the Hero's Blade"
+  },
+  "achieve_name_survivor": {
+    "en": "Against All Odds"
+  },
+  "achieve_desc_survivor": {
+    "en": "Survive with only 1 HP remaining"
+  },
+  "achieve_name_combo3": {
+    "en": "Combo Master"
+  },
+  "achieve_desc_combo3": {
+    "en": "Land 3 critical hits in a row"
+  },
+  "achieve_name_all_skills": {
+    "en": "Master of Arms"
+  },
+  "achieve_desc_all_skills": {
+    "en": "Learn all skills"
+  },
+  "achieve_name_forest_clear": {
+    "en": "Forest Conqueror"
+  },
+  "achieve_desc_forest_clear": {
+    "en": "Defeat all enemy types in the Whispering Woods"
+  },
+  "achieve_name_cavern_clear": {
+    "en": "Cavern Explorer"
+  },
+  "achieve_desc_cavern_clear": {
+    "en": "Defeat all enemy types in the Shadow Cavern"
+  },
+  "special_name_charge": {
+    "en": "Charge"
+  },
+  "special_name_poisonDart": {
+    "en": "Poison Dart"
+  },
+  "special_name_rage": {
+    "en": "Rage"
+  },
+  "special_name_boneArmor": {
+    "en": "Bone Armor"
+  },
+  "special_name_darkBolt": {
+    "en": "Dark Bolt"
+  },
+  "special_name_shieldBash": {
+    "en": "Shield Bash"
+  },
+  "special_name_fireBreath": {
+    "en": "Fire Breath"
+  },
+  "special_name_shadowFlame": {
+    "en": "Shadow Flame"
+  },
+  "story_name_prologue": {
+    "en": "Prologue: The Beginning of the Prophecy"
+  },
+  "story_name_forest": {
+    "en": "Chapter 1: The Whispering Woods"
+  },
+  "story_name_cavern": {
+    "en": "Chapter 2: The Shadow Cavern"
+  },
+  "story_name_peak": {
+    "en": "Chapter 3: Dragon's Peak"
+  },
+  "story_name_epilogue": {
+    "en": "Epilogue: The Hero Returns"
+  },
+  "scenario_name_elena": {
+    "en": "Meeting Elena"
+  },
+  "scenario_name_dream": {
+    "en": "Whispers in the Dream"
+  },
+  "scenario_name_hero_blade": {
+    "en": "Awakening of the Hero's Blade"
+  },
+  "param_desc_energy_max": {
+    "en": "Energy cap"
+  },
+  "param_desc_energy_start": {
+    "en": "Energy at battle start"
+  },
+  "param_desc_energy_atk": {
+    "en": "Energy gained per attack"
+  },
+  "param_desc_energy_hit": {
+    "en": "Energy gained per damage taken (ratio)"
+  },
+  "param_desc_energy_hit_max": {
+    "en": "Max energy per hit"
+  },
+  "param_desc_energy_cost": {
+    "en": "Energy cost of active skills"
+  },
+  "param_desc_charge_chance": {
+    "en": "Enemy charge-up chance"
+  },
+  "narrative_departure_village": {
+    "en": "Allen said nothing more, only a light pat on your shoulder. As you turned toward the village gate, the blacksmith Han shouted after you — \"Don't die out there, kid!\" It was the first time someone said your name like that, half joking, half worried. The bell tower struck once, counting your steps away from home."
+  },
+  "narrative_leave_cavern": {
+    "en": "When you walked out from deep inside the cavern, the daylight had already slanted. Wind came down from the ridge carrying the dry scent of volcanic ash. Past the noise of Boulder Town, past the bells of Luminara City, past countless pairs of eyes measuring you — the Dragon Ridge was there, where the Shadow Dragon lay sleeping."
+  },
+  "dialogue_elder_level4": {
+    "en": "Bold enough to push deep into the cavern at level four? ...Good. But hear me — the shadows will not spare you just because you have courage."
+  },
+  "dialogue_elder_level2_default": {
+    "en": "You are improving. Keep going, Rio — one day you will be strong enough not to need me pointing the way."
+  }
 }

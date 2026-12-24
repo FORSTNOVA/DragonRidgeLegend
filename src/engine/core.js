@@ -205,6 +205,12 @@ class GameCore {
     if (data.npcRelations) this.npcRelations = data.npcRelations;
     if (data.battleLog) this.battleLog = data.battleLog;
     if (data.currentTown) this.currentTown = data.currentTown;
+    if (data.currentQuest) {
+      this.currentQuest = data.currentQuest;
+      if (window.Renderer && window.Renderer.updateQuest) {
+        window.Renderer.updateQuest(data.currentQuest.desc || data.currentQuest.name || '');
+      }
+    }
     if (data.party) this.party = data.party;
     if (data.totalKills !== undefined && window.AchieveSys) {
       window.AchieveSys.totalKills = data.totalKills;
@@ -253,6 +259,7 @@ class GameCore {
       party: this.party,
       totalKills: window.AchieveSys ? window.AchieveSys.totalKills : 0,
       skillCDs: window.SkillSys ? { ...window.SkillSys.cooldowns } : {},
+      currentQuest: this.currentQuest || null,
       // 修复：写入累计游玩时长（分钟），存档列表不再显示 '?'
       playTime: this._playTimeMin + Math.floor((Date.now() - this._sessionStart) / 60000)
     };
@@ -260,7 +267,8 @@ class GameCore {
   }
 
   async autoSave(slot) {
-    await this.saveGame(slot >= 0 ? slot : 0);
+    // 自动存档始终写入 Slot 0（专属自动存档槽），禁止覆盖手动存档槽 1~4
+    await this.saveGame(0);
   }
 
   addLog(msg, cls = '') {

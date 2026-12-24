@@ -44,6 +44,17 @@ const BattleUI = {
     const hero = window.Game.hero;
     var hasBoss = enemies.some(function(e) { return e.boss; });
 
+    // ── 意图兜底（阶段3.1）──
+    // 意图在 startTurn() 时刷新，但战斗刚开始（玩家尚未行动）时玩家也应看到
+    // 敌人意图，否则第 1 回合是"盲打"。此处保证渲染时意图已就绪。
+    if (bs.refreshEnemyIntents && bs.getAllAlive().length > 0) {
+      var needIntent = false;
+      for (var ie = 0; ie < enemies.length; ie++) {
+        if (enemies[ie].hp > 0 && !enemies[ie]._intent) { needIntent = true; break; }
+      }
+      if (needIntent) bs.refreshEnemyIntents();
+    }
+
     // 音频参数
     if (window.AudioSys && hero) {
       window.AudioSys.setParam('playerHealth', Math.max(0, hero.hp / hero.maxHp));
@@ -129,6 +140,22 @@ const BattleUI = {
       statusHtml += '<div class="vfx-awakening-indicator" style="background:#1a1018;color:#c080f0;padding:4px 8px;border-radius:4px;margin:4px 0;font-size:12px;border:1px solid #403060;animation:pulse 1.5s infinite;">🐉 龙血觉醒！剩余' + hero._awakeningTurns + '回合</div>';
     }
 
+    // ══════════════════════════════════════════════
+    // 能量条 + 回合计数（阶段3.1 · 星铁式充能节奏）
+    // ══════════════════════════════════════════════
+    var energy = bs.getEnergy ? bs.getEnergy() : 0;
+    var energyMax = bs.getEnergyMax ? bs.getEnergyMax() : 100;
+    var energyPct = Math.max(0, Math.min(100, (energy / energyMax) * 100));
+    var energyFull = energy >= energyMax;
+    statusHtml += '<div class="battle-energy-bar' + (energyFull ? ' is-full' : '') + '">'
+      + '<div class="battle-energy-head">'
+      + '<span class="battle-turn-count">回合 ' + (bs.turnCount || 1) + '</span>'
+      + '<span class="battle-energy-label">⚡ 能量 ' + energy + '/' + energyMax + '</span>'
+      + '</div>'
+      + '<div class="battle-energy-track"><div class="battle-energy-fill" style="width:' + energyPct + '%"></div></div>'
+      + (energyFull ? '<div class="battle-energy-ready">✨ 终结技就绪！</div>' : '')
+      + '</div>';
+
     // 站位指示器
     var rowLabel = hero.row === 'front' ? '⚔ 前排' : '🏹 后排';
     var rowClass = hero.row === 'front' ? 'color:#c0a060;' : 'color:#60c0a0;';
@@ -195,6 +222,7 @@ const BattleUI = {
     //    buildSkillTags 全项目零调用，power_strike/whirlwind/battle_cry 等永远无法释放）──
     var skillButtonsHtml = '';
     var activeSkillKeys = window.SkillSys ? window.SkillSys.getActiveSkills(hero) : [];
+    var curEnergy = window.BattleSys && window.BattleSys.getEnergy ? window.BattleSys.getEnergy() : 0;
     activeSkillKeys.forEach(function(sk) {
       // 绝地反击保留专属的"低血量高亮"按钮，避免重复渲染
       if (sk === 'skill_last_stand' || sk === 'skill_last_stand_ii') return;
@@ -203,11 +231,27 @@ const BattleUI = {
       var sState = window.SkillSys.getSkillState(sk, hero);
       var sCd = window.SkillSys.getCooldown(sk) || 0;
       var sName = window.Config ? window.Config.get(sDef.nameKey) : sk;
-      var sDisabled = !sState.ready;
-      skillButtonsHtml += '<button ' + (sDisabled ? 'disabled class="opacity-50"' : 'onclick="window.UI.useSkill(\'' + sk + '\')"') + ' style="font-size:12px;">' + sName + (sCd > 0 ? ' (冷却:' + sCd + ')' : '') + '</button>';
+      // ── 能量消耗与可用性（阶段3.1）──
+      var eCost = window.SkillSys._getEnergyCost ? window.SkillSys._getEnergyCost(sDef) : 0;
+      var isUlt = sDef.category === 'ultimate';
+      var noEnergy = eCost > 0 && curEnergy < eCost;
+      var sDisabled = !sState.ready || noEnergy;
+      // class 组合：skill-btn（基础） + 终结技标记 + 禁用态
+      // 注意不可覆盖 skill-btn——CSS 选择器 .skill-btn.is-ultimate 依赖它
+      var sClass = 'skill-btn';
+      if (isUlt) sClass += ' is-ultimate';
+      if (sDisabled) sClass += ' opacity-50';
+      else if (isUlt && !sCd) sClass += ' is-ultimate-ready';
+      var sLabel = sName;
+      if (sCd > 0) sLabel += ' (冷却:' + sCd + ')';
+      else if (noEnergy) sLabel += ' (能量' + curEnergy + '/' + eCost + ')';
+      else if (eCost > 0) sLabel += ' ⚡' + eCost;
+      skillButtonsHtml += '<button ' + (sDisabled ? 'disabled class="' + sClass + '"' : 'class="' + sClass + '" onclick="window.UI.useSkill(\'' + sk + '\')"') +
+        ' style="font-size:12px;" title="' + (isUlt ? '终结技：需要满能量' : (eCost > 0 ? '能量消耗 ' + eCost : '')) + '">' + sLabel + '</button>';
     });
     if (skillButtonsHtml) {
-      skillButtonsHtml = '<div class="panel-deep mt-8"><div class="text-sm text-gold mb-4">⚡ 主动技能</div><div class="btn-row flex-wrap">' + skillButtonsHtml + '</div></div>';
+      var ultLabel = curEnergy >= (window.BattleSys && window.BattleSys.getEnergyMax ? window.BattleSys.getEnergyMax() : 100) ? ' · 终结技就绪' : '';
+      skillButtonsHtml = '<div class="panel-deep mt-8"><div class="text-sm text-gold mb-4">⚡ 主动技能' + ultLabel + '</div><div class="btn-row flex-wrap">' + skillButtonsHtml + '</div></div>';
     }
 
     // ── 绝地反击（修复：升级到 II 后基础 key 已从 hero.skills 移除，原按基础 key 查询恒 false 导致按钮永久消失）──
@@ -215,7 +259,12 @@ const BattleUI = {
     var lastStandState = window.SkillSys.getSkillState(lsKey, hero);
     var lsDef = window.SkillSys.getSkillDef(lsKey);
     var lsName = (lsDef && window.Config) ? window.Config.get(lsDef.nameKey) : '绝地反击';
-    var canLastStand = lastStandState.ready && hero.hp < hero.maxHp * 0.4;
+    var lsThreshold = 0.40;
+    if (lsDef && window.SkillSys.getSkillEffect) {
+      var lsEffect = window.SkillSys.getSkillEffect(lsDef.effectKey);
+      if (lsEffect && lsEffect.hpThresholdPercent) lsThreshold = parseFloat(lsEffect.hpThresholdPercent);
+    }
+    var canLastStand = lastStandState.ready && hero.hp < hero.maxHp * lsThreshold;
     var companionActions = this._buildCompanionActions();
 
     var panelTitle = '⚔ 战斗';
@@ -242,6 +291,12 @@ const BattleUI = {
 
   // ── 战斗结算与敌人渲染方法已拆出（阶段 2.6） ──
   startTurn() {
+    // ── 回合计数 + 敌人意图预告（阶段3.1）──
+    // 玩家行动 = 1 回合。回合开始时为存活敌人计算下回合意图，供玩家决策。
+    if (window.BattleSys) {
+      window.BattleSys.turnCount = (window.BattleSys.turnCount || 0) + 1;
+      if (window.BattleSys.refreshEnemyIntents) window.BattleSys.refreshEnemyIntents();
+    }
     window.SkillSys.tickCooldowns();
     if (window.SkillSys.processAwakeningTick) {
       window.SkillSys.processAwakeningTick(window.Game.hero);
@@ -421,6 +476,30 @@ const BattleUI = {
     window.Game.saveGame(0);
   },
 
+  /**
+   * 技能不可用时给出可见提示（阶段3.1）
+   * 原先 canUse 失败即静默 return，玩家点了技能没反应、不知道原因。
+   */
+  _showSkillUnavailable(check, key) {
+    var reason = check ? check.reason : '';
+    var msg = '';
+    if (reason === 'not_enough_energy') {
+      msg = '⚡ 能量不足！需要 ' + check.required + ' 点（当前 ' + check.current + '）——用普攻或受击回复能量';
+    } else if (reason === 'cooldown') {
+      msg = '⏳ 技能冷却中，还需 ' + check.remaining + ' 回合';
+    } else if (reason === 'already_used_this_battle') {
+      msg = '本场战斗已使用过该技能';
+    } else if (reason === 'hp_too_high') {
+      msg = '生命值高于 ' + check.required + ' 时无法发动';
+    } else if (reason === 'not_learned') {
+      msg = '尚未习得该技能';
+    } else {
+      msg = '当前无法使用该技能';
+    }
+    if (window.Game) window.Game.addLog('❌ ' + msg, '');
+    if (window.AudioSys) window.AudioSys.playSfx('sfx_error');
+  },
+
   useSkill(key) {
     if (!window.BattleSys.inBattle) return;
     var hero = window.Game.hero;
@@ -433,15 +512,20 @@ const BattleUI = {
     if (!skillDef) return;
     var tag = skillDef.targetTag || 'melee';
 
+    // ── 可用性检查前置（阶段3.1 修复）──
+    // 原先 self/aoe 技能直接执行，**绕过 canUse** → 战斗怒吼/旋风斩可无视冷却
+    // 无限连放，回合制约束形同虚设。现所有技能统一走检查，并对失败给出可见提示。
+    var check = window.SkillSys.canUse(key, hero, window.BattleSys.currentEnemy);
+    if (!check.ok) {
+      this._showSkillUnavailable(check, key);
+      return;
+    }
+
     // Self/AoE 技能无需选择目标
     if (tag === 'self' || tag === 'aoe') {
       this._executeSkill(key, -1);
       return;
     }
-
-    // 检查技能可用性（先用currentEnemy做可用性检查）
-    var check = window.SkillSys.canUse(key, hero, window.BattleSys.currentEnemy);
-    if (!check.ok) return;
 
     // 检查是否有可选目标
     var validTargets = window.BattleSys.getValidTargets(tag);
@@ -548,12 +632,17 @@ const BattleUI = {
     if (compDef.combatAction.targetTag === 'aoe') {
       var aoeTargets = window.BattleSys.getAllAlive();
       var aoeTotal = 0;
+      var aoeHit = false;
       for (var ai = 0; ai < aoeTargets.length; ai++) {
-        var aoeRes = window.PartySys.useCompanionAction(key, hero, aoeTargets[ai]);
+        var aoeRes = window.PartySys.useCompanionAction(key, hero, aoeTargets[ai], false);
         if (aoeRes && aoeRes.ok) {
+          aoeHit = true;
           aoeTotal += aoeRes.dmg || 0;
           if (aoeRes.msg) window.Game.addLog(aoeRes.msg, 'story');
         }
+      }
+      if (aoeHit && window.SkillSys && compDef.combatAction) {
+        window.SkillSys.cooldowns['party_' + key] = compDef.combatAction.cooldown;
       }
       window.Components.showFloat(document.getElementById('battle-area'), '-' + aoeTotal, 'float-crit');
       if (window.BattleSys.getAllAlive().length === 0) {

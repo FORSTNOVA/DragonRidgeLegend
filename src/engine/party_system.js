@@ -242,7 +242,7 @@ class PartySystem {
   }
 
   // 战斗中使用同伴技能
-  useCompanionAction(companionKey, hero, enemy) {
+  useCompanionAction(companionKey, hero, enemy, applyCooldown) {
     const def = this.companions[companionKey];
     if (!def || !this.activeParty.includes(companionKey)) return null;
     const cdKey = 'party_' + companionKey;
@@ -251,7 +251,9 @@ class PartySystem {
     if (!def.combatAction) return { ok: false, reason: 'no_action' };
 
     const result = def.combatAction.execute(hero, enemy);
-    if (window.SkillSys) window.SkillSys.cooldowns[cdKey] = def.combatAction.cooldown;
+    if (applyCooldown !== false && window.SkillSys) {
+      window.SkillSys.cooldowns[cdKey] = def.combatAction.cooldown;
+    }
     return { ok: true, ...result };
   }
 

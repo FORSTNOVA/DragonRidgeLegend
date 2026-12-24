@@ -40,5 +40,89 @@
     "critFlags": "1",
     "vfxKey": "vfx_last_stand",
     "sfxKey": "sfx_boss"
+  },
+  "eff_power_strike": {
+    "effectKey": "eff_power_strike",
+    "type": "damage",
+    "damageMultiplier": "2.0"
+  },
+  "eff_power_strike_ii": {
+    "effectKey": "eff_power_strike_ii",
+    "type": "damage",
+    "damageMultiplier": "2.5"
+  },
+  "eff_whirlwind": {
+    "effectKey": "eff_whirlwind",
+    "type": "damage_with_debuff",
+    "damageMultiplier": "1.5",
+    "debuff": "bleed",
+    "debuffDuration": "3"
+  },
+  "eff_whirlwind_ii": {
+    "effectKey": "eff_whirlwind_ii",
+    "type": "damage_with_debuff",
+    "damageMultiplier": "2.0",
+    "debuff": "bleed",
+    "debuffDuration": "4"
+  },
+  "eff_battle_cry": {
+    "effectKey": "eff_battle_cry",
+    "type": "buff_with_heal",
+    "buffMultiplier": "0.50",
+    "buffDuration": "3",
+    "healPercent": "0.15"
+  },
+  "eff_battle_cry_ii": {
+    "effectKey": "eff_battle_cry_ii",
+    "type": "buff_with_heal",
+    "buffMultiplier": "0.75",
+    "buffDuration": "3",
+    "healPercent": "0.20"
+  },
+  "eff_last_stand": {
+    "effectKey": "eff_last_stand",
+    "type": "conditional_damage",
+    "damageMultiplier": "3.0",
+    "hpThresholdPercent": "0.40"
+  },
+  "eff_last_stand_ii": {
+    "effectKey": "eff_last_stand_ii",
+    "type": "conditional_damage",
+    "damageMultiplier": "3.5",
+    "hpThresholdPercent": "0.50"
+  },
+  "eff_armor_break": {
+    "effectKey": "eff_armor_break",
+    "type": "armor_break",
+    "damageMultiplier": "1.0",
+    "defReducePercent": "0.30",
+    "defReduceDuration": "3"
+  },
+  "eff_dragon_awakening": {
+    "effectKey": "eff_dragon_awakening",
+    "type": "dragon_awakening",
+    "atkBuff": "0.40",
+    "defBuff": "0.20",
+    "cdAccel": "2",
+    "duration": "3"
+  },
+  "eff_vital_strike": {
+    "effectKey": "eff_vital_strike",
+    "type": "vital_strike",
+    "damageMultiplier": "2.0",
+    "executeMultiplier": "4.5",
+    "executeThreshold": "0.30"
+  },
+  "eff_pre_battle_rally": {
+    "effectKey": "eff_pre_battle_rally",
+    "type": "rally",
+    "damageMultiplier": "1.5",
+    "rallyStacks": "3"
+  },
+  "eff_legend_strike": {
+    "effectKey": "eff_legend_strike",
+    "type": "legend_strike",
+    "damageMultiplier": "5.0",
+    "ignoreDefPercent": "0.50"
   }
 }

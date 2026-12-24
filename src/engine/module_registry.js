@@ -15,17 +15,24 @@
 
 window.DRL = (function() {
   const registry = {};
+  const classes = {};
   const warned = {};
   const api = {
     has: function(name) { return name in registry; },
     names: function() { return Object.keys(registry); },
-    // 测试用：底层存储（register 同时把名字挂到 api 本身，保证 DRL.X 可读）
-    _registry: registry
+    // 测试与模块化用：底层存储（register 同时把名字挂到 api 本身，保证 DRL.X 可读）
+    _registry: registry,
+    _classes: classes
   };
 
-  function register(name, obj) {
+  function register(name, obj, ctor) {
     registry[name] = obj;
     api[name] = obj;   // window.DRL.<Name> 与 window.<Name> 双路径同值
+    var resolvedCtor = ctor || (obj && obj.constructor && obj.constructor !== Object ? obj.constructor : null);
+    if (resolvedCtor && resolvedCtor.name) {
+      classes[resolvedCtor.name] = resolvedCtor;
+      api[resolvedCtor.name] = resolvedCtor;
+    }
     try {
       Object.defineProperty(window, name, {
         configurable: true,

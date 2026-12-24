@@ -5,7 +5,9 @@ class ShopSystem {
   getDiscountedCost(hero, baseCost) {
     var discount = window.LevelSys ? window.LevelSys.getShopDiscount(hero) : 0;
     discount = Math.min(discount, 0.30);
-    return Math.floor(baseCost * (1 - discount));
+    var cost = Math.floor(baseCost * (1 - discount));
+    if (hero && hero._marketDiscountWeek) cost = Math.floor(cost * 0.8);
+    return Math.max(0, cost);
   }
 
   getWeapons() {

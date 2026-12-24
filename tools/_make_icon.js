@@ -76,7 +76,10 @@ function drawSword(size) {
   return { width: size, height: size, bmp: Buffer.concat([img, andMask]) };
 }
 
-const sizes = [32, 16];
+// 尺寸档位：256 为 electron-builder 的硬性要求（"icon must be at least 256x256"），
+// 另含 Windows 资源管理器/任务栏常用的 48/32/16。
+// 256 在 ICONDIRENTRY 中宽度字节写 0（ICO 规范：0 表示 256），下方 dir 写入处已处理。
+const sizes = [256, 48, 32, 16];
 const entries = sizes.map(s => drawSword(s));
 const count = entries.length;
 const header = Buffer.alloc(6);

@@ -28,7 +28,9 @@ const browserGlobals = {
 const uiSingletons = {
   TownUI: 'readonly', ZoneUI: 'readonly', ShopUI: 'readonly', BattleUI: 'readonly',
   DialogUI: 'readonly', StoryUI: 'readonly', SaveUI: 'readonly', GoddessUI: 'readonly',
-  TitleUI: 'readonly', Components: 'readonly'
+  TitleUI: 'readonly', Components: 'readonly',
+  // 阶段 2.5：模块注册表（module_registry.js 首个 script 创建）
+  DRL: 'readonly'
 };
 
 const nodeGlobals = {
@@ -68,6 +70,7 @@ module.exports = [
   {
     ignores: [
       'node_modules/**',
+      'dist/**',
       'build/**',
       'Mod/**',
       'Mods/**',
@@ -78,18 +81,18 @@ module.exports = [
     ]
   },
   {
-    // 渲染层：浏览器环境 + window 单例
+    // 渲染层：浏览器环境 + window 单例 + UMD/同构兼容全局
     files: ['src/**/*.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'script',
-      globals: { ...browserGlobals, ...uiSingletons }
+      globals: { ...browserGlobals, ...uiSingletons, globalThis: 'readonly', require: 'readonly', module: 'readonly' }
     },
     rules: correctnessRules
   },
   {
-    // 主进程 / 启动器：Node 环境
-    files: ['main.js', 'preload.js', 'ipc_utils.js', 'launch.js', 'run_tests.js'],
+    // 主进程 / 启动器 / 构建配置：Node 环境
+    files: ['main.js', 'preload.js', 'ipc_utils.js', 'launch.js', 'vite.config.js', 'vitest.config.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'commonjs',
@@ -98,8 +101,8 @@ module.exports = [
     rules: correctnessRules
   },
   {
-    // 测试/调试脚本：Node 环境 + 模拟浏览器全局（桩环境 global.window = global）
-    files: ['_*.js', 'test_*.js', 'verify_*.js'],
+    // 测试/调试/工具脚本：Node 环境 + 模拟浏览器全局（桩环境 global.window = global）
+    files: ['tests/**/*.js', 'tools/**/*.js', '_*.js', 'test_*.js', 'verify_*.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'commonjs',

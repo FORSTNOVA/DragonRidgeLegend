@@ -51,8 +51,22 @@ Object.assign(BattleUI, {
       spriteHtml = '<span class="scene-enemy-icon sprite-enemy ' + animClass + '" style="font-size:' + sprSize + ';' + (sprite.css || '') + '">' + sprite.emoji + '</span>';
     }
 
+    // ── 敌人意图预告（阶段3.1）──
+    // 显示敌人下回合要做什么，让「防御/抢攻/打断」成为有效决策
+    var intentHtml = '';
+    if (!isDead && window.BattleSys && window.BattleSys.getEnemyIntent) {
+      var intent = window.BattleSys.getEnemyIntent(enemy);
+      if (intent) {
+        var iCls = 'intent-' + (intent.type || 'attack');
+        var iDmg = intent.dmg > 0 ? ' <span class="intent-dmg">~' + intent.dmg + '</span>' : '';
+        intentHtml = '<div class="enemy-intent ' + iCls + '"><span class="intent-icon">' + (intent.icon || '⚔') + '</span>'
+          + '<span class="intent-label">' + (intent.label || '行动') + iDmg + '</span></div>';
+      }
+    }
+
     return '<div class="enemy-scene-card' + bossClass + deadClass + '" data-enemy-idx="' + idx + '" style="display:inline-block;margin:4px;padding:8px 12px;background:#1a1410;border:1px solid ' + (enemy.boss ? '#5a4a20' : '#3a2820') + ';border-radius:6px;text-align:center;min-width:90px;' + (isDead ? 'opacity:0.4;' : '') + '">'
       + spriteHtml
+      + intentHtml
       + '<div style="font-size:13px;font-weight:bold;color:' + (enemy.boss ? '#f0c060' : '#c0a0a0') + ';">' + enemy.name + exposedNote + '</div>'
       + '<div class="hp-bar-outer" style="height:5px;margin:4px 0;background:#1a1418;border-radius:3px;"><div class="hp-bar-inner" style="width:' + hpPct + '%;height:5px;border-radius:3px;' + (enemy.boss ? 'background:#c08040;' : '') + '"></div></div>'
       + '<div style="font-size:10px;color:#6a5a4a;">' + (isDead ? '已击败' : '生命 ' + enemy.hp + '/' + enemy.maxHp) + '</div>'

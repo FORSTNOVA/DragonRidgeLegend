@@ -95,6 +95,10 @@ class TimeSystem {
           if (t.month !== undefined && schedule.month !== t.month) match = false;
           if (t.week !== undefined && schedule.week !== t.week) match = false;
           if (t.season !== undefined && schedule.season !== t.season) match = false;
+          if (t.season !== undefined && t.month === undefined && t.week !== undefined) {
+            var seasonFirstMonth = { spring: 3, summer: 6, autumn: 9, winter: 12 };
+            if (schedule.month !== seasonFirstMonth[t.season]) match = false;
+          }
           if (t.totalWeeks !== undefined && schedule.totalWeeks !== t.totalWeeks) match = false;
           // Flag门控
           if (ev.conditionFlag && flags && !flags[ev.conditionFlag]) match = false;

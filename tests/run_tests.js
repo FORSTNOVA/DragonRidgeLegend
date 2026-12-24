@@ -19,6 +19,10 @@ const SUITES = [
   { name: '战斗结算事件接线（阶段 2.2：battle:victory/ended/defeat/hero:died）', file: '_verify_battle_events.js', electron: false },
   { name: '城镇/任务事件接线（阶段 2.3：town:entered / quest:updated）', file: '_verify_town_events.js', electron: false },
   { name: '全局模块注册表（阶段 2.5：DRL 双路径 / 写穿 / 打包静默）', file: '_verify_module_registry.js', electron: false },
+  { name: '回合制改造（阶段 3.1：能量 / 意图 / 回合 / 技能约束 / 战斗时长）', file: '_verify_turn_based.js', electron: false },
+  { name: '剧情节点链完整性（阶段 3.3：断链 / 孤儿 / 原始 key / 过渡节点）', file: '_verify_story_chains.js', electron: false },
+  { name: '技能特效映射（阶段 3.2：key 对齐 / 无死分支 / 视频配置）', file: '_verify_skill_vfx.js', electron: false },
+  { name: '音频拆分完整性（阶段 2.7/2.8：分发方法全存在 / 动态调用）', file: '_verify_audio_split.js', electron: false },
   { name: '关卡设计验证（P0 隐藏区域 / 英雄之刃链路 / BOSS 保证）', file: 'verify_level_design_fixes.js', electron: false },
   { name: '数据引用完整性审计', file: '_data_audit.js', electron: false },
   { name: '剧情节点结构审计', file: '_story_nodes_audit.js', electron: false },
@@ -30,6 +34,8 @@ const SUITES = [
   { name: 'UI 冒烟（Electron 1280x720 标屏）', file: '_ui_smoke.js', electron: true, args: ['1280x720'] },
   { name: 'UI 冒烟（Electron 1920x1080 大屏）', file: '_ui_smoke.js', electron: true, args: ['1920x1080'] },
   { name: '存档读写往返（阶段 2.8：内存 gameAPI，不依赖真实 Slot_1）', file: '_verify_save_roundtrip.js', electron: false },
+  { name: '配置表统一契约与 Zod 校验（Step 2：39 表 Schema / 外键 / 自动存档槽位隔离）', file: '_verify_zod_schemas.js', electron: false },
+  { name: '现代化技术栈单元套件（Step 3-5：Vitest + TS ESM + Preact UI + PixiJS 舞台）', file: '_verify_modern_stack.js', electron: false },
 ];
 
 const results = [];

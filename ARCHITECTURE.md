@@ -11,14 +11,29 @@
 |---|---|
 | 运行时 | Electron 28，纯原生 JS（ES5 风格 + `var`/`class`），无 React/Vue、无 TypeScript、无打包器 |
 | 渲染 | DOM + CSS，`src/ui/renderer.js` 为主渲染调度器 |
-| 打包 | electron-builder，`asar: true`，win x64，portable + nsis 双目标 |
+| 打包 | electron-builder，`asar: true`，win x64，portable + nsis 双目标。**走 `npm run build:win`**（`tools/_build.js` 包装器，自动处理代理/缓存/镜像/重试） |
 | 启动 | `npm start` → `launch.js` |
-| 代码量 | `src/` 45 个文件，约 11000 行；测试 11 套件在 `tests/`，一次性工具在 `tools/` |
+| 代码量 | `src/` 45 个文件，约 11000 行；测试 19 套件在 `tests/`，一次性工具在 `tools/` |
 | 版本控制 | Git（2026-10-14 初始化，此前靠 `.backup_*` 手工备份，已入历史归档） |
+
+**构建产物**：`build\龙脊传说 1.0.0.exe`（portable，约 191 MB，自解压单文件）/ `build\win-unpacked\龙脊传说.exe`（目录版）。
+> 2026-12-14：`build/` 已删除（旧版产物 571.67 MB，构建时间早于 `assets/skillvfx/` 与 `SkillCinematicConfig.json`，包内缺三支终结技演出）。产物不再入库、也不再长期留盘，需要时跑 `npm run build:win` 重新生成。
 
 **`launch.js` 的存在原因**：VS Code 扩展宿主会注入 `ELECTRON_RUN_AS_NODE=1`，
 导致 `npm start` 直接以 Node 模式跑 Electron 而不启动窗口。`launch.js` 先 `delete`
 该环境变量再 spawn Electron。这是 workaround，不是业务代码。
+
+**构建期三个必踩的坑**（详见第九节坑位表）：
+
+1. **代理**：electron-builder 的 Go 下载器只认 `http_proxy` 环境变量，**不读 Windows
+   系统代理** → 直连 GitHub 超时。`tools/_build.js` 自动从注册表探测并注入。
+2. **符号链接**：`winCodeSign-2.6.0.7z` 内含 darwin 的 `.dylib` 符号链接，Windows
+   未开开发者模式时无权创建 → 解压失败。`tools/_warm_win_codesign.js` 预热缓存
+   （用文件副本替代符号链接，macOS 的 dylib 对 Windows 打包无用）。
+3. **图标**：`build/icon.ico` 必须含 256x256 档，否则报 "must be at least 256x256"。
+
+另：`package.json` 的 `electronDist` 指向 `node_modules/electron/dist`，
+跳过 Electron 发行包下载（离线可构建）。
 
 ---
 
@@ -118,7 +133,7 @@ currentTown     当前城镇 key
 | `GeneratedData_Npc/` | NpcConfig / NpcDialogue / NpcSchedule |
 | `GeneratedData_Story/` | StoryGraph(5) / ScenarioGraph(3) / DialogueConfig / QuestConfig / **TownNarrative** / **LevelNarrative** |
 | `GeneratedData_Achievement/` | AchievementConfig / AchievementReward |
-| `assets/` | 目录结构占位（audio/images/fonts **当前为空**，音频为程序化合成） |
+| `assets/` | 90 张 PNG（32 敌人 + 38 NPC + 5 武器 + 15 区域，1.3–1.7MB 大立绘）；`fonts/` 空；音频**无文件**（程序化合成） |
 
 **2026-10-14 数据化迁移（三处双源真相已消灭）**：
 
@@ -225,12 +240,12 @@ level_up / item_purchased / inn_rest / achievement / flag_set。
 实测 `window.<单例>` 跨文件调用频次：
 
 ```
-window.Game       358 次 ← 22 个文件    ← 事实上的 God Object
-window.AudioSys   259 次 ← 17 个文件
-window.Config     148 次 ← 18 个文件
-window.SkillSys   108 次
-window.Renderer   104 次 ← 11 个文件
-window.BattleSys   97 次
+window.Game       378 次 ← 25 个文件    ← 事实上的 God Object
+window.AudioSys   261 次 ← 21 个文件
+window.Config     158 次 ← 21 个文件
+window.SkillSys   107 次
+window.Renderer   106 次 ← 12 个文件
+window.BattleSys  101 次
 ```
 
 **这是刻意选择，不是缺陷**。在 11k 行规模下，全局单例直调是高效且能跑的做法。
@@ -238,6 +253,32 @@ window.BattleSys   97 次
 `battle_system.js` 1434 行 + `battle_boss_ai.js` 542 行、
 `audio_system.js` 1580 行 + `audio_bgm.js` 374 行——单文件职责更单一，
 但 `battle_ui.js`（1279 行）与 `town_ui.js`（855 行）仍是 UI 层高风险文件。
+
+### 回合制改造（阶段 3.1，2026-10-20）
+
+**改造前的实测病灶**：普通遭遇战只有 2–4 回合结束，而技能冷却是 3–6 回合
+→ 玩家 80% 的游戏时间里**一个技能都放不出来**，11 个主动技能 + 站位 + buff/debuff
++ 连击 + 天赋树全部沦为装饰；敌人攻击力相对英雄 HP 过低 → 纯点攻击即可通关。
+
+**引入三要素**（参照星铁 / 第七史诗）：
+
+| 机制 | 实现 | 位置 |
+|---|---|---|
+| **能量系统** | 初始 20 / 上限 100；普攻 +25（被闪避 +10）、受击按伤害比例 +50%（单次上限 30）、主动技能 −10、**终结技 −100** | `battle_system.js` `gainEnergy/spendEnergy` |
+| **敌人意图预告** | 玩家回合开始时计算下回合意图（攻击/重击/特殊技/蓄力/BOSS），显示在敌人卡片上，含预估伤害 | `battle_system.js` `computeIntent/refreshEnemyIntents` |
+| **回合计数** | 玩家行动 = 1 回合，状态栏显示「回合 N」 | `battle_system.js` `turnCount` |
+
+**终结技**：`skill_legend_strike`（原 Lv20）改为 `category: 'ultimate'`、解锁降至 Lv12、
+消耗 100 能量，UI 有金色边框 + 就绪脉冲。
+
+**修复的真 bug**：`useSkill` 原先对 `self`/`aoe` 标签技能**绕过 `canUse`**
+→ 战斗怒吼 / 旋风斩可无视冷却无限连放。现所有技能统一走检查，失败给出可见提示。
+
+**数值配比**（`tools/_rebalance_enemies.js`）：敌人 HP ×2.6 / ATK ×1.6 / DEF ×1.3；
+技能冷却 12 项下调（3→1、4→2、5→2、6→3、7→3、8→4）。
+
+**效果**：普通遭遇战从 2–4 回合变为 6–8 回合，技能使用次数从 **0 次 → 4 次**。
+护栏：`tests/_verify_turn_based.js`（28 项）。
 
 ### 渐进解耦：事件总线已接线（2026-10-09）
 
@@ -280,10 +321,22 @@ Renderer.bindEvents()                       app.js bootstrap 中启动
 | 城镇表缓存 | `core.js:350` | `_townTableCache` 首次建立后不失效；Mod 覆盖 TownConfig 时须在 `init()` 显式置 `undefined`（已做） |
 | `canTravelTo` 未知 key | `core.js:482` | `getTownDef` 对未知 key 回退 ashford，故须先校验 `def.key === townKey` |
 | 配置表扁平化 | config_loader.js:20 | 同名文件跨目录会覆盖 |
-| build/icon.ico | package.json:42 | 打包必需，缺失则 `build:win` 失败 |
+| build/icon.ico | `tools/_make_icon.js` | 打包必需，且**必须含 256x256 档**（electron-builder 报 "icon must be at least 256x256"）。用 `npm run build:ico` 重新生成（当前档位 256/48/32/16） |
+| ⚠️ 打包必须走 `npm run build:win`（tools/_build.js） | `tools/_build.js` | 直接 `npx electron-builder` 会失败，三个叠加原因：① Go 下载器**只认 `http_proxy` 环境变量，不读 Windows 系统代理** → 直连 GitHub 超时；② `winCodeSign-2.6.0.7z` 内含 darwin **符号链接**，Windows 未开开发者模式时无权创建 → 解压失败；③ `electronDist` 需指向 `node_modules/electron/dist` 跳过 Electron 下载。包装脚本自动处理全部三项（代理注入 + 缓存预热 + 镜像回退 + 重试） |
+| winCodeSign 缓存目录名不带 hash | `tools/_warm_win_codesign.js` | electron-builder v24 的缓存目录名为 `<name>-<version>`（`binDownload.js`: `dirName = \`${name}-${version}\``）。带 hash 是旧版格式，**不被识别** → 每次重新解压 → 每次符号链接失败 |
 | 战斗状态清理收口 | `battle_system.js` `endBattle()` | 13 个战斗状态字段（中毒/眩晕/流血/恐惧/灼烧/侵蚀/攻防buff…）由 `endBattle()` 统一清理。**不要**在结束路径散调 `StatusFX.clearAll`（曾致逃跑/最终Boss路径带毒回城并存档） |
 | 调试台生产禁用 | `debug_console.js` | 打包版 `` ` `` 键默认无效；开发环境与 `--devtools` 可用。`window.__isPackaged` 由 `get-launch-mode` 下发 |
+| ⚠️ 跨文件挂载禁用 `Object.assign` 拷 class 原型 | `audio_sfx_bank.js` / `audio_ambience.js` | **class 方法 `enumerable=false`，`Object.assign(proto, Class.prototype)` 是静默 no-op**。必须 `Object.getOwnPropertyNames(...)` 显式复制。2026-10-16 曾因此丢失 82 个音频方法 → 游戏无法开始（点"开始游戏"空白页）。护栏：`tests/_verify_audio_split.js`（静态分发完整性 + 桩化动态调用） |
+| DRL 兼容期告警与冒烟白名单 | `module_registry.js` / `tests/_ui_smoke.js` | 开发环境每种全局名首次访问打印一次 `[DRL]` 弃用提示（有意设计）。冒烟把该前缀加入白名单，不算回归；阶段 3 全量迁移 `DRL.*` 后应连同提示一起移除 |
+| ⚠️ `#game` 显示必须用 `display:'flex'` | `title_ui.js` / `main.css` | `#game` 是纵向 flexbox（顶栏/中部/操作栏/日志），**内联 `display:'block'` 会覆盖 CSS 的 flex**，纵向 flex 完全失效、子项从不收缩、窄高视口下操作栏被顶出视口。另：flex 容器的 `height` 必须**确定**（`auto + max-height` 时收缩不生效）。两处曾同时踩中（1280x720 溢出 11px），视觉改动前先读 main.css #game 注释 |
+| Electron 冒烟防挂死 | `tests/_ui_smoke.js` | 未处理 Promise 拒绝 → 立即失败退出（码 3）；90s 看门狗强制失败（码 2）。历史故障：页面异常导致 `executeJavaScript` 拒绝无人处理 → 脚本挂死 → 全套件永不完成且孤儿进程占住 spawnSync 管道 |
 | 静态检查 | `npm run lint` / `jsconfig.json` | ESLint 只管真错误（no-undef/重复声明等），checkJs 在编辑器生效。改完代码跑一下 lint |
+| 技能按钮必须带 `skill-btn` class | `battle_ui.js` | 终结技样式选择器是 `.skill-btn.is-ultimate`，两者必须**同时**存在。写 class 组合时不可互相覆盖 |
+| `BattleUI` 是顶层 const | `battle_ui.js` | 与 `TownUI` 同，**不是** window 属性。外部/探针须用裸引用 `BattleUI.render()`，`window.BattleUI` 恒 undefined |
+| 技能演出动画（视频） | `vfx_system.js` `playSkillCinematic()` | 终结技等大招播放 H3 生成的视频覆盖层。配置在 `SkillCinematicConfig.json`（未配置则静默跳过）；**非阻塞**（与战斗逻辑并行，不等播完）；一次战斗内同技能只播一次（`resetCinematics()` 在 `endBattle()` 里重置）；资源在 `assets/skillvfx/`（只放终版，试片等中间产物不进包） |
+| ⚠️ 异步路径解析的返回值必须恒为 Promise | `vfx_system.js` `_getCinematicAssetRoot()` | 首次返回 Promise、就绪后返回字符串 → 调用处 `.then()` 抛 "then is not a function"，**第二个及之后的视频大招完全无法播放**（只有第一个碰巧能播，单技能测试发现不了）。现统一 `Promise.resolve(...)` 包装 + 函数本身恒返回 Promise |
+| ⚠️ `hitSkill` 的 case key 必须带 `skill_` 前缀 | `vfx_system.js` | 传入的 key 来自 `hero.skills`（形如 `skill_power_strike`，见 skill_system.js 的 `defs.key`）。2026-10-21 发现原 case 全写成无前缀短名 → **全部不匹配，所有技能都落 default**（旋风光刃/战吼光环/火焰爆发等专属特效从未触发）。护栏：`tests/_verify_skill_vfx.js` |
+| `set_dialogue` action 不可用 | `story_engine.js` | 该 action 的执行器是 `i++; // Skip`（no-op）——剧情里写了 `set_dialogue|xxx` 的台词**永远不会显示**。要显示对话必须建成独立 `dialogue` 节点。护栏：`tests/_verify_story_chains.js` |
 
 ---
 
@@ -303,8 +356,8 @@ Renderer.bindEvents()                       app.js bootstrap 中启动
 统一入口（脚本已归位于 `tests/`，2026-10-14；一次性工具在 `tools/`）：
 
 ```bash
-npm test              # 全部 11 个套件
-npm run test:quick    # 跳过 Electron UI 冒烟
+npm test              # 全部 19 个套件（含 3 档 Electron 冒烟）
+npm run test:quick    # 跳过 Electron UI 冒烟（15 个纯 Node 套件）
 npm run test:verify   # 只跑优化专项（52 项）
 npm run test:security # 只跑安全专项（45 项：路径穿越/原子存档/损坏恢复）
 npm run test:level    # 只跑关卡设计 5 项
@@ -316,6 +369,12 @@ npm run lint          # ESLint 真错误检查（应为 0）
 | `_verify_optimization.js` | 52 项：本地化 fallback / 事件广播 / 城镇数据化 / fallback 路径一致性 | 纯 Node |
 | `_verify_p0_security.js` | 45 项：safeJoin 穿越拦截 / 单级名校验 / 原子写+备份 / 损坏恢复+.corrupt | 纯 Node |
 | `_verify_status_cleanup.js` | 11 项：endBattle 清场全覆盖 / 免死计数 / 五条结束路径不可绕过 / 无散落 clearAll | 纯 Node |
+| `_verify_event_bus.js` | 事件总线行为（注册/注销/once/异常隔离/无监听器告警） | 纯 Node |
+| `_verify_battle_events.js` | 战斗结算事件接线（battle:victory/ended/defeat/hero:died） | 纯 Node |
+| `_verify_town_events.js` | 城镇/任务事件接线（town:entered / quest:updated） | 纯 Node |
+| `_verify_module_registry.js` | DRL 注册表（双路径 / 写穿 / 打包静默 / 首次 warn 一次） | 纯 Node |
+| `_verify_audio_split.js` | 音频拆分完整性：分发方法全存在 + 桩化 WebAudio 动态调用（防 Object.assign 静默 no-op 复发） | 纯 Node |
+| `_verify_save_roundtrip.js` | 存档读写往返（内存 gameAPI，逐字段深比较；不依赖真实 Slot_1） | 纯 Node |
 | `verify_level_design_fixes.js` | 5 项：隐藏区域解锁 / 英雄之刃链路 / BOSS 保证 / 难度曲线 | 纯 Node |
 | `_data_audit.js` | 数据引用完整性（本地化 key 命中、配置引用、EnemyTemplateConfig/TownNarrative/LevelNarrative 字段完整性） | 纯 Node |
 | `_story_nodes_audit.js` | 剧情节点类型分布与分支检查 | 纯 Node |
@@ -323,7 +382,7 @@ npm run lint          # ESLint 真错误检查（应为 0）
 | `_html_binding_check.js` | HTML 内联处理器与 DOM id 绑定 | 纯 Node |
 | `_fix_verify.js` | 50 断言修复回归桩（ENGINE 清单含 audio_bgm/battle_boss_ai） | 纯 Node |
 | `test_full_flow.js` | 34 项全流程 | **读 AppData 真实存档 Slot_1** |
-| `_ui_smoke.js` | 多分辨率 UI 冒烟 | Electron |
+| `_ui_smoke.js` | 多分辨率 UI 冒烟（400x600 / 1280x720 / 1920x1080；含防挂死护栏） | Electron |
 
 ⚠️ **两个已知非缺陷现象**，看到不要误判为回归：
 

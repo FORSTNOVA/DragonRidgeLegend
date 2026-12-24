@@ -74,6 +74,21 @@ ipcMain.handle('get-mod-lua', () => null);
 ipcMain.handle('set-window-size', () => true);
 ipcMain.handle('quit', () => { app.quit(); });
 
+// ── 防挂死护栏（2026-10-16）──
+// 背景：曾因页面异常（audio 拆分丢失方法 → TitleUI.startNewGame 抛错）导致
+// executeJavaScript 返回的 Promise 拒绝无人处理 → 脚本挂死、套件永不完成、
+// 且孤儿子进程占住 spawnSync 的输出管道。现在：
+//   未处理拒绝 → 立刻失败退出（码 3）；看门狗 → 90s 未完成强制失败退出（码 2）。
+process.on('unhandledRejection', (e) => {
+  console.error('SMOKE UNHANDLED REJECTION: ' + ((e && e.stack) || e));
+  process.exit(3);
+});
+const WATCHDOG_MS = 90000;
+setTimeout(() => {
+  console.error('SMOKE WATCHDOG: 超过 ' + (WATCHDOG_MS / 1000) + 's 未完成，强制失败退出');
+  process.exit(2);
+}, WATCHDOG_MS);
+
 app.whenReady().then(async () => {
   const dims = String(process.argv[2] || '820x900').split('x').map(Number);
   const win = new BrowserWindow({
@@ -87,7 +102,11 @@ app.whenReady().then(async () => {
   const errs = [];
   win.webContents.on('console-message', (e, level, message) => {
     // CSP 安全警告为 Electron 开发期标准提示，非应用错误
-    if (level >= 2 && message.indexOf('Content-Security-Policy') === -1) errs.push(message.slice(0, 200));
+    if (level >= 2 && message.indexOf('Content-Security-Policy') === -1
+        // [DRL] 兼容期弃用提示（阶段 2.5 有意设计：开发环境每种全局名提示一次，
+        // 指引迁移到 window.DRL.X）。属预期输出，冒烟不视其为回归；
+        // 阶段 3 全部迁移到 DRL.* 后此白名单应连同提示一起移除。
+        && message.indexOf('[DRL]') === -1) errs.push(message.slice(0, 200));
   });
   await win.loadFile(path.join(__dirname, '..', 'src', 'index.html'));
   // 安装错误捕获
@@ -97,12 +116,18 @@ app.whenReady().then(async () => {
 
   const run = (code) => win.webContents.executeJavaScript(code, true);
   const log = (s) => console.log(s);
+  let fails = 0;
 
   log('state1(title/game): ' + await run(`JSON.stringify({title: document.getElementById('title-screen').style.display, game: document.getElementById('game').style.display})`));
-  await run(`TitleUI.startNewGame(); true`);
+  // 启动步骤包页内 try/catch：失败时输出可读原因（而非让 Promise 拒绝挂死脚本）
+  const bootRes = await run(`(function(){ try { TitleUI.startNewGame(); return 'OK'; } catch(e) { return 'ERR: ' + e.message; } })()`);
+  log('startNewGame: ' + bootRes);
+  if (bootRes !== 'OK') { fails++; log('BOOT FAIL(startNewGame)'); }
   await new Promise(r => setTimeout(r, 600));
   log('state2(intro): ' + await run(`document.getElementById('intro-overlay').style.display`));
-  await run(`DialogUI.closeIntro(); true`);
+  const introRes = await run(`(function(){ try { DialogUI.closeIntro(); return 'OK'; } catch(e) { return 'ERR: ' + e.message; } })()`);
+  log('closeIntro: ' + introRes);
+  if (introRes !== 'OK') { fails++; log('BOOT FAIL(closeIntro)'); }
   await new Promise(r => setTimeout(r, 300));
 
   const panels = [
@@ -123,7 +148,6 @@ app.whenReady().then(async () => {
     ['确认结束周', `TownUI.confirmEndWeek()`],
     ['日程板', `TownUI.showScheduleBoard()`]
   ];
-  let fails = 0;
   for (const [name, code] of panels) {
     const res = await run(`(async function(){ try { ${code}; return 'OK'; } catch(e){ return 'ERR: ' + e.message; } })()`);
     const panel = await run(`(function(){ var el=document.getElementById('panel-title'); return el ? el.textContent : '?'; })()`);

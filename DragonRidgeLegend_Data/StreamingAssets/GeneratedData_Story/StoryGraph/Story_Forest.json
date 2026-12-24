@@ -20,7 +20,7 @@
       },
       "node_action_unlock": {
         "type": "action",
-        "action": "set_flag|forest_entered|set_quest|quest_forest_start|set_dialogue|dialogue_elder_forest_advice",
+        "action": "set_flag|forest_entered|set_quest|quest_forest_start",
         "next": "node_end"
       },
       "node_end": {
@@ -46,12 +46,18 @@
         "type": "dialogue",
         "speaker": "npc_elder_allen",
         "textKey": "dialogue_elder_level2",
-        "next": "node_level2_quest"
+        "next": "node_elder_continue"
       },
       "node_level2_quest": {
         "type": "action",
-        "action": "set_flag|reached_level_2|set_quest|quest_forest_continue|set_dialogue|dialogue_elder_forest_continue",
+        "action": "set_flag|reached_level_2|set_quest|quest_forest_continue",
         "next": "node_end"
+      },
+      "node_elder_continue": {
+        "type": "dialogue",
+        "speaker": "npc_elder_allen",
+        "textKey": "dialogue_elder_forest_continue",
+        "next": "node_level2_quest"
       },
       "node_clear_forest": {
         "type": "condition",

@@ -433,6 +433,7 @@ class ActivitySystem {
 
   endWeek(game) {
     var schedule = game.scheduleState;
+    if (game.hero) game.hero._marketDiscountWeek = false;
     var events = window.TimeSys.advanceWeek(schedule);
 
     // 随机事件（30%+CHA×0.002 触发率）

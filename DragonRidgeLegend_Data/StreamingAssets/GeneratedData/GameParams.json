@@ -32,5 +32,12 @@
   "31": {"key":"enemyBleedDmgPercent","value":"0.05","descKey":"param_desc_enemy_bleed"},
   "32": {"key":"enemyPoisonDmgPercent","value":"0.04","descKey":"param_desc_enemy_poison"},
   "33": {"key":"autoSaveIntervalMs","value":"60000","descKey":"param_desc_autosave"},
-  "34": {"key":"comboMaxLevel","value":"10","descKey":"param_desc_combo_max"}
+  "34": {"key":"comboMaxLevel","value":"10","descKey":"param_desc_combo_max"},
+  "35": {"key":"energyMax","value":"100","descKey":"param_desc_energy_max"},
+  "36": {"key":"energyStart","value":"20","descKey":"param_desc_energy_start"},
+  "37": {"key":"energyGainOnAttack","value":"25","descKey":"param_desc_energy_atk"},
+  "38": {"key":"energyGainOnHitRatio","value":"0.5","descKey":"param_desc_energy_hit"},
+  "39": {"key":"energyGainOnHitMax","value":"30","descKey":"param_desc_energy_hit_max"},
+  "40": {"key":"energyCostActive","value":"10","descKey":"param_desc_energy_cost"},
+  "41": {"key":"enemyChargeChance","value":"0.3","descKey":"param_desc_charge_chance"}
 }

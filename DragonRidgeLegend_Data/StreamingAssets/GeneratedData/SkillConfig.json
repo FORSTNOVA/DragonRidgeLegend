@@ -1,34 +1,200 @@
 {
   "skill_power_strike": {
-    "key": "power_strike",
+    "key": "skill_power_strike",
     "nameKey": "skill_name_power_strike",
     "descKey": "skill_desc_power_strike",
     "unlockLevel": "2",
-    "cooldown": "3",
+    "cooldown": "1",
+    "category": "active",
+    "targetTag": "melee",
+    "upgradeKey": "skill_power_strike_ii",
+    "upgradeLevel": 7,
     "effectKey": "skill_effect_power_strike"
   },
   "skill_whirlwind": {
-    "key": "whirlwind",
+    "key": "skill_whirlwind",
     "nameKey": "skill_name_whirlwind",
     "descKey": "skill_desc_whirlwind",
     "unlockLevel": "3",
-    "cooldown": "4",
+    "cooldown": "2",
+    "category": "active",
+    "targetTag": "aoe",
+    "upgradeKey": "skill_whirlwind_ii",
+    "upgradeLevel": 9,
     "effectKey": "skill_effect_whirlwind"
   },
   "skill_battle_cry": {
-    "key": "battle_cry",
+    "key": "skill_battle_cry",
     "nameKey": "skill_name_battle_cry",
     "descKey": "skill_desc_battle_cry",
     "unlockLevel": "4",
-    "cooldown": "5",
+    "cooldown": "2",
+    "category": "active",
+    "targetTag": "self",
+    "upgradeKey": "skill_battle_cry_ii",
+    "upgradeLevel": 11,
     "effectKey": "skill_effect_battle_cry"
   },
   "skill_last_stand": {
-    "key": "last_stand",
+    "key": "skill_last_stand",
     "nameKey": "skill_name_last_stand",
     "descKey": "skill_desc_last_stand",
     "unlockLevel": "5",
-    "cooldown": "6",
+    "cooldown": "3",
+    "category": "active",
+    "targetTag": "melee",
+    "upgradeKey": "skill_last_stand_ii",
+    "upgradeLevel": 13,
     "effectKey": "skill_effect_last_stand"
+  },
+  "skill_power_strike_ii": {
+    "key": "skill_power_strike_ii",
+    "nameKey": "skill_name_power_strike_ii",
+    "descKey": "skill_desc_power_strike_ii",
+    "unlockLevel": "7",
+    "cooldown": "1",
+    "category": "upgrade",
+    "targetTag": "melee",
+    "replaces": "skill_power_strike",
+    "effectKey": "eff_power_strike_ii"
+  },
+  "skill_whirlwind_ii": {
+    "key": "skill_whirlwind_ii",
+    "nameKey": "skill_name_whirlwind_ii",
+    "descKey": "skill_desc_whirlwind_ii",
+    "unlockLevel": "9",
+    "cooldown": "1",
+    "category": "upgrade",
+    "targetTag": "aoe",
+    "replaces": "skill_whirlwind",
+    "effectKey": "eff_whirlwind_ii"
+  },
+  "skill_battle_cry_ii": {
+    "key": "skill_battle_cry_ii",
+    "nameKey": "skill_name_battle_cry_ii",
+    "descKey": "skill_desc_battle_cry_ii",
+    "unlockLevel": "11",
+    "cooldown": "2",
+    "category": "upgrade",
+    "targetTag": "self",
+    "replaces": "skill_battle_cry",
+    "effectKey": "eff_battle_cry_ii"
+  },
+  "skill_last_stand_ii": {
+    "key": "skill_last_stand_ii",
+    "nameKey": "skill_name_last_stand_ii",
+    "descKey": "skill_desc_last_stand_ii",
+    "unlockLevel": "13",
+    "cooldown": "2",
+    "category": "upgrade",
+    "targetTag": "melee",
+    "replaces": "skill_last_stand",
+    "effectKey": "eff_last_stand_ii"
+  },
+  "skill_armor_break": {
+    "key": "skill_armor_break",
+    "nameKey": "skill_name_armor_break",
+    "descKey": "skill_desc_armor_break",
+    "unlockLevel": "10",
+    "cooldown": "2",
+    "category": "active",
+    "targetTag": "melee",
+    "effectKey": "eff_armor_break"
+  },
+  "skill_dragon_awakening": {
+    "key": "skill_dragon_awakening",
+    "nameKey": "skill_name_dragon_awakening",
+    "descKey": "skill_desc_dragon_awakening",
+    "unlockLevel": "15",
+    "cooldown": "4",
+    "category": "active",
+    "targetTag": "self",
+    "effectKey": "eff_dragon_awakening"
+  },
+  "skill_vital_strike": {
+    "key": "skill_vital_strike",
+    "nameKey": "skill_name_vital_strike",
+    "descKey": "skill_desc_vital_strike",
+    "unlockLevel": "16",
+    "cooldown": "2",
+    "category": "active",
+    "targetTag": "melee",
+    "effectKey": "eff_vital_strike"
+  },
+  "skill_pre_battle_rally": {
+    "key": "skill_pre_battle_rally",
+    "nameKey": "skill_name_pre_battle_rally",
+    "descKey": "skill_desc_pre_battle_rally",
+    "unlockLevel": "19",
+    "cooldown": "3",
+    "category": "active",
+    "targetTag": "self",
+    "effectKey": "eff_pre_battle_rally"
+  },
+  "skill_legend_strike": {
+    "key": "skill_legend_strike",
+    "nameKey": "skill_name_legend_strike",
+    "descKey": "skill_desc_legend_strike",
+    "unlockLevel": "12",
+    "cooldown": "0",
+    "category": "ultimate",
+    "targetTag": "pierce",
+    "oncePerBattle": true,
+    "energyCost": 100,
+    "effectKey": "eff_legend_strike"
+  },
+  "passive_shield_block": {
+    "key": "passive_shield_block",
+    "nameKey": "passive_name_shield_block",
+    "descKey": "passive_desc_shield_block",
+    "unlockLevel": "6",
+    "category": "passive",
+    "effect": "defendExtraDef",
+    "value": 6
+  },
+  "passive_battle_instinct": {
+    "key": "passive_battle_instinct",
+    "nameKey": "passive_name_battle_instinct",
+    "descKey": "passive_desc_battle_instinct",
+    "unlockLevel": "8",
+    "category": "passive",
+    "effect": "dodgeBonus",
+    "value": 0.08
+  },
+  "passive_bloodlust": {
+    "key": "passive_bloodlust",
+    "nameKey": "passive_name_bloodlust",
+    "descKey": "passive_desc_bloodlust",
+    "unlockLevel": "12",
+    "category": "passive",
+    "effect": "healOnKill",
+    "value": 0.08
+  },
+  "passive_dragon_heritage": {
+    "key": "passive_dragon_heritage",
+    "nameKey": "passive_name_dragon_heritage",
+    "descKey": "passive_desc_dragon_heritage",
+    "unlockLevel": "14",
+    "category": "passive",
+    "effect": "combatShield",
+    "value": 0.10
+  },
+  "passive_fatal_chain": {
+    "key": "passive_fatal_chain",
+    "nameKey": "passive_name_fatal_chain",
+    "descKey": "passive_desc_fatal_chain",
+    "unlockLevel": "17",
+    "category": "passive",
+    "effect": "comboCritBoost",
+    "value": 3.0
+  },
+  "passive_indomitable_will": {
+    "key": "passive_indomitable_will",
+    "nameKey": "passive_name_indomitable_will",
+    "descKey": "passive_desc_indomitable_will",
+    "unlockLevel": "18",
+    "category": "passive",
+    "effect": "deathSave",
+    "value": 1
   }
 }

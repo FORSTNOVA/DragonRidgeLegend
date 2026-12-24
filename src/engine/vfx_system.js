@@ -34,6 +34,137 @@ class VfxSystem {
   }
 
   // ═══════════════════════════════════════════════
+  // 技能演出动画（视频）— 阶段 3.2
+  // ═══════════════════════════════════════════════
+  //
+  // 用途：终结技等大招有专属的 H3 生成的视频演出动画，播放为覆盖层。
+  //
+  // 设计要点：
+  // 1. **配置驱动**：哪些技能有视频由 SkillCinematicConfig.json 声明，
+  //    未配置或文件缺失时静默跳过——不引入运行时依赖。
+  // 2. **非阻塞**：视频与战斗逻辑并行播放，不 wait 播完。
+  //    理由：阻塞会让玩家在等待演出时无法操作，且打断回合节奏；
+  //    行业做法（星铁等）是演出与结算并行、演出结束后做一次余韵。
+  // 3. **一次性**：同一技能在一次战斗中只播一次，避免重复触发刷屏。
+  // 4. **体积控制**：仅终结技级技能配视频，其余技能沿用轻量粒子系统。
+
+  /** 读取技能演出配置（带缓存） */
+  _getCinematicConfig() {
+    if (this._cinematicCfg !== undefined) return this._cinematicCfg;
+    this._cinematicCfg = null;
+    if (window.Config && window.Config.getTable) {
+      const t = window.Config.getTable('SkillCinematicConfig');
+      if (t && Object.keys(t).length) this._cinematicCfg = t;
+    }
+    return this._cinematicCfg;
+  }
+
+  /** 技能演出动画的资源根路径（与 sprite_system 同一模式：运行时异步解析绝对前缀）
+   *  返回值恒为 Promise（路径就绪后 resolve 为字符串）——避免"首次 Promise / 之后字符串"
+   * 的返回类型不一致（该不一致曾导致第二个及之后的视频大招无法播放）。 */
+  _getCinematicAssetRoot() {
+    if (this._cinematicRootReady) return Promise.resolve(this._cinematicRoot);
+    if (!this._cinematicRootPromise) {
+      const self = this;
+      this._cinematicRootPromise = new Promise(function(resolve) {
+        if (window.gameAPI && window.gameAPI.getRootDir) {
+          window.gameAPI.getRootDir().then(function(root) {
+            self._cinematicRoot = 'file:///' + String(root).replace(/\\/g, '/') +
+              '/DragonRidgeLegend_Data/StreamingAssets/assets/skillvfx/';
+            self._cinematicRootReady = true;
+            resolve(self._cinematicRoot);
+          }).catch(function() {
+            self._cinematicRoot = '../DragonRidgeLegend_Data/StreamingAssets/assets/skillvfx/';
+            self._cinematicRootReady = true;
+            resolve(self._cinematicRoot);
+          });
+        } else {
+          self._cinematicRoot = '../DragonRidgeLegend_Data/StreamingAssets/assets/skillvfx/';
+          self._cinematicRootReady = true;
+          resolve(self._cinematicRoot);
+        }
+      });
+    }
+    return this._cinematicRootPromise;
+  }
+
+  /**
+   * 播放技能演出动画（若该技能配置了视频）
+   * @param {string} skillKey - 技能 key
+   * @returns {boolean} 是否实际发起了播放
+   */
+  playSkillCinematic(skillKey) {
+    if (!skillKey) return false;
+    const cfg = this._getCinematicConfig();
+    if (!cfg) return false;
+    const entry = cfg[skillKey];
+    if (!entry || !entry.file) return false;
+
+    // 一次战斗内同技能只播一次
+    if (!this._cinematicPlayed) this._cinematicPlayed = {};
+    if (this._cinematicPlayed[skillKey]) return false;
+    this._cinematicPlayed[skillKey] = true;
+
+    this.ensureContainer();
+    if (!this.container) return false;
+
+    const self = this;
+    const video = document.createElement('video');
+    video.className = 'skill-cinematic';
+    video.autoplay = true;
+    video.muted = !!entry.muted;
+    video.loop = false;
+    video.playsInline = true;
+    video.preload = 'auto';
+    // 先用相对路径立即加载（开发环境 index.html 在 src/，故用 ../ 开头）；
+    // 绝对路径解析完成后再升级一次，避免开发/打包环境路径不一致导致 404。
+    video.src = '../DragonRidgeLegend_Data/StreamingAssets/assets/skillvfx/' + entry.file;
+    video.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:120;opacity:0;transition:opacity 0.18s ease-out;';
+    this.container.appendChild(video);
+
+    // 叠加屏幕特效（配置可选）——立即触发，不等视频加载
+    if (entry.flash) this.screenFlash(entry.flash, entry.flashDuration || 400);
+    if (entry.shake) this.screenShake(entry.shake);
+    if (entry.freeze) this.hitFreeze(entry.freeze);
+
+    // 播完移除
+    const cleanup = () => {
+      if (video.parentNode) video.parentNode.removeChild(video);
+      try { video.pause(); video.removeAttribute('src'); video.load(); } catch (e) {}
+    };
+    video.addEventListener('ended', cleanup);
+    video.addEventListener('error', cleanup);
+    // 兜底：12 秒后强制移除，防止解码失败留下残影
+    setTimeout(cleanup, 12000);
+
+    // 绝对路径就绪后升级 src（打包环境必需；开发环境相对路径已可用）
+    // 修复（2026-10-21）：_getCinematicAssetRoot() 首次返回 Promise、之后返回字符串
+    // （`if (_cinematicRootReady) return this._cinematicRoot`）——返回类型不一致，
+    // 直接 .then() 会抛 "then is not a function"，导致**第二个及之后的视频大招
+    // 完全无法播放**（只有第一个碰巧能播）。此处用 Promise.resolve 统一处理两种返回。
+    Promise.resolve(this._getCinematicAssetRoot()).then(function(root) {
+      if (!video.parentNode) return;   // 已被清理
+      var abs = root + entry.file;
+      if (abs && abs !== video.src) {
+        video.src = abs;
+        var p = video.play();
+        if (p && p.catch) p.catch(function() {});
+      }
+    });
+
+    var play0 = video.play();
+    if (play0 && play0.catch) play0.catch(function() { /* 自动播放策略阻止时忽略 */ });
+    requestAnimationFrame(function() { video.style.opacity = '1'; });
+
+    return true;
+  }
+
+  /** 战斗结束时清空演出播放记录（供下一场战斗重播） */
+  resetCinematics() {
+    this._cinematicPlayed = {};
+  }
+
+  // ═══════════════════════════════════════════════
   // 粒子系统
   // ═══════════════════════════════════════════════
 
@@ -64,6 +195,21 @@ class VfxSystem {
 
     const cx = (rect.left + rect.width / 2) - containerRect.left + (opts.offsetX || 0);
     const cy = (rect.top + rect.height / 2) - containerRect.top + (opts.offsetY || 0);
+
+    // Step 4：若 PixiStage 已挂载，同步驱动 GPU 战斗舞台粒子爆发
+    var pixiStage = (window.DRL && window.DRL.PixiStage) || window.PixiStage;
+    if (pixiStage && typeof pixiStage.emitBurst === 'function') {
+      pixiStage.emitBurst({
+        x: cx,
+        y: cy,
+        count: count,
+        colors: defs.colors,
+        sizeMin: defs.sizeMin,
+        sizeMax: defs.sizeMax,
+        durationMs: defs.durMax || 500,
+        shape: preset === 'slash' ? 'slash' : 'spark'
+      });
+    }
 
     for (let i = 0; i < count; i++) {
       this._spawnParticle(cx, cy, defs, i, count);
@@ -160,9 +306,10 @@ class VfxSystem {
       2: { x: 6, y: 3, dur: 300 },
       3: { x: 10, y: 5, dur: 400 },
       4: { x: 15, y: 8, dur: 500 },
-      5: { x: 22, y: 12, dur: 600 }
+      5: { x: 22, y: 12, dur: 600 },
+      6: { x: 30, y: 16, dur: 700 }
     };
-    const s = strengths[intensity] || strengths[1];
+    const s = strengths[intensity] || strengths[Math.max(1, Math.min(5, intensity))] || strengths[1];
     el.style.setProperty('--vfx-shake-x', s.x + 'px');
     el.style.setProperty('--vfx-shake-y', s.y + 'px');
     el.style.setProperty('--vfx-shake-dur', s.dur + 'ms');
@@ -257,20 +404,106 @@ class VfxSystem {
   /** 技能命中 */
   hitSkill(enemyEl, skillType) {
     if (window.AudioSys) window.AudioSys.playSfx('sfx_skill');
+    // 阶段 3.2：若该技能配置了视频演出动画，叠加播放（不阻塞回合流程）
+    this.playSkillCinematic(skillType);
     switch (skillType) {
-      case 'power_strike':   // 强力一击
+      // ══════════════════════════════════════════════
+      // 本项目实际技能（key 带 skill_ 前缀，来自 skill_system.js 的 defs）
+      // 修复（2026-10-21）：原 switch 的 case 全是无前缀短名
+      // （power_strike / whirlwind / …），而实际传入的是带前缀的
+      // skill_power_strike / skill_whirlwind / … → **全部不匹配**，
+      // 所有技能都落到 default（8 个火花 + 轻微震屏）。
+      // 旋风斩的旋风光刃、战斗怒吼的战吼光环、绝地反击的火焰爆发
+      // 早已写好，却永远不会被触发。现按真实 key 重新映射。
+      // ══════════════════════════════════════════════
+      case 'skill_power_strike':   // 强力一击
         this.emit(enemyEl, 'impact', { count: 12 });
         this.screenShake(2);
         break;
-      case 'whirlwind':      // 旋风斩
+      case 'skill_power_strike_ii':   // 强力一击·强化（Lv7 替换基础技能）
+        this.emit(enemyEl, 'impact', { count: 18 });
+        this.emit(enemyEl, 'spark', { count: 8 });
+        this.screenShake(3);
+        this.hitFreeze(120);
+        break;
+      case 'skill_whirlwind':      // 旋风斩
         this.emit(enemyEl, 'slash', { count: 14, spreadAngle: Math.PI * 1.5 });
         this.emit(enemyEl, 'spark', { count: 6 });
         break;
-      case 'battle_cry':     // 战斗怒吼
+      case 'skill_whirlwind_ii':      // 旋风斩·强化（Lv9）
+        this.emit(enemyEl, 'slash', { count: 22, spreadAngle: Math.PI * 2 });
+        this.emit(enemyEl, 'spark', { count: 10 });
+        this.screenShake(3);
+        break;
+      case 'skill_battle_cry':     // 战斗怒吼
         this.screenFlash('rgba(255,160,60,0.1)', 200);
         this.emit(enemyEl, 'impact', { count: 5, offsetX: 0, offsetY: -30 });
         break;
-      case 'last_stand':     // 绝地反击
+      case 'skill_battle_cry_ii':     // 战斗怒吼·强化（Lv11）
+        this.screenFlash('rgba(255,160,60,0.2)', 300);
+        this.emit(enemyEl, 'impact', { count: 10, offsetX: 0, offsetY: -30 });
+        this.emit(enemyEl, 'spark', { count: 8, spreadAngle: Math.PI * 2 });
+        break;
+      case 'skill_last_stand':     // 绝地反击
+        this.screenFlash('rgba(255,60,30,0.25)', 250);
+        this.emit(enemyEl, 'fire', { count: 16 });
+        this.emit(enemyEl, 'spark', { count: 10 });
+        this.screenShake(5);
+        this.hitFreeze(200);
+        break;
+      case 'skill_last_stand_ii':     // 绝地反击·强化（Lv13）
+        this.screenFlash('rgba(255,60,30,0.35)', 320);
+        this.emit(enemyEl, 'fire', { count: 24 });
+        this.emit(enemyEl, 'spark', { count: 14 });
+        this.screenShake(6);
+        this.hitFreeze(280);
+        break;
+      case 'skill_armor_break':    // 破甲
+        this.emit(enemyEl, 'impact', { count: 14, spreadAngle: Math.PI * 2 });
+        this.emit(enemyEl, 'spark', { count: 8 });
+        this.screenFlash('rgba(200,200,220,0.14)', 200);
+        this.screenShake(3);
+        break;
+      case 'skill_vital_strike':   // 致命一击
+        this.bloodBurst(enemyEl);
+        this.screenFlash('rgba(180,20,20,0.28)', 240);
+        this.screenShake(4);
+        this.hitFreeze(180);
+        break;
+      case 'skill_pre_battle_rally':  // 战前集结
+        this.emit(enemyEl, 'impact', { count: 10, offsetX: 0, offsetY: -30 });
+        this.emit(enemyEl, 'spark', { count: 8, spreadAngle: Math.PI * 2 });
+        this.screenFlash('rgba(240,192,96,0.16)', 260);
+        break;
+      case 'skill_dragon_awakening':  // 龙血觉醒
+        this.emit(enemyEl, 'fire', { count: 18 });
+        this.emit(enemyEl, 'lightning', { count: 10 });
+        this.screenFlash('rgba(240,192,96,0.26)', 320);
+        this.screenShake(5);
+        this.hitFreeze(220);
+        break;
+      case 'skill_legend_strike':  // 传说一击（终结技）
+        this.emit(enemyEl, 'fire', { count: 22 });
+        this.emit(enemyEl, 'spark', { count: 16, spreadAngle: Math.PI * 2 });
+        this.screenFlash('rgba(255,235,170,0.4)', 420);
+        this.screenShake(6);
+        this.hitFreeze(300);
+        break;
+
+      // ── 旧短名分支（保留兼容；这些 key 在本项目技能表中不存在，保留以防外部调用）──
+      case 'power_strike':
+        this.emit(enemyEl, 'impact', { count: 12 });
+        this.screenShake(2);
+        break;
+      case 'whirlwind':
+        this.emit(enemyEl, 'slash', { count: 14, spreadAngle: Math.PI * 1.5 });
+        this.emit(enemyEl, 'spark', { count: 6 });
+        break;
+      case 'battle_cry':
+        this.screenFlash('rgba(255,160,60,0.1)', 200);
+        this.emit(enemyEl, 'impact', { count: 5, offsetX: 0, offsetY: -30 });
+        break;
+      case 'last_stand':
         this.screenFlash('rgba(255,60,30,0.25)', 250);
         this.emit(enemyEl, 'fire', { count: 16 });
         this.emit(enemyEl, 'spark', { count: 10 });

@@ -9,13 +9,19 @@
     "start": "node launch.js",
     "start:safe": "node launch.js --safe-mode",
     "start:debug": "node launch.js --devtools",
-    "build:win": "electron-builder --win portable",
-    "build:win:installer": "electron-builder --win",
+    "build:win": "node tools/_build.js --win portable",
+    "build:win:installer": "node tools/_build.js --win",
+    "build:ico": "node tools/_make_icon.js",
     "test": "node tests/run_tests.js",
     "test:quick": "node tests/run_tests.js --quick",
     "test:verify": "node tests/_verify_optimization.js",
     "test:level": "node tests/verify_level_design_fixes.js",
     "test:security": "node tests/_verify_p0_security.js",
+    "test:schema": "node tests/_verify_zod_schemas.js",
+    "test:unit": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "dev:vite": "vite",
+    "build:web": "vite build",
     "lint": "eslint ."
   },
   "build": {
@@ -24,6 +30,7 @@
     "directories": {
       "output": "build"
     },
+    "electronDist": "node_modules/electron/dist",
     "extraResources": [
       {
         "from": "DragonRidgeLegend_Data",
@@ -69,6 +76,11 @@
   "devDependencies": {
     "electron": "^28.0.0",
     "electron-builder": "^24.9.0",
-    "eslint": "^10.12.0"
+    "eslint": "^10.12.0",
+    "pixi.js": "^8.23.0",
+    "preact": "^11.2.0",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0",
+    "zod": "^4.6.7"
   }
 }

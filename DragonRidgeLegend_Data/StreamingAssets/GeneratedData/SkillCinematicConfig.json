@@ -1,0 +1,27 @@
+{
+  "_comment": "技能演出动画配置（阶段 3.2/3.3）。声明哪些技能播放 H3 生成的视频演出。file 为 assets/skillvfx/ 下的文件名。key 必须与 skill_system.js 的 defs 键完全一致（带 skill_ 前缀），否则 hitSkill 的 switch 与本表都匹配不上。未列出的技能沿用 vfx_system 的轻量粒子特效。flash/shake/freeze 为叠加的屏幕特效参数（可选）。",
+  "skill_legend_strike": {
+    "file": "skill_legend_strike_2k.mp4",
+    "flash": "rgba(240,200,96,0.30)",
+    "flashDuration": 500,
+    "shake": 6,
+    "freeze": 260,
+    "muted": false
+  },
+  "skill_dragon_awakening": {
+    "file": "skill_dragon_awakening.mp4",
+    "flash": "rgba(240,192,96,0.28)",
+    "flashDuration": 480,
+    "shake": 5,
+    "freeze": 240,
+    "muted": false
+  },
+  "skill_last_stand": {
+    "file": "skill_last_stand.mp4",
+    "flash": "rgba(180,30,30,0.26)",
+    "flashDuration": 420,
+    "shake": 5,
+    "freeze": 220,
+    "muted": false
+  }
+}

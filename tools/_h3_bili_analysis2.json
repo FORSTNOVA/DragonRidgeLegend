@@ -1,0 +1,8 @@
+{
+  "video_info": [
+    {
+      "url": "https://matrix-internal-cn.oss-cn-shanghai.aliyuncs.com/user_file_upload_tmp%2F2026-10-20%2F8dfe02be-f25b-456c-bae4-cc101b31e0f7.mp4?x-oss-credential=LTAI5tKjcNxbSxktvpFqdYgH%2F20261020%2Fcn-shanghai%2Foss%2Faliyun_v4_request&x-oss-date=20261020T134226Z&x-oss-expires=3600&x-oss-signature=c623e04974430ca5bf4d4b0f3eb83f996626647273334cccdafaa702646881c7&x-oss-signature-version=OSS4-HMAC-SHA256",
+      "prompt": "这是《崩坏：星穹铁道》多个角色大招（终结技）动画的片段合集。我要用它作为参考，为一款2D回合制RPG设计技能特效动画。请具体分析：1) 开场镜头：角色特写的构图方式（仰拍/俯拍/推镜/环绕/快速剪接），背景是纯黑、剪影还是环境；2) 特效视觉母题：能量以何种形态迸发（光刃/粒子流/符文字符/雷电/冰晶/花瓣/锁链/几何阵列/刀光），颜色如何随属性变化（金/紫/蓝/红）；3) 色彩与光效：色调偏移、轮廓光、逆光、镜头光晕的使用；4) 节奏与镜头数：每个大招大约几秒、分几个节拍（起手→蓄力→爆发→余波），镜头切换频率，是否有慢动作或顿帧；5) 打击感：命中瞬间屏幕震动、径向模糊、白色闪光、冲击波环、粒子四散的具体表现；6) 收尾：如何淡出或切回战斗画面；7) 整体风格关键词（如高对比、电影感、二次元、粒子密度、色彩饱和度）。请给出可直接用于写生成 prompt 的具体描述。"
+    }
+  ]
+}

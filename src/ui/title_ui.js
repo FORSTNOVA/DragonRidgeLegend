@@ -122,7 +122,10 @@ const TitleUI = {
     window.Renderer.renderStats();
     window.Game.saveGame(0);
     document.getElementById('title-screen').style.display = 'none';
-    document.getElementById('game').style.display = 'block';
+    // 修复（2026-10-16）：必须用 flex —— #game 的 CSS 是 column flexbox，
+    // 内联 'block' 会覆盖它，导致纵向 flex 完全失效、子项从不收缩、
+    // 底部操作栏被顶出视口（1280x720 实测溢出）。详见 main.css #game 注释。
+    document.getElementById('game').style.display = 'flex';
     window.Renderer.setScene('town');
     DialogUI.showIntro();
   },
@@ -188,7 +191,8 @@ const TitleUI = {
     }
     window.Game.addLog('📂 从' + (slot === 0 ? '自动存档' : '存档槽' + slot) + '读取成功！', 'heal');
     this.hide();
-    document.getElementById('game').style.display = 'block';
+    // 修复（2026-10-16）：同 startNewGame —— 用 flex 保留 #game 的纵向 flexbox
+    document.getElementById('game').style.display = 'flex';
     window.Renderer.renderStats();
     TownUI.show();
   },

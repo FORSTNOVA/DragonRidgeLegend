@@ -229,8 +229,18 @@ class Renderer {
   }
 
   setPanel(title, html) {
+    if (window.DRL && window.DRL.PreactUI && typeof window.DRL.PreactUI.unmountPreactPanel === 'function') {
+      window.DRL.PreactUI.unmountPreactPanel();
+    }
     document.getElementById('panel-title').textContent = title;
     document.getElementById('action-content').innerHTML = html;
+  }
+
+  mountComponent(title, vnode) {
+    if (window.DRL && window.DRL.PreactUI && typeof window.DRL.PreactUI.mountPreactPanel === 'function') {
+      return window.DRL.PreactUI.mountPreactPanel(title, vnode, 'action-content');
+    }
+    return false;
   }
 
   setStory(html) {
@@ -355,7 +365,8 @@ class Renderer {
   }
 
   updateQuest(desc) {
-    document.getElementById('quest-desc').textContent = desc;
+    var el = document.getElementById('quest-desc');
+    if (el) el.textContent = desc || '';
   }
 
   async refresh() {
@@ -406,3 +417,11 @@ class Renderer {
 }
 
 DRL.register('Renderer', new Renderer());
+
+if (window.Events) {
+  window.Events.on('quest:updated', function() {
+    var q = window.Game && window.Game.currentQuest;
+    if (!q || !window.Renderer) return;
+    window.Renderer.updateQuest(q.desc || q.name || '');
+  });
+}

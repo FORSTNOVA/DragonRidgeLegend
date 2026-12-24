@@ -417,9 +417,9 @@ class AudioSystem {
     this._currentBgmKey = bgmKey;
 
     if (oldNodes.length > 0) {
-      // 立即停止旧振荡器 + 淡出
       oldNodes.forEach(n => {
         try {
+          if (n._cleanup) n._cleanup();
           if (n.oscillator) { n.oscillator.stop(); n.oscillator.disconnect(); }
           if (n.source) { n.source.stop(); n.source.disconnect(); }
           try { n.disconnect(); } catch(e) {}
