@@ -43,7 +43,8 @@ public partial class Main
     {
         await Frame();
         await Frame();
-        await Press("New", "Story");
+        await Press("New", "TrialRules");
+        await Press("Standard", "Story");
         await Seek(() => Hero.Stage == Stage.Answer, "elena");
         await Shot("01-Elena", 3.6);
         await Press("Answer0", "Story");

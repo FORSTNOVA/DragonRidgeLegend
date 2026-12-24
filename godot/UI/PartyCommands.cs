@@ -16,7 +16,9 @@ public partial class Main
         // 顶部标题与敌方目标提示
         Type("伙伴指令", 146, 80 + inset, 220, 44, 32, Cream, H.Left, true);
 
-        string foeInfo = _game.HasRear
+        string foeInfo = _game.Airborne
+            ? $"前排   火蜥蜴 ×{_game.Dragon.Guards.Count}     后排   {_game.Foe.Name}（生命 {_game.Battle.Health}）"
+            : _game.HasRear
             ? $"前排：{_game.Foe.Name}     后排：{_game.Rear.Name}（生命 {_game.RearHealth}）"
             : $"当前目标：{_game.Foe.Name}";
         Type(foeInfo, 380, 78 + inset, 914, 28, 18, Amber, H.Right);
@@ -49,8 +51,10 @@ public partial class Main
             Type(inFront ? "前排" : "后排", cx + 254, cy + 12, 56, 26, 16, inFront ? Amber : Fog);
 
             string status = $"生命 {ally.Hp}/{fellow.Hp}";
+            if (_game.Inspired(key)) status += " · 鼓舞";
             if (ally.Stun > 0) status += " · 眩晕";
             if (ally.Poison > 0) status += $" · 毒{ally.Poison}";
+            if (_game.MarksOn(key)>0) status += $" · 侵蚀{_game.MarksOn(key)}";
             bool impaired = ally.Hp <= 0 || ally.Stun > 0 || ally.Poison > 0;
             Type(status, cx + 312, cy + 12, 238, 26, 16, impaired ? Coral : Mint, H.Right);
 

@@ -28,14 +28,26 @@ public partial class Main
         Put(owner, new TextureRect { Texture = img, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.Scale }, x, y, w, h);
 
+    // The viewport is rebuilt per page. Reuse immutable resources for the
+    // lifetime of this scene instead of allocating a native resource per label.
+    private readonly Dictionary<(int, Color, bool, bool), LabelSettings> _types = [];
+    private readonly Dictionary<(float, float, bool), GradientTexture2D> _shades = [];
+    private readonly Theme _regular = Buttons(false);
+    private readonly Theme _primary = Buttons(true);
+
     private void Fade(float x, float y, float w, float h, float a, float b, bool across = false)
     {
-        var shade = new GradientTexture2D
+        var key = (a,b,across);
+        if (!_shades.TryGetValue(key, out var shade))
         {
-            Width = across ? 256 : 1, Height = across ? 1 : 256,
-            Gradient = new Gradient { Colors = [new Color(new Color("04121e"), a), new Color(new Color("04121e"), b)] },
-            FillTo = across ? Vector2.Right : Vector2.Down
-        };
+            using var ramp = new Gradient { Colors = [new Color(new Color("04121e"), a), new Color(new Color("04121e"), b)] };
+            shade = new GradientTexture2D
+            {
+                Width = across ? 256 : 1, Height = across ? 1 : 256,
+                Gradient = ramp, FillTo = across ? Vector2.Right : Vector2.Down
+            };
+            _shades.Add(key,shade);
+        }
         Image(_page, shade, x, y, w, h);
     }
 
@@ -43,14 +55,20 @@ public partial class Main
         Put(_page, new ColorRect { Color = color }, x, y, width, height);
 
     private Label Type(string value, float x, float y, float w, float h, int size, Color color,
-        H align = H.Left, bool heading = false, bool wrap = false, Control? parent = null)
+        H align = H.Left, bool heading = false, bool wrap = false, Control? parent = null, bool outline = false)
     {
-        var settings = new LabelSettings
+        var key = (size,color,heading,outline);
+        if (!_types.TryGetValue(key, out var settings))
         {
-            Font = heading ? _serif : _sans, FontSize = size, FontColor = color,
-            LineSpacing = 5, ShadowColor = new Color(.01f, .04f, .07f, heading ? .8f : .54f),
-            ShadowSize = heading ? 4 : 2, ShadowOffset = new Vector2(0, heading ? 2 : 1)
-        };
+            settings = new LabelSettings
+            {
+                Font = heading ? _serif : _sans, FontSize = size, FontColor = color,
+                LineSpacing = 5, ShadowColor = new Color(.01f, .04f, .07f, heading ? .8f : .54f),
+                ShadowSize = heading ? 4 : 2, ShadowOffset = new Vector2(0, heading ? 2 : 1),
+                OutlineSize = outline ? 8 : 0, OutlineColor = new Color("192435")
+            };
+            _types.Add(key,settings);
+        }
         var label = new Label
         {
             Text = value, LabelSettings = settings, HorizontalAlignment = align,
@@ -78,7 +96,7 @@ public partial class Main
 
     private void Box(float x, float y, float w, float h, float alpha = .93f, bool strong = false)
     {
-        var style = Plate(strong);
+        using var style = Plate(strong);
         style.BgColor = new Color(new Color("0a2128"), alpha);
         var panel = Put(_page, new Panel(), x, y, w, h);
         panel.AddThemeStyleboxOverride("panel", style);
@@ -108,7 +126,8 @@ public partial class Main
         {
             Name = id, Text = title, Disabled = !enabled, FocusMode = FocusModeEnum.None
         };
-        Dress(b, main);
+        b.Theme = main ? _primary : _regular;
+        b.MouseDefaultCursorShape = CursorShape.PointingHand;
         b.AddThemeFontOverride("font", _sans);
         b.AddThemeFontSizeOverride("font_size", size);
         b.AddThemeColorOverride("font_color", main ? Cream : IvoryWarm);
@@ -155,6 +174,8 @@ public partial class Main
     // Atlas regions follow each silhouette. The dragon spans a wider cell than the two flanking sprites.
     private static readonly Dictionary<string, Rect2[]> Atlases = new()
     {
+        ["Patrol"] = [new(39,3,845,853), new(1061,455,633,399)],
+        ["Voidling"] = [new(0,175,1254,884)],
         ["Allies"] = [new(11,13,462,476), new(521,5,496,486), new(1031,9,501,478), new(1,505,494,494), new(517,503,472,501), new(1021,506,466,499)],
         ["Fighters"] = [new(5,48,598,566), new(627,84,623,488), new(18,712,605,489), new(639,716,609,477)],
         ["Foes1"] = [new(23,64,465,412), new(491,51,491,432), new(1048,30,475,457), new(12,564,485,426), new(528,624,490,367), new(1028,527,498,473)],

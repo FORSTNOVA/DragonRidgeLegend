@@ -39,4 +39,31 @@ const chapter={
 };
 chapter.World=require("./World.cjs")({read,d,text,chapter,project});
 chapter.Guild=require("./Guild.cjs")({read,text,chapter,project});
+chapter.Awards=Object.values(read("GeneratedData_Achievement/AchievementConfig")).map(a=>({
+    Key:a.key,Name:text(a.nameKey),Description:text(a.descKey),Condition:a.conditionType,Parameter:a.conditionParam
+}));
+const finalBoss = fs.readFileSync(path.join(project,"../src/engine/battle_boss_ai.js"),"utf8");
+const knight = finalBoss.match(/var frenzyLines = \[([\s\S]*?)\];/)[1];
+chapter.Frenzy = [...knight.matchAll(/'💬 "([^"]+)"'/g)].map(m=>m[1]);
+if(chapter.Frenzy.length!==4) throw Error("Mordred monologue changed");
+const rewards = read("GeneratedData_Achievement/AchievementReward");
+const titles = Object.values(d("TitleConfig"));
+chapter.Prizes = Object.values(rewards).map(row=>{
+    const award = read("GeneratedData_Achievement/AchievementConfig")[row.achieveKey];
+    if (!["gold","potion","title"].includes(row.rewardType)) throw Error("Unsupported reward "+row.achieveKey);
+    const title = row.rewardType==="title";
+    return {Key:award.key,Kind:row.rewardType,Amount:title?0:+row.rewardAmount,
+        Title:title?titles.find(t=>t.key===row.rewardKey)["zh-CN"]:""};
+});
+chapter.Conversations = Object.values(read("GeneratedData_Npc/NpcDialogue")).map(row=>{
+    const speaker = read("GeneratedData_Npc/NpcConfig")[row.npcKey];
+    const lines = {...row.conditionalDialogues,default:row.defaultTextKey};
+    // This row is named with a suffix in LocalText_zh-CN.
+    const lookup = id=>id==="dialogue_hans_level4"?"dialogue_hans_level4_text":id;
+    return {Key:speaker.key,Lines:Object.fromEntries(Object.entries(lines).map(([rule,id])=>[rule,text(lookup(id))]))};
+});
+chapter.Schedule=require("./Schedule.cjs")({d,text});
+chapter.PotionRatio=+d("ConsumableConfig").consumable_potion.healPercent;
+Object.assign(chapter,require("./Rules.cjs")({d,text,parameters}));
 fs.writeFileSync(path.join(project,"Data/Chapter.json"),JSON.stringify(chapter,null,2)+"\n");
+require("./Bindings.cjs")({chapter,read,d,project});

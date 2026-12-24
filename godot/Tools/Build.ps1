@@ -1,4 +1,4 @@
-param([switch]$Export)
+param([switch]$Export,[switch]$StressExit)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 if ([string]::IsNullOrWhiteSpace($env:GODOT4_MONO_DIR)) {
@@ -18,20 +18,37 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Campaign logic tests failed' }
     & $godot --headless --language en --import
     if ($LASTEXITCODE -ne 0) { throw 'Resource import failed' }
-    $result = & $godot --headless --verbose --quit-after 14000 -- --forest-test 2>&1
-    $exitCode = $LASTEXITCODE
-    $result | Select-String -Pattern 'DRL_|ERROR:|WARNING:'
-    if ($exitCode -ne 0 -or ($result -match 'ERROR:|WARNING:')) { throw 'Godot playthrough failed' }
-    foreach ($pass in 'DRL_PASS','DRL_FOREST_PASS','DRL_RESUME_PASS','DRL_CAMPAIGN_PASS','DRL_TRIAL_PASS','DRL_PAGES_PASS','DRL_PARTY_PASS','DRL_SQUAD_END_PASS','DRL_KEYS_PASS') {
-        if (!($result -match $pass)) { throw "Godot did not complete $pass" }
+    function Invoke-Playthrough([string]$Name, [string[]]$Flags, [string[]]$Markers, [string[]]$EngineArgs = @()) {
+        $result = & $godot --headless --verbose --quit-after 14000 @EngineArgs -- --forest-test @Flags 2>&1
+        $exitCode = $LASTEXITCODE
+        $result | Select-String -Pattern 'DRL_.*PASS|DRL_FAIL|ERROR:|WARNING:'
+        if ($exitCode -ne 0 -or ($result -match 'ERROR:|WARNING:|Leaked instance|resources still in use')) { throw "Godot $Name walkthrough failed" }
+        foreach ($pass in @('DRL_PASS') + $Markers) {
+            if (!($result -match $pass)) { throw "$Name walkthrough did not complete $pass" }
+        }
     }
-    $party = & $godot --headless --verbose --quit-after 7000 -- --forest-test --party-reel 2>&1
-    $exitCode = $LASTEXITCODE
-    $party | Select-String -Pattern 'DRL_|ERROR:|WARNING:'
-    if ($exitCode -ne 0 -or ($party -match 'ERROR:|WARNING:')) { throw 'Godot party walkthrough failed' }
-    foreach ($pass in 'DRL_PASS','DRL_WEEK_PASS','DRL_BOND_PASS','DRL_PARTY_PASS','DRL_SQUAD_END_PASS') {
-        if (!($party -match $pass)) { throw "Party walkthrough did not complete $pass" }
+    Invoke-Playthrough 'Campaign' @() @(
+        'DRL_FOREST_PASS','DRL_BADGE_PASS','DRL_RESUME_PASS','DRL_CAMPAIGN_PASS','DRL_TRIAL_PASS',
+        'DRL_PAGES_PASS','DRL_TOWN_PASS','DRL_SHOWDOWN_PASS','DRL_PARTY_PASS','DRL_SQUAD_END_PASS','DRL_KEYS_PASS'
+    )
+    Invoke-Playthrough 'Story' @('--story-reel') @('DRL_REEL_END')
+    Invoke-Playthrough 'Party' @('--party-reel') @(
+        'DRL_WEEK_PASS','DRL_BOND_PASS','DRL_PARTY_PASS','DRL_SQUAD_END_PASS','DRL_REEL_END'
+    )
+    Invoke-Playthrough 'Legacy' @('--legacy-reel') @(
+        'DRL_SLOTS_PASS','DRL_TACTICS_PASS','DRL_PRIZES_PASS','DRL_LEGACY_PASS','DRL_REEL_END'
+    )
+    if ($StressExit) {
+        # Force game time to outrun the dummy mixer. Each iteration has to
+        # release the C# bindings cleanly after the in-game pass marker.
+        $fast = @('--fixed-fps','60','--audio-driver','Dummy')
+        foreach ($n in 1..3) {
+            Invoke-Playthrough "Party exit $n" @('--party-reel') @('DRL_SQUAD_END_PASS','Unloading: Finished disposing tracked instances') $fast
+            Invoke-Playthrough "Legacy exit $n" @('--legacy-reel') @('DRL_LEGACY_PASS','Unloading: Finished disposing tracked instances') $fast
+        }
+        'DRL_EXIT_PASS 6 fast playthroughs and clean shutdowns'
     }
+    & "$PSScriptRoot\TestPacks.ps1"
     if ($Export) {
         & $godot --headless --language en --export-release 'Windows Desktop' playtest/DragonRidge.exe
         if ($LASTEXITCODE -ne 0) { throw 'Windows export failed' }

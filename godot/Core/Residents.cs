@@ -144,7 +144,7 @@ public sealed partial class Adventure
         bond.Affection += gain;
         bond.Closeness += rapport;
         var extra = rapport == 0 ? "" : $"，羁绊 +{rapport / 10d:0.0}";
-        S.Message = $"{who.Name} · {action}，好感 +{gain}{extra}。{detail}";
+        Announce($"{who.Name} · {action}，好感 +{gain}{extra}。{detail}");
         ScheduleBond(key);
     }
 

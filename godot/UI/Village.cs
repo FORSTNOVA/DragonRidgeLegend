@@ -38,6 +38,8 @@ public partial class Main
         Line(87, 446, 286);
         Type($"心情   {Hero.Mood}", 87, 459, 145, 44, 19, Fog);
         Type($"疲劳   {Hero.Fatigue}", 236, 459, 137, 44, 19, Fog, H.Right);
+        Type(_game.MoodTier.Label, 87, 491, 145, 24, 15, Hero.Mood < 40 ? Coral : Mint);
+        Type(_game.FatigueTier.Label, 236, 491, 137, 24, 15, Hero.Fatigue >= 60 ? Coral : Mint, H.Right);
         void Row(string name, string value, float y, Color color)
         {
             Type(name, 87, y, 105, 34, 18, Fog);
@@ -48,10 +50,11 @@ public partial class Main
         Type("主线", 461, 473, 70, 38, 19, Amber, H.Left, true);
         Type(_game.Guide, 534, 473, 657, 38, 19, Cream);
         Btn("Journal", "旅途手记", 1201, 466, 165, 53, Journal, false, 19, true, Key.J);
-        Btn("ShopGear", "武器防具", 1201, 160, 184, 54, Armory, false, 20, true, Key.B);
-        Btn("Notes", "城镇见闻", 1201, 226, 184, 54, Rumors, false, 20, true, Key.T);
+        Btn("ShopGear", "武器防具", 1201, 136, 184, 48, Armory, false, 19, true, Key.B);
+        Btn("Notes", "城镇见闻", 1201, 194, 184, 48, Rumors, false, 19, true, Key.T);
+        Btn("Chapel", "女神殿   G", 1201, 252, 184, 48, Chapel, false, 19, true, Key.G);
         if (_game.G.Weekly != null)
-            Btn("Bulletin", "本周周报   Y", 1201, 292, 184, 54, () => Weekly(Village), false, 19, true, Key.Y);
+            Btn("Bulletin", "本周周报   Y", 1201, 310, 184, 48, () => Weekly(Village), false, 19, true, Key.Y);
         int ready = _game.Companions.Count(m => _game.JoinReason(m.Key) == "");
         string state = ready > 0 ? $"可邀请 {ready}" : $"同行 {_game.G.Lineup.Count}";
         Btn("Party", $"同伴营地  ·  {state}", 435, 375, 269, 57, () => Party(), ready > 0, 19, true, Key.P);
@@ -69,9 +72,10 @@ public partial class Main
         Line(84, 643, 1269);
         void Job(Errand id, string name, string icon, string help, float x, Key key) =>
             Inlay(id.ToString(), name, x, 661, 219, 82, icon, help, () => Advance(() => _game.Do(id)), false, _game.Can(id), key);
-        Job(Errand.Smith, "铁匠铺", "smith", "行动 2  ·  赚 30 金", 84, Key.Key1);
-        Job(Errand.Study, "战斗课程", "study", "行动 2  ·  练体魄", 317, Key.Key2);
-        Job(Errand.Inn, "旅店休息", "inn", $"行动 1  ·  {_game.InnPrice} 金", 550, Key.Key3);
+        Job(Errand.Smith, _game.SmithJob.Name, "smith", $"行动 {_game.SmithJob.Cost}  ·  赚 {_game.SmithJob.Income} 金", 84, Key.Key1);
+        var combat = _data.Schedule.Jobs["combat"];
+        Job(Errand.Study, combat.Name, "study", $"行动 {combat.Cost}  ·  练体魄", 317, Key.Key2);
+        Job(Errand.Inn, _game.InnRest.Name, "inn", $"行动 {_game.InnRest.Cost}  ·  {_game.InnPrice} 金", 550, Key.Key3);
         Job(Errand.Shop, "购买药水", "potion", $"每瓶 {_game.PotionPrice} 金", 783, Key.Key4);
         if (Hero.Visits == 0)
             Inlay("Explore", "前往低语森林", 1016, 661, 337, 82, "trees", _game.TravelNote(_game.Area),
@@ -81,13 +85,17 @@ public partial class Main
                 () => World(Hero.Path.Town), true, true, Key.Enter);
     }
 
-    private void Destination(Region region, Action back)
+    private void Destination(Region region, Action back, bool patrol = false)
     {
         Refresh("Destination", region.Art, .85f, .91f, .5f);
-        Type($"{_game.Map.Towns[region.Town].Name}     /     {(region.Secret ? "秘境" : "野外探索")}     /     Lv. {region.Level}",
+        var mode = _game.L.Classic ? $"险境   × {region.Scale:0.##}" : "旅途";
+        Type($"{_game.Map.Towns[region.Town].Name}     /     {(region.Secret ? "秘境" : "野外探索")}     /     Lv. {region.Level}    /    {mode}",
             70, 50, 785, 36, 18, Amber);
-        Type(region.Name, 67, 95, 640, 78, 52, Cream, H.Left, true);
-        Type(region.Desc, 71, 187, 675, 96, 22, Cream, H.Left, false, true);
+        Type(patrol ? "深林巡猎" : region.Name, 67, 95, 640, 78, 52, Cream, H.Left, true);
+        if (region.Key == "woods" && Hero.Path.Entered.Contains("woods"))
+            Btn("Patrol", patrol ? "返回林缘" : Hero.Level < 3 ? "3 级开放深林巡猎" : "深林巡猎   ·   X", 1060, 77, 300, 59,
+                () => Destination(region, back, !patrol), patrol, 19, Hero.Level >= 3, Key.X);
+        Type(patrol ? "3 级可追踪暗影游侠，4 级起可能遭遇暗影狼崽。" : region.Desc, 71, 187, 675, 96, 22, Cream, H.Left, false, true);
         string target = _game.Hunt(region);
         if (target != "")
         {
@@ -100,15 +108,15 @@ public partial class Main
             target == "void_voice" ? "先击败虚空之声，再挑战魔龙" : "点击敌人查看情报";
         Type(tip, 616, 334, 709, 41, 18, Fog, H.Right);
         Line(107, 389, 1218);
-        var roster = region.Roster();
+        var roster = patrol ? _game.PatrolRoster : region.Roster();
         float w = 1240f / roster.Length;
         for (int i = 0; i < roster.Length; i++)
         {
             int index = roster[i];
-            var monster = _data.Foes[index];
+            var monster = _game.EnemyAt(index, region);
             float x = 100 + w * i;
             var card = Btn("File" + index, "", x + 6, 403, w - 12, 239,
-                () => Dossier(monster, () => Destination(region, back)));
+                () => Dossier(monster, () => Destination(region, back, patrol)));
             var inner = Surface(card, 0, 0, w - 12, 239);
             float center = (w - 12) / 2;
             Enemy(inner, monster, center, 150, 188, 139);
@@ -121,7 +129,7 @@ public partial class Main
         Btn("Cancel", "返 回", 861, 705, 187, 62, back, false, 21, true, Key.Escape);
         bool can = _game.CanGo(region);
         Btn("Depart", can ? $"出 发    ·    行动 -{region.Cost}" : _game.TravelNote(region),
-            1066, 705, 304, 62, () => Advance(() => _game.Depart(region.Key)), true, 21, can, Key.Enter);
+            1066, 705, 304, 62, () => Advance(() => _game.Depart(region.Key, patrol)), true, 21, can, Key.Enter);
     }
 
     private void Dossier(Monster monster, Action back)

@@ -43,7 +43,7 @@ static class WeeklyEvents
         check(surge.P.Read.IndexOf("level_5")>=0 && surge.P.Read.IndexOf("level_5")<surge.P.Read.IndexOf("level_6") &&
             !surge.GrowthRecaps().Any(),"intermediate level survives report reload");
 
-        var volcano = CompanionRoute.Prepare(data,701);
+        var volcano = CompanionRoute.Prepare(data,752);
         volcano.Save(path);
         normal = Adventure.Load(data,path);
         ChapterRoute.PassWeek(volcano);
@@ -100,8 +100,16 @@ static class WeeklyEvents
                     check(read.S.Health == a.S.Health && read.S.Gold == a.S.Gold && read.G.Blessings == a.G.Blessings,
                         "automatic reward unchanged at reload");
                     if (item.Key == "rainy_week")
+                    {
                         check(Math.Abs(a.CourseFactor("agility") / a.CourseFactor("magic") - .7) < 1e-8 &&
                             a.CourseFactor("magic") == a.CourseFactor("books"), "rain affects outdoor training only");
+                        check(read.SoundFor("Ashford").Ambience == "ashford_village_rain" &&
+                            read.SoundFor("Whisper").Ambience == "forest_rain" &&
+                            read.SoundFor("Plains").Ambience == "plains_rain", "rain cues survive a weekly save");
+                        read.S.Actions = 2;
+                        check(read.SoundFor("Ashford").Ambience == "ashford_village_rain" &&
+                            read.SoundFor("Capital").Ambience == "capital_night", "rain before night where available");
+                    }
                     if (item.Key == "market_discount")
                         check(a.PotionPrice == (int)(data.PotionCost * (1-a.CharmDiscount)) * 8 / 10 &&
                             a.InnPrice == (int)(Math.Min(data.InnCost + a.S.Level * data.InnStep,data.InnCap) *
@@ -168,7 +176,7 @@ static class WeeklyEvents
                 }
             }
             a.LeaveWeek();
-            while (a.S.Stage == Stage.Story) a.ReadPage(true);
+            while (a.S.Stage is Stage.Story or Stage.Crossroad) ChapterRoute.Step(a,0);
             if (item != null) check(a.P.Read.Count(s => s == "week_" + item.Key) == 1, "one journal entry");
         }
 

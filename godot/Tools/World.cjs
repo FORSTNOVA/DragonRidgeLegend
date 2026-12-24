@@ -76,6 +76,17 @@ module.exports = function world({read, d, text, chapter, project}) {
     add("mordred_win","银发剑士的誓言","Mordred",segment(peak,"node_mordred_defeat"));
     add("dragon_intro","封印之间","Netharion",segment(peak,"node_dragon_speech"));
     add("dragon_win","三百年之战","Peak",segment(peak,"node_dragon_defeat"));
+    const facilities = js("ui/town_ui");
+    const guildBranches = [...facilities.slice(facilities.indexOf("TownUI._showGuildHall ="),facilities.indexOf("TownUI._showAcademy ="))
+        .matchAll(/冒险者公会 — ([^<]+)<\/div>[\s\S]*?<p class="[^"]+">([^<]+)<\/p>/g)];
+    if (guildBranches.length!==3) throw Error("Guild offices changed");
+    for(const [i,key] of ["boulder","luminara","capital"].entries()) {
+        const [,office,body]=guildBranches[i];
+        add("guild_"+key, "冒险者公会 · "+office, ["Boulder","Luminara","Capital"][i], narrative(body));
+    }
+    const palace = facilities.match(/艾尔德兰王宫<\/div>[\s\S]*?<p class="[^"]+">([^<]+)<\/p>[\s\S]*?⚜ ([^<]+)<\/span>/);
+    if(!palace) throw Error("Royal palace text changed");
+    add("palace","艾尔德兰王宫","Capital",narrative(palace[1]+"<br>"+palace[2]));
     const travel = js("ui/town_ui").match(/TownUI\._travelStories = \{([\s\S]*?)\};/)[1];
     const zonesSource = js("ui/zone_ui"), finale = js("engine/ending_system");
     const entrances = zonesSource.match(/const narratives = \{([\s\S]*?)\};/)[1];
@@ -108,18 +119,50 @@ module.exports = function world({read, d, text, chapter, project}) {
     if(!defeat)throw Error("Missing defeat text");
     add("revival","女神的眷顾","Ashford",narrative(defeat[1]+defeat[2]));
     add("decision","深渊裂隙","Peak",narrative(bossIntro[1]));
-    const endNames={corruption:"DarkEnd",sacrifice:"LightEnd",purification:"GoldEnd"};
+    const endNames={
+        corruption:["DarkEnd","吞噬裂隙中的暗影"],
+        sacrifice:["LightEnd","摆脱暗蚀，选择毁灭裂隙"],
+        purification:["GoldEnd","摆脱暗蚀，选择净化魔龙"],
+        hermit_sword:["SwordEnd","立下剑之誓，最后放下英雄之刃"],
+        hermit_wisdom:["SageEnd","立下书之誓，最后放下英雄之刃"],
+        mortal:["MortalEnd","立下归乡誓愿，最后放下英雄之刃"]
+    };
     const endings = [];
-    const extra = {};
     for(const x of finale.matchAll(/ending_(\w+): \{\s*title: '([^']+)',\s*subtitle: '([^']+)',\s*sceneText: '(.+)',/g)){
         const [_,id,title,sub,lines] = x;
-        if (Object.hasOwn(endNames,id)) {
-            add("end_"+id,title,endNames[id],narrative(lines));
-            endings.push({Key:id,Title:title,Tag:sub,Art:endNames[id]});
-        } else extra[id] = {title,sub,lines:paginate(lines)};
+        const [Art,Hint]=endNames[id];
+        add("end_"+id,title,Art,narrative(lines));
+        endings.push({Key:id,Title:title,Tag:sub,Art,Hint});
     }
-    if(endings.length !== 3 || Object.keys(extra).length !== 3) throw Error("Ending tables changed");
-    fs.writeFileSync(path.join(project, "Docs/UnlinkedEndings.json"),JSON.stringify(extra,null,2)+"\n");
+    if(endings.length !== 6) throw Error("Ending tables changed");
+    const dreams = [...js("ui/shop_ui").matchAll(/dreamText = '([^']+)';/g)].map(m=>m[1]).filter(Boolean);
+    if(dreams.length!==4)throw Error("Inn scenes changed");
+    const nights = [
+        ["dream_dragon","云层之上","Silver"],["dream_goddess","骄傲的眼泪","Sanctuary"],
+        ["dream_call","遥远的呼唤","Dream"],["dream_rest","一夜无梦","Ashford"]
+    ];
+    nights.forEach(([key,name,art],i)=>add(key,name,art,narrative(dreams[i])));
+    const [,introPlus] = js("ui/dialog_ui").match(/newGamePlus\(\) \{[\s\S]*?setStory\('([^']+)'\);/);
+    add("new_plus","重返阿什福德","Dawn",narrative(introPlus));
+    const wards=[...finale.matchAll(/auto: true,\s*msg: '([^']+)'/g)];
+    if(wards.length!==3)throw Error("Expected three trials of will");
+    for(const [i,id] of ["first","second","final"].entries())
+        add("ward_"+id,"不动的意志", i===2?"Crypt":"Dream",narrative(wards[i][1]));
+    // The original defines these route flags without playable prompts.
+    for (const [key,title,art,body] of [
+        ["way_vow","村口的誓言","Oath","艾伦把磨得发亮的旧剑搁在书上。“记住你为什么出发，里奥。等你走到最后一扇门前，才会知道该把什么带回家。”"],
+        ["way_warning","银发剑士的警告","Mordred","莫德雷德拦在矿道口，手腕上的暗纹隐隐作痛。“听我说。别循着那串脚印走。今晚，议会在等你。”"],
+        ["way_village","两处火光","Boulder","暗影幼龙掠过山脊。山下的警钟随即响起，火星沿着木屋的檐角蹿上去。你只能赶上一处。"],
+        ["way_first","梦中的低语","Dream","“把你最害怕的那件事交给我。等你醒来，谁也伤不了你。”窗外的月光停在剑上，像一只睁开的眼睛。"],
+        ["way_second","裂隙的回声","Cavern","裂隙深处传来低语。“你还要一个人走多久？让我替你握一会儿剑吧。”"],
+        ["way_final","深渊的邀请","Crypt","“你已经走到了这里。”奈萨里奥的影子从石壁上探出手。“还差最后一步。把你的名字留下，我就把我的力量给你。”"],
+        ["claimed","暗蚀蔓延","Dream","梦里的那句话终于有了回音。你低下头，看到第二道暗纹顺着手心爬上剑柄。女神像前，也许还有挽回的机会。"],
+        ["awaken_blade","第一缕微光","Blade","英雄之刃在你手中发出了第一缕微光！剑开始觉醒了！"],
+        ["contract","龙之契约","Silver","龙之契约缔结！银翼的生命力与你的命印开始共鸣！"],
+        ["mine_scale","矿脉中的鳞片","Mine","在矿脉深处发现了一块龙鳞碎片——泛着银白色的光泽！"],
+        ["visit_dream_realm","梦境回廊","Dream","床边的篝火还亮着，脚下却已是倒悬的天穹。远处有两个影子，一次次试着从裂隙中攀上来。"],
+        ["inscriptions","第五行龙语","Ruins","五片铭文拼成了一句话。你原以为那是束缚巨龙的咒语，读出来时才发现，那是一个人向朋友许下的承诺。"]
+    ])add(key,title,art,narrative(body));
     add("afterlight","守夜人的归途","GoldEnd",narrative(levels._completed.text));
     const returning = segment(home,home.startNode);
     // The expanded level script records Allen's death at the summit. Treat the old
@@ -160,8 +203,21 @@ module.exports = function world({read, d, text, chapter, project}) {
             GoldMin:t.gold[0],GoldMax:t.gold[1],Special:t.special,Story:story,Frame:index,Atlas:"Foes"+(sheet+1),
             Boss:t.boss,Dodge:Object.hasOwn(t,"dodge")?t.dodge:0});
     }
+    // Append to preserve all previous save indices.
+    const spawn=monsters.void_spawn;
+    chapter.Foes.push({Key:"void_spawn",Weight:0,Name:spawn.name,Hp:spawn.hp,Attack:spawn.atk,
+        Defense:spawn.def,Experience:spawn.xp,GoldMin:spawn.gold[0],GoldMax:spawn.gold[1],Special:spawn.special,
+        Story:plain(spawn.story),Frame:0,Atlas:"Voidling",Boss:spawn.boss,Dodge:spawn.dodge});
+    for (const [frame,key] of ["shadow_ranger","shadow_wolf_pup"].entries()) {
+        const t=monsters[key];
+        chapter.Foes.push({Key:key,Weight:frame===0?7:6,Name:t.name,Hp:t.hp,Attack:t.atk,Defense:t.def,
+            Experience:t.xp,GoldMin:t.gold[0],GoldMax:t.gold[1],Special:t.special,Story:plain(t.story),
+            Frame:frame,Atlas:"Patrol",Boss:t.boss,Dodge:t.dodge});
+    }
     const index=k=>{const i=chapter.Foes.findIndex(f=>f.Key===k);if(i===-1)throw Error("Unknown foe "+k);return i};
     const townData=d("TownConfig"), allZones=d("ZoneConfig"), pools=d("EnemyPoolConfig");
+    const regionValues=js("engine/battle_system").match(/_getZoneMultiplier\(zoneKey\)\s*\{[\s\S]*?var multipliers\s*=\s*\{([^}]+)\}/)[1];
+    const multipliers=Object.fromEntries([...regionValues.matchAll(/(\w+):\s*([\d.]+)/g)].map(m=>[m[1],Number(m[2])]));
     const regions=[],towns=[];
     for(const key of Object.keys(townArt)){
         const t=townData[key],art=townArt[key], flags=[];
@@ -178,9 +234,10 @@ module.exports = function world({read, d, text, chapter, project}) {
         for (const z of [...t.zones,...t.hiddenZones]){
             const area=z.key,cfg=allZones["zone_"+area],bg=areaArt[area];
             if(z.minLvl!==+cfg.minLevel)throw Error("Mismatched unlock level "+area);
+            if(!Object.hasOwn(multipliers,area))throw Error("Missing zone multiplier "+area);
             const groups=pools[area].formations.map(x=>({Weight:x.weight,Members:x.front.concat(x.back).map(index)}));
             regions.push({Key:area,Town:towns.length-1,Name:z.name,Desc:z.desc,Level:z.minLvl,Art:bg,Cost:area==="peak"?3:2,
-                Secret:t.hiddenZones.includes(z),Groups:groups});
+                Secret:t.hiddenZones.includes(z),Scale:multipliers[area],Groups:groups});
             if(area!=="woods"){
                 let pages;
                 if(area==="cavern")pages=segment(cave,cave.startNode);
@@ -190,6 +247,9 @@ module.exports = function world({read, d, text, chapter, project}) {
             }
         }
     }
+    regions.push({Key:"dream_realm",Town:1,Name:"梦境回廊",Desc:"从旅店的梦里，再次走入那片倒悬的天穹。",
+        Level:13,Art:"Dream",Cost:2,Secret:true,Scale:1,
+        Groups:pools.dream_realm.formations.map(x=>({Weight:x.weight,Members:x.front.concat(x.back).map(index)}))});
     const mission=Object.values(s("QuestConfig")).map(x=>({Key:x.questKey,Name:text(x.nameKey),Brief:text(x.descKey)}));
     const armor=Object.values(d("ArmorConfig")).map(x=>({Name:text(x.nameKey),Price:+x.cost,Bonus:+x.defBonus}));
     const weapons=Object.values(d("WeaponConfig")).map(x=>({Name:text(x.nameKey),Price:+x.cost,Bonus:+x.atkBonus}));

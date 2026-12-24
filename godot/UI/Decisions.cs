@@ -27,31 +27,42 @@ public partial class Main
     private void Decision()
     {
         Refresh("Choice", "Peak", .83f, .98f);
-        Center("深 渊 裂 隙", 280, 48, 880, 77, 52, Cream, true);
-        Divider(570, 144, 300);
-        Center("你握紧了英雄之刃。三百年的命运，此刻交到了你的手上。", 240, 166, 960, 55, 22, Cream);
+        Center("深 渊 裂 隙", 280, 38, 880, 74, 52, Cream, true);
+        Divider(570, 126, 300);
+        Center("你握紧了英雄之刃。三百年的命运，此刻交到了你的手上。", 240, 142, 960, 42, 21, Cream);
+        Box(270, 196, 900, 48, .82f);
+        Center($"誓愿    {_game.VowName}     ·     {_game.CorruptionText}", 290, 202, 860, 36, 18,
+            _game.Corrupted ? Coral : Amber);
         Btn("Pause", "菜单", 1234, 40, 140, 52, () => Options(true), false, 18, true, Key.Escape);
 
         void PathCard(int pos, string id, string title, string note, Key key, Color ink, string icon)
         {
-            float x = 66 + 444 * pos;
-            var choice = Btn("Choose_" + id, "", x, 523, 420, 211, () => Advance(() => _game.Decide(id)), false, 20, true, key);
-            var inner = Surface(choice, 0, 0, 420, 211);
+            var fate = _game.FateFor(id);
+            float x = 54 + 338 * pos;
+            var choice = Btn("Choose_" + id, "", x, 500, 318, 232, () => Advance(() => _game.Decide(id)), false, 20, true, key);
+            var inner = Surface(choice, 0, 0, 318, 232);
             inner.Draw += () =>
             {
-                inner.DrawLine(new(12, 3), new(408, 3), ink, 2);
-                Sigils.Paint(inner, icon, new(210, 51), 23, ink);
+                inner.DrawLine(new(12, 3), new(306, 3), ink, 2);
+                Sigils.Paint(inner, icon, new(159, 48), 22, ink);
             };
-            Type($"0{pos + 1}", 23, 16, 80, 36, 17, ink, H.Left, false, false, inner);
-            if (Hero.Path.Endings.Contains(id))
-                Type("已见证", 281, 16, 113, 36, 16, Mint, H.Right, false, false, inner);
-            Type(title, 12, 81, 396, 61, 33, Cream, H.Center, true, false, inner);
-            Type(note, 12, 144, 396, 42, 19, ink, H.Center, false, false, inner);
+            Type($"0{pos + 1}", 18, 14, 60, 32, 17, ink, H.Left, false, false, inner);
+            if (Hero.Path.Endings.Contains(fate.Key))
+                Type("已见证", 200, 14, 100, 32, 17, Mint, H.Right, false, false, inner);
+            Type(title, 12, 78, 294, 48, 30, Cream, H.Center, true, false, inner);
+            Type(note, 18, 134, 282, 84, 17, ink, H.Center, false, true, inner);
         }
-        string purify = _game.Known("tear") ? "以英雄之刃与女神之泪唤醒守护者" : "唤醒奈萨里奥心中的守护者";
+
+        string purify = _game.Corrupted
+            ? "暗蚀未消，将走平凡之路"
+            : _game.HasTear ? "以英雄之刃与女神之泪唤醒守护者" : "唤醒奈萨里奥心中的守护者";
+        string sacrifice = _game.Corrupted ? "暗蚀未消，将走平凡之路" : "以自身为代价，摧毁裂隙";
+        string retire = $"依誓愿走向「{_game.FateFor("retire").Title}」";
+
         PathCard(0, "purification", "净 化", purify, Key.Key1, Mint, "shield");
-        PathCard(1, "sacrifice", "毁 灭", "以自身为代价，摧毁裂隙", Key.Key2, Amber, "strike");
+        PathCard(1, "sacrifice", "毁 灭", sacrifice, Key.Key2, Amber, "strike");
         PathCard(2, "corruption", "吞 噬", "将暗影魔龙的力量据为己有", Key.Key3, Lilac, "skill");
+        PathCard(3, "retire", "归 隐", retire, Key.Key4, Fog, "trees");
         Center("结局将记入旅途手记，之后可以重选。", 200, 748, 1040, 39, 17, Fog);
     }
 
@@ -64,10 +75,11 @@ public partial class Main
         Center(ending.Title, 280, 438, 880, 92, 66, Cream, true);
         Divider(508, 544, 424);
         Center(ending.Tag, 235, 558, 970, 56, 25, Cream, true);
-        Center($"历时 {Hero.Week + 1} 周      胜利 {Hero.Wins} 场      结局 {Hero.Path.Endings.Count} / 3",
+        Center($"历时 {Hero.Week + 1} 周      胜利 {Hero.Wins} 场      结局 {Hero.Path.Endings.Count} / {_data.World.Endings.Length}",
             352, 618, 736, 42, 18, Amber);
-        Btn("Title", "返回标题", 315, 692, 246, 65, TitleScreen, false, 21, true, Key.Escape);
-        Btn("Revisit", "重回抉择", 597, 692, 246, 65, () => Advance(_game.RevisitEnding), false, 21, true, Key.R);
-        Btn("Continue", "继续探索", 879, 692, 246, 65, () => Advance(_game.ContinueAfterEnding), true, 21, true, Key.Enter);
+        Btn("Title", "返回标题", 198, 692, 240, 65, TitleScreen, false, 21, true, Key.Escape);
+        Btn("Revisit", "重回抉择", 466, 692, 240, 65, () => Advance(_game.RevisitEnding), false, 21, true, Key.R);
+        Btn("NewPlus", $"开启第 {_game.L.Cycle + 1} 周目", 734, 692, 240, 65, ConfirmPlus, false, 21, true, Key.N);
+        Btn("Continue", "继续探索", 1002, 692, 240, 65, () => Advance(_game.ContinueAfterEnding), true, 21, true, Key.Enter);
     }
 }

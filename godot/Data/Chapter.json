@@ -720,6 +720,57 @@
       "Atlas": "Foes6",
       "Boss": false,
       "Dodge": 0
+    },
+    {
+      "Key": "void_spawn",
+      "Weight": 0,
+      "Name": "虚空幼体",
+      "Hp": 260,
+      "Attack": 48,
+      "Defense": 14,
+      "Experience": 340,
+      "GoldMin": 320,
+      "GoldMax": 500,
+      "Special": "voidLash",
+      "Story": "虚空之声在龙脊峰顶分裂出的暗影碎片——每一个都含有他的一点意志。它们不会说话，但你能听到它们在同时重复同一句话——\n\n\"姐姐......我疼......\"",
+      "Frame": 0,
+      "Atlas": "Voidling",
+      "Boss": false,
+      "Dodge": 0.22
+    },
+    {
+      "Key": "shadow_ranger",
+      "Weight": 7,
+      "Name": "暗影游侠",
+      "Hp": 38,
+      "Attack": 11,
+      "Defense": 5,
+      "Experience": 38,
+      "GoldMin": 22,
+      "GoldMax": 35,
+      "Special": "shadowStep",
+      "Story": "一个披着破旧斗篷的弓手——曾经是边境哨所的猎人，被暗影议会的金币收买。他的箭头上裹着暗紫色的布条——上面浸的不是毒，是暗影液。他在瞄准时还会犹豫，但已经回不去了。",
+      "Frame": 0,
+      "Atlas": "Patrol",
+      "Boss": false,
+      "Dodge": 0.18
+    },
+    {
+      "Key": "shadow_wolf_pup",
+      "Weight": 6,
+      "Name": "暗影狼崽",
+      "Hp": 45,
+      "Attack": 13,
+      "Defense": 6,
+      "Experience": 45,
+      "GoldMin": 25,
+      "GoldMax": 40,
+      "Special": "packTactics",
+      "Story": "一只被暗影侵蚀的幼狼——它的毛发上已经开始长出暗紫色的晶簇，但体型还只有成年狼的一半。它的眼睛里还残留着野生动物的恐惧——它不是自愿变成这样的。",
+      "Frame": 1,
+      "Atlas": "Patrol",
+      "Boss": false,
+      "Dodge": 0.12
     }
   ],
   "Levels": [
@@ -1039,6 +1090,7 @@
         "Art": "Whisper",
         "Cost": 2,
         "Secret": false,
+        "Scale": 1,
         "Groups": [
           {
             "Weight": 40,
@@ -1069,6 +1121,7 @@
         "Art": "Cavern",
         "Cost": 2,
         "Secret": false,
+        "Scale": 1.2,
         "Groups": [
           {
             "Weight": 35,
@@ -1105,6 +1158,7 @@
         "Art": "Wilds",
         "Cost": 2,
         "Secret": true,
+        "Scale": 1.3,
         "Groups": [
           {
             "Weight": 35,
@@ -1135,6 +1189,7 @@
         "Art": "Mine",
         "Cost": 2,
         "Secret": false,
+        "Scale": 1.4,
         "Groups": [
           {
             "Weight": 40,
@@ -1165,6 +1220,7 @@
         "Art": "Pass",
         "Cost": 2,
         "Secret": false,
+        "Scale": 1.5,
         "Groups": [
           {
             "Weight": 40,
@@ -1196,6 +1252,7 @@
         "Art": "Plains",
         "Cost": 2,
         "Secret": false,
+        "Scale": 1.6,
         "Groups": [
           {
             "Weight": 35,
@@ -1232,6 +1289,7 @@
         "Art": "Ruins",
         "Cost": 2,
         "Secret": false,
+        "Scale": 1.7,
         "Groups": [
           {
             "Weight": 40,
@@ -1262,6 +1320,7 @@
         "Art": "Shrine",
         "Cost": 2,
         "Secret": true,
+        "Scale": 1.7,
         "Groups": [
           {
             "Weight": 25,
@@ -1304,6 +1363,7 @@
         "Art": "Road",
         "Cost": 2,
         "Secret": false,
+        "Scale": 1.75,
         "Groups": [
           {
             "Weight": 35,
@@ -1334,6 +1394,7 @@
         "Art": "Crypt",
         "Cost": 2,
         "Secret": false,
+        "Scale": 1.8,
         "Groups": [
           {
             "Weight": 35,
@@ -1370,6 +1431,7 @@
         "Art": "Peak",
         "Cost": 3,
         "Secret": false,
+        "Scale": 1.8,
         "Groups": [
           {
             "Weight": 40,
@@ -1387,6 +1449,31 @@
             "Weight": 30,
             "Members": [
               37
+            ]
+          }
+        ]
+      },
+      {
+        "Key": "dream_realm",
+        "Town": 1,
+        "Name": "梦境回廊",
+        "Desc": "从旅店的梦里，再次走入那片倒悬的天穹。",
+        "Level": 13,
+        "Art": "Dream",
+        "Cost": 2,
+        "Secret": true,
+        "Scale": 1,
+        "Groups": [
+          {
+            "Weight": 60,
+            "Members": [
+              39
+            ]
+          },
+          {
+            "Weight": 40,
+            "Members": [
+              29
             ]
           }
         ]
@@ -1528,6 +1615,50 @@
           {
             "Voice": "旁白",
             "Body": "那一刻你明白了——真正的英雄，不是屠龙的人。而是那个在每一次跌倒后，依然选择站起来的少年。"
+          }
+        ]
+      },
+      "guild_boulder": {
+        "Title": "冒险者公会 · 磐石镇分部",
+        "Art": "Boulder",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "墙壁上挂满了悬赏令。伊莎贝尔坐在柜台后——没人知道她在这里坐了多久。"
+          }
+        ]
+      },
+      "guild_luminara": {
+        "Title": "冒险者公会 · 辉石城分部",
+        "Art": "Luminara",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "大陆第二大分部，负责东境所有B级以上的高危委托。"
+          }
+        ]
+      },
+      "guild_capital": {
+        "Title": "冒险者公会 · 总部",
+        "Art": "Capital",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "大陆最大的冒险者公会总部。所有冒险者梦想的终点。"
+          }
+        ]
+      },
+      "palace": {
+        "Title": "艾尔德兰王宫",
+        "Art": "Capital",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "白垩色的尖塔在阳光下闪耀。但走进偏殿的走廊后，你感受不到王权的威严——只有某种说不清的压抑的沉默。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"我父王被架空了。\" —— 艾德里安王子"
           }
         ]
       },
@@ -1818,6 +1949,360 @@
           {
             "Voice": "旁白",
             "Body": "传说成真了。但不是以任何人预料的方式。"
+          }
+        ]
+      },
+      "end_hermit_sword": {
+        "Title": "剑圣归隐",
+        "Art": "SwordEnd",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你击败了奈萨里奥——剑技臻至化境。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "但击败魔龙之后，你看着崩塌的裂隙——和手中的剑——问了自己一个问题："
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"然后呢？\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "你选择了离开。回到东方的山间——那个塞尔瓦托也曾经修行过的地方。你不再战斗——只是每天清晨拔剑千次，然后坐在瀑布旁看水流。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "偶尔有冒险者找上门来——\"请剑圣出山！\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "你告诉他们："
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"传说已经结束了。我只是一个喜欢剑的老头。\""
+          }
+        ]
+      },
+      "end_hermit_wisdom": {
+        "Title": "贤者之书",
+        "Art": "SageEnd",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你没有正面击败奈萨里奥——你理解了他。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "通过古代龙语文献、辉光石的共鸣频率、以及塞尔瓦托留下的笔记——你找到了一种封印术，一种不需要杀死任何人就能停止裂隙扩张的方法。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "封印成功的那一刻——没有光柱冲天，没有金色祥云。只有一本合上的书。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "你回到图书馆，写了一辈子。十二本关于暗影与龙的书——每一本都比上一本更薄。因为你知道得越多，需要写的越少。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "最后一本的最后一页只有一行字："
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"他们以为勇者必须握剑。但剑只能切开——不能理解。\""
+          }
+        ]
+      },
+      "end_mortal": {
+        "Title": "平凡之路",
+        "Art": "MortalEnd",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你击败了奈萨里奥。世界安全了。你回到了阿什福德村。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "没有金色祥云，没有龙啸天际。只是一个普通的黄昏——和任何一天一样。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "艾伦长老已经不在了。但村子还在——孩子还在跑，面包房还在烤面包。这就是你战斗的原因——不是为了让传说记住你，而是让这些普通的黄昏继续发生。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "你坐在村口的长椅上——那把曾经和艾伦一起坐过的长椅——看着远山。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "有人问：\"你是那个击败魔龙的人吗？\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "你说：\"我只是一个路过的冒险者。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "然后你笑了——因为这就是你想要的全部。"
+          }
+        ]
+      },
+      "dream_dragon": {
+        "Title": "云层之上",
+        "Art": "Silver",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你梦见自己在云层之上。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "银翼的龙背上，风在耳边呼啸。你低头往下看——整个艾尔德兰大陆在你的视野下展开，像一张被揉皱的羊皮纸。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"现在你看到了——\"银翼的声音不是通过耳朵进来的，是直接回荡在你的胸口，\"——我每天看到的景色。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "在远方，龙脊峰顶那道金色的裂隙正在缓缓收窄。不是闭合——是稳定。她告诉你——那是你的功劳。"
+          }
+        ]
+      },
+      "dream_goddess": {
+        "Title": "骄傲的眼泪",
+        "Art": "Sanctuary",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你梦见一片纯白。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "没有天，没有地，只有一道很淡的金色光柱——光柱里站着一个女人。她不是实体——是光本身勾出的轮廓。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"你用了我的眼泪——\"她说，声音像是在很久以前就已经说完了，\"——我很高兴。那不是悲伤的眼泪——那是骄傲的眼泪。我把它们留给会需要它们的人。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "她伸出手——不是触摸——是一个祝福。然后白色的世界开始有颜色了。"
+          }
+        ]
+      },
+      "dream_call": {
+        "Title": "遥远的呼唤",
+        "Art": "Dream",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你沉入一个没有边界的梦里。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "黑暗中，有一个声音——很遥远，很古老，分不清是男是女——像从一口深井里传上来的："
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"你……终于来了……\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "你想回答，但嘴像被什么东西封住了。你只能听。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"不要害怕……黑暗只是光还没有抵达的地方……去找我的残片——它们在每一个被忘记的地方等你……\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "然后梦碎了。你在自己的心跳声中醒来——但胸口的位置，多了一种很淡的温度。像是谁在你的心口按了一枚看不见的印章。"
+          }
+        ]
+      },
+      "dream_rest": {
+        "Title": "一夜无梦",
+        "Art": "Ashford",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你躺在柔软的稻草床上，喝着热炖汤。窗外的篝火噼啪作响，远处传来阵阵虫鸣。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "一夜无梦。第二天清晨，你精神焕发地醒来，准备继续你的冒险。"
+          }
+        ]
+      },
+      "new_plus": {
+        "Title": "重返阿什福德",
+        "Art": "Dawn",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "新游戏+"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "你再次踏上了冒险之旅。虽然身体回到了最初的起点，但你心中的经验和智慧不会消失。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "这一次，你要挑战更高的目标——完成所有成就！"
+          }
+        ]
+      },
+      "ward_first": {
+        "Title": "不动的意志",
+        "Art": "Dream",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你的意志足够坚定——梦中的低语在你醒来时便消散了。你没有给它任何回应。"
+          }
+        ]
+      },
+      "ward_second": {
+        "Title": "不动的意志",
+        "Art": "Dream",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "暗影的诱惑再次袭来——但你心中那一丝光亮没有被遮蔽。你听见了，但你没有动摇。"
+          }
+        ]
+      },
+      "ward_final": {
+        "Title": "不动的意志",
+        "Art": "Crypt",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "深渊的声音咆哮着——但你的意志如钢铁般坚不可摧。暗影无法吞噬你——因为你的心中没有给它留位置。"
+          }
+        ]
+      },
+      "way_vow": {
+        "Title": "村口的誓言",
+        "Art": "Oath",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "艾伦把磨得发亮的旧剑搁在书上。“记住你为什么出发，里奥。等你走到最后一扇门前，才会知道该把什么带回家。”"
+          }
+        ]
+      },
+      "way_warning": {
+        "Title": "银发剑士的警告",
+        "Art": "Mordred",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "莫德雷德拦在矿道口，手腕上的暗纹隐隐作痛。“听我说。别循着那串脚印走。今晚，议会在等你。”"
+          }
+        ]
+      },
+      "way_village": {
+        "Title": "两处火光",
+        "Art": "Boulder",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "暗影幼龙掠过山脊。山下的警钟随即响起，火星沿着木屋的檐角蹿上去。你只能赶上一处。"
+          }
+        ]
+      },
+      "way_first": {
+        "Title": "梦中的低语",
+        "Art": "Dream",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "“把你最害怕的那件事交给我。等你醒来，谁也伤不了你。”窗外的月光停在剑上，像一只睁开的眼睛。"
+          }
+        ]
+      },
+      "way_second": {
+        "Title": "裂隙的回声",
+        "Art": "Cavern",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "裂隙深处传来低语。“你还要一个人走多久？让我替你握一会儿剑吧。”"
+          }
+        ]
+      },
+      "way_final": {
+        "Title": "深渊的邀请",
+        "Art": "Crypt",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "“你已经走到了这里。”奈萨里奥的影子从石壁上探出手。“还差最后一步。把你的名字留下，我就把我的力量给你。”"
+          }
+        ]
+      },
+      "claimed": {
+        "Title": "暗蚀蔓延",
+        "Art": "Dream",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "梦里的那句话终于有了回音。你低下头，看到第二道暗纹顺着手心爬上剑柄。女神像前，也许还有挽回的机会。"
+          }
+        ]
+      },
+      "awaken_blade": {
+        "Title": "第一缕微光",
+        "Art": "Blade",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "英雄之刃在你手中发出了第一缕微光！剑开始觉醒了！"
+          }
+        ]
+      },
+      "contract": {
+        "Title": "龙之契约",
+        "Art": "Silver",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "龙之契约缔结！银翼的生命力与你的命印开始共鸣！"
+          }
+        ]
+      },
+      "mine_scale": {
+        "Title": "矿脉中的鳞片",
+        "Art": "Mine",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "在矿脉深处发现了一块龙鳞碎片——泛着银白色的光泽！"
+          }
+        ]
+      },
+      "visit_dream_realm": {
+        "Title": "梦境回廊",
+        "Art": "Dream",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "床边的篝火还亮着，脚下却已是倒悬的天穹。远处有两个影子，一次次试着从裂隙中攀上来。"
+          }
+        ]
+      },
+      "inscriptions": {
+        "Title": "第五行龙语",
+        "Art": "Ruins",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "五片铭文拼成了一句话。你原以为那是束缚巨龙的咒语，读出来时才发现，那是一个人向朋友许下的承诺。"
           }
         ]
       },
@@ -2675,19 +3160,43 @@
         "Key": "corruption",
         "Title": "暗影龙王",
         "Tag": "你成为了自己曾想毁灭的存在",
-        "Art": "DarkEnd"
+        "Art": "DarkEnd",
+        "Hint": "吞噬裂隙中的暗影"
       },
       {
         "Key": "sacrifice",
         "Title": "传承之光",
         "Tag": "一人之死，换一界之生",
-        "Art": "LightEnd"
+        "Art": "LightEnd",
+        "Hint": "摆脱暗蚀，选择毁灭裂隙"
       },
       {
         "Key": "purification",
         "Title": "龙之契约",
         "Tag": "三百年的暗影——终结于理解而非毁灭",
-        "Art": "GoldEnd"
+        "Art": "GoldEnd",
+        "Hint": "摆脱暗蚀，选择净化魔龙"
+      },
+      {
+        "Key": "hermit_sword",
+        "Title": "剑圣归隐",
+        "Tag": "有些传说不需要被讲述",
+        "Art": "SwordEnd",
+        "Hint": "立下剑之誓，最后放下英雄之刃"
+      },
+      {
+        "Key": "hermit_wisdom",
+        "Title": "贤者之书",
+        "Tag": "真正的力量在于理解——而非征服",
+        "Art": "SageEnd",
+        "Hint": "立下书之誓，最后放下英雄之刃"
+      },
+      {
+        "Key": "mortal",
+        "Title": "平凡之路",
+        "Tag": "传说属于世界——但生活属于你",
+        "Art": "MortalEnd",
+        "Hint": "立下归乡誓愿，最后放下英雄之刃"
       }
     ],
     "Quests": [
@@ -5487,5 +5996,538 @@
         "Options": []
       }
     }
+  },
+  "Awards": [
+    {
+      "Key": "first_kill",
+      "Name": "初战告捷",
+      "Description": "击败第一个敌人",
+      "Condition": "kill_count",
+      "Parameter": "1"
+    },
+    {
+      "Key": "ten_kills",
+      "Name": "怪物猎人",
+      "Description": "累计击败10个敌人",
+      "Condition": "kill_count",
+      "Parameter": "10"
+    },
+    {
+      "Key": "fifty_kills",
+      "Name": "身经百战",
+      "Description": "累计击败50个敌人",
+      "Condition": "kill_count",
+      "Parameter": "50"
+    },
+    {
+      "Key": "first_level",
+      "Name": "初露锋芒",
+      "Description": "升到第2级",
+      "Condition": "hero_level",
+      "Parameter": "2"
+    },
+    {
+      "Key": "mid_level",
+      "Name": "英雄之姿",
+      "Description": "升到第5级",
+      "Condition": "hero_level",
+      "Parameter": "5"
+    },
+    {
+      "Key": "first_boss",
+      "Name": "屠龙者",
+      "Description": "击败暗影魔龙",
+      "Condition": "boss_defeated",
+      "Parameter": "enemy_dragon_boss"
+    },
+    {
+      "Key": "rich",
+      "Name": "富甲一方",
+      "Description": "攒够500金币",
+      "Condition": "gold_amount",
+      "Parameter": "500"
+    },
+    {
+      "Key": "big_spender",
+      "Name": "挥金如土",
+      "Description": "购买英雄之刃",
+      "Condition": "own_item",
+      "Parameter": "weapon_4"
+    },
+    {
+      "Key": "survivor",
+      "Name": "绝处逢生",
+      "Description": "只剩1点生命时活下来",
+      "Condition": "survive_at_one_hp",
+      "Parameter": "1"
+    },
+    {
+      "Key": "combo3",
+      "Name": "连击大师",
+      "Description": "连续3次暴击",
+      "Condition": "combo_streak",
+      "Parameter": "3"
+    },
+    {
+      "Key": "all_skills",
+      "Name": "武道大成",
+      "Description": "学会所有技能",
+      "Condition": "skills_learned",
+      "Parameter": "4"
+    },
+    {
+      "Key": "forest_clear",
+      "Name": "森林征服者",
+      "Description": "在低语森林击败所有类型怪物",
+      "Condition": "zone_cleared",
+      "Parameter": "woods"
+    },
+    {
+      "Key": "cavern_clear",
+      "Name": "洞窟探索者",
+      "Description": "在暗影洞窟击败所有类型怪物",
+      "Condition": "zone_cleared",
+      "Parameter": "cavern"
+    }
+  ],
+  "Frenzy": [
+    "你还不明白吗——这诅咒一旦启动，不是你死就是我亡！！",
+    "我没有选择——从来都没有！！",
+    "如果你失败了——至少证明我当初没看错你。",
+    "这把剑……太重了……我举不起来了……"
+  ],
+  "Prizes": [
+    {
+      "Key": "first_kill",
+      "Kind": "gold",
+      "Amount": 50,
+      "Title": ""
+    },
+    {
+      "Key": "ten_kills",
+      "Kind": "gold",
+      "Amount": 100,
+      "Title": ""
+    },
+    {
+      "Key": "fifty_kills",
+      "Kind": "title",
+      "Amount": 0,
+      "Title": "精锐战士"
+    },
+    {
+      "Key": "first_boss",
+      "Kind": "title",
+      "Amount": 0,
+      "Title": "屠龙者"
+    },
+    {
+      "Key": "forest_clear",
+      "Kind": "potion",
+      "Amount": 3,
+      "Title": ""
+    },
+    {
+      "Key": "cavern_clear",
+      "Kind": "potion",
+      "Amount": 3,
+      "Title": ""
+    },
+    {
+      "Key": "all_skills",
+      "Kind": "title",
+      "Amount": 0,
+      "Title": "传说英雄"
+    }
+  ],
+  "Conversations": [
+    {
+      "Key": "elder_allen",
+      "Lines": {
+        "game_completed": "你做到了，里奥。你不仅是英雄的后裔——你是属于你自己的英雄。",
+        "hero_level_6": "龙脊峰上的魔龙……比我年轻时面对的那条还要强大。但你，里奥，你已经超越了当年的我。去吧，完成你的命运。",
+        "hero_level_4": "才四级就敢往洞窟深处闯？……不错。但听好了，暗影不会因为你有胆量，就对你手下留情。",
+        "hero_level_2": "有进步。继续保持，里奥——总有一天你会强到不需要我给你指路。",
+        "default": "每一天都要比昨天更强一点。去吧，里奥。"
+      }
+    },
+    {
+      "Key": "hans",
+      "Lines": {
+        "obtained_hero_blade": "英雄之刃选择你是有原因的，小子。别辜负了它。",
+        "hero_level_4": "天哪小子，你简直脱胎换骨了！要不要看看我最好的装备？",
+        "default": "好武器能救你的命！别在装备上省钱，小子！"
+      }
+    },
+    {
+      "Key": "martha",
+      "Lines": {
+        "hero_hp_low": "天哪，你身上的伤口！快进来歇歇！",
+        "game_completed": "我们的英雄回来了！今晚炖肉免费——这可是英雄待遇！",
+        "default": "吃饱了才有力气打怪物！来，把这碗炖肉喝完。"
+      }
+    },
+    {
+      "Key": "elena",
+      "Lines": {
+        "met_elena": "又见面了，里奥。继续一起冒险吧！",
+        "defeated_zeras": "谢谢你救了我。我会变得更强，强到能站在你身边并肩作战。",
+        "game_completed": "你做到了，里奥。你不仅拯救了王国，也让我明白了——真正的强大来自内心。",
+        "default": "别小看我，我可是王都剑术大赛的第三名！"
+      }
+    }
+  ],
+  "Schedule": {
+    "Jobs": {
+      "combat": {
+        "Id": "act_study_combat",
+        "Name": "战斗课程",
+        "Cost": 2,
+        "Stats": {
+          "STR": 1,
+          "CON": 0.5
+        },
+        "Fatigue": 3,
+        "Mood": 0,
+        "Income": 0,
+        "Score": 10
+      },
+      "magic": {
+        "Id": "act_study_magic",
+        "Name": "魔法课程",
+        "Cost": 2,
+        "Stats": {
+          "INT": 1,
+          "WIL": 0.5
+        },
+        "Fatigue": 3,
+        "Mood": 0,
+        "Income": 0,
+        "Score": 10
+      },
+      "smith": {
+        "Id": "act_work_blacksmith",
+        "Name": "铁匠铺打工",
+        "Cost": 2,
+        "Stats": {
+          "STR": 0.5
+        },
+        "Fatigue": 4,
+        "Mood": -3,
+        "Income": 30,
+        "Score": 0
+      },
+      "work": {
+        "Id": "act_work_inn",
+        "Name": "旅店帮工",
+        "Cost": 2,
+        "Stats": {
+          "CHA": 0.5
+        },
+        "Fatigue": 3,
+        "Mood": -1,
+        "Income": 25,
+        "Score": 0
+      },
+      "inn": {
+        "Id": "act_rest_inn",
+        "Name": "旅店休息",
+        "Cost": 1,
+        "Stats": {},
+        "Fatigue": -20,
+        "Mood": 5,
+        "Income": 0,
+        "Score": 0
+      },
+      "home": {
+        "Id": "act_rest_home",
+        "Name": "在家休息",
+        "Cost": 1,
+        "Stats": {},
+        "Fatigue": -10,
+        "Mood": 3,
+        "Income": 0,
+        "Score": 0
+      },
+      "books": {
+        "Id": "act_read_book",
+        "Name": "阅读古籍",
+        "Cost": 1,
+        "Stats": {
+          "INT": 0.5,
+          "AGI": 0.3
+        },
+        "Fatigue": 1,
+        "Mood": 2,
+        "Income": 0,
+        "Score": 0
+      },
+      "strength": {
+        "Id": "act_train_str",
+        "Name": "力量训练",
+        "Cost": 1,
+        "Stats": {
+          "STR": 1.5
+        },
+        "Fatigue": 5,
+        "Mood": 0,
+        "Income": 0,
+        "Score": 0
+      },
+      "meditate": {
+        "Id": "act_meditate",
+        "Name": "冥想",
+        "Cost": 1,
+        "Stats": {
+          "WIL": 0.8,
+          "AGI": 0.5
+        },
+        "Fatigue": -5,
+        "Mood": 3,
+        "Income": 0,
+        "Score": 0
+      }
+    },
+    "Fatigue": [
+      {
+        "Min": 0,
+        "Max": 19,
+        "Label": "精力充沛",
+        "Rate": 1.2
+      },
+      {
+        "Min": 20,
+        "Max": 39,
+        "Label": "略感疲惫",
+        "Rate": 1
+      },
+      {
+        "Min": 40,
+        "Max": 59,
+        "Label": "疲惫",
+        "Rate": 0.8
+      },
+      {
+        "Min": 60,
+        "Max": 79,
+        "Label": "精疲力竭",
+        "Rate": 0.5
+      },
+      {
+        "Min": 80,
+        "Max": 100,
+        "Label": "体力透支",
+        "Rate": 0.3
+      }
+    ],
+    "Mood": [
+      {
+        "Min": 0,
+        "Max": 19,
+        "Label": "低落",
+        "Rate": 0.6
+      },
+      {
+        "Min": 20,
+        "Max": 39,
+        "Label": "消沉",
+        "Rate": 0.8
+      },
+      {
+        "Min": 40,
+        "Max": 59,
+        "Label": "平静",
+        "Rate": 1
+      },
+      {
+        "Min": 60,
+        "Max": 79,
+        "Label": "愉悦",
+        "Rate": 1.1
+      },
+      {
+        "Min": 80,
+        "Max": 100,
+        "Label": "振奋",
+        "Rate": 1.2
+      }
+    ],
+    "FatigueDecay": 5,
+    "MoodRegression": 2,
+    "Neutral": 50,
+    "Merchant": "汉斯的铁匠铺",
+    "Greeting": "好武器能救你的命！别在装备上省钱，小子！"
+  },
+  "PotionRatio": 0.4,
+  "Skills": {
+    "Skill": [
+      {
+        "Key": "skill_power_strike",
+        "Name": "强力一击",
+        "Level": 2,
+        "Cooldown": 1,
+        "Values": {
+          "damageMultiplier": 2
+        }
+      },
+      {
+        "Key": "skill_power_strike_ii",
+        "Name": "强力一击·改",
+        "Level": 7,
+        "Cooldown": 1,
+        "Values": {
+          "damageMultiplier": 2.5
+        }
+      }
+    ],
+    "Wheel": [
+      {
+        "Key": "skill_whirlwind",
+        "Name": "旋风斩",
+        "Level": 3,
+        "Cooldown": 2,
+        "Values": {
+          "damageMultiplier": 1.5,
+          "debuffDuration": 3
+        }
+      },
+      {
+        "Key": "skill_whirlwind_ii",
+        "Name": "旋风斩·改",
+        "Level": 9,
+        "Cooldown": 1,
+        "Values": {
+          "damageMultiplier": 2,
+          "debuffDuration": 4
+        }
+      }
+    ],
+    "Cry": [
+      {
+        "Key": "skill_battle_cry",
+        "Name": "战斗怒吼",
+        "Level": 4,
+        "Cooldown": 2,
+        "Values": {
+          "buffMultiplier": 0.5,
+          "buffDuration": 3,
+          "healPercent": 0.15
+        }
+      },
+      {
+        "Key": "skill_battle_cry_ii",
+        "Name": "战斗怒吼·改",
+        "Level": 11,
+        "Cooldown": 2,
+        "Values": {
+          "buffMultiplier": 0.75,
+          "buffDuration": 3,
+          "healPercent": 0.2
+        }
+      }
+    ],
+    "Counter": [
+      {
+        "Key": "skill_last_stand",
+        "Name": "绝地反击",
+        "Level": 5,
+        "Cooldown": 3,
+        "Values": {
+          "hpThresholdPercent": 0.4,
+          "damageMultiplier": 3
+        }
+      },
+      {
+        "Key": "skill_last_stand_ii",
+        "Name": "绝地反击·改",
+        "Level": 13,
+        "Cooldown": 2,
+        "Values": {
+          "hpThresholdPercent": 0.5,
+          "damageMultiplier": 3.5
+        }
+      }
+    ],
+    "Break": [
+      {
+        "Key": "skill_armor_break",
+        "Name": "破甲一击",
+        "Level": 10,
+        "Cooldown": 2,
+        "Values": {
+          "defReducePercent": 0.3,
+          "defReduceDuration": 3,
+          "damageMultiplier": 1
+        }
+      }
+    ],
+    "Legend": [
+      {
+        "Key": "skill_legend_strike",
+        "Name": "传说一击",
+        "Level": 12,
+        "Cooldown": 0,
+        "Values": {
+          "damageMultiplier": 5,
+          "ignoreDefPercent": 0.5
+        }
+      }
+    ],
+    "Awaken": [
+      {
+        "Key": "skill_dragon_awakening",
+        "Name": "龙魂觉醒",
+        "Level": 15,
+        "Cooldown": 4,
+        "Values": {
+          "atkBuff": 0.4,
+          "defBuff": 0.2,
+          "cdAccel": 2,
+          "duration": 3
+        }
+      }
+    ],
+    "Vital": [
+      {
+        "Key": "skill_vital_strike",
+        "Name": "要害打击",
+        "Level": 16,
+        "Cooldown": 2,
+        "Values": {
+          "damageMultiplier": 2,
+          "executeMultiplier": 4.5,
+          "executeThreshold": 0.3
+        }
+      }
+    ],
+    "Rally": [
+      {
+        "Key": "skill_pre_battle_rally",
+        "Name": "战前鼓舞",
+        "Level": 19,
+        "Cooldown": 3,
+        "Values": {
+          "damageMultiplier": 1.5,
+          "rallyStacks": 3
+        }
+      }
+    ]
+  },
+  "Tuning": {
+    "EnergyMax": 100,
+    "EnergyGainOnHitRatio": 0.5,
+    "EnergyGainOnHitMax": 30,
+    "CritChanceBase": 0.1,
+    "CritMultiplier": 2,
+    "DodgeBaseChance": 0.05,
+    "FleeBaseChance": 0.5,
+    "FleePerLevelBonus": 0.03,
+    "DropGoldMultiplier": 0.5,
+    "ComboCritBonusPerCombo": 0.03,
+    "ComboMaxLevel": 10,
+    "EnemyCritMultiplier": 1.8,
+    "EnemyCritChanceBase": 0.08,
+    "PlayerPoisonDmgPercent": 0.04,
+    "EnemyBleedDmgPercent": 0.05
   }
 }

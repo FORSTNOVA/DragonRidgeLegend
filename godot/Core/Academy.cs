@@ -22,7 +22,7 @@ public sealed partial class Adventure
         1 => $"暴击 {CritChance * 100:0.#}% · 闪避 {DodgeChance * 100:0.#}%",
         2 => $"生命 +{(int)(Stat(2)*1.5)} · 防御 +{(int)(Stat(2)*.3)}",
         3 => $"技能增伤 {SpellBonus * 100:0.#}%",
-        4 => $"商店优惠 {CharmDiscount * 100:0.#}% · 奇遇率 {EventChance * 100:0.#}%",
+        4 => $"折扣 {CharmDiscount*100:0.#}% · 保药 {PreserveChance*100:0.#}% · 奇遇 {EventChance*100:0.#}%",
         5 => $"异常抗性 {Resistance * 100:0.#}%",
         _ => throw new ArgumentOutOfRangeException(nameof(index))
     };
@@ -43,17 +43,19 @@ public sealed partial class Adventure
         return value - before;
     }
 
-    public Course[] Courses { get; } = [
-        new("combat","战斗课程","力量 1 · 体魄 0.5",2,0),
-        new("magic","魔法课程","智力 1 · 意志 0.5",2,0),
-        new("strength","力量训练","力量 1.5 · 疲劳 +5",1,0),
+    public Course[] Courses { get; }
+
+    private Course[] MakeCourses() => [
+        Lesson("combat"),
+        Lesson("magic"),
+        Lesson("strength"),
         new("agility","敏捷训练","敏捷 2~4 · 疲劳 +4",1,0),
         new("will","意志冥想","意志 2~4 · 心情 +2",1,0),
         new("charm","社交练习","魅力 2~4 · 心情 +3",1,0),
-        new("books","阅读古籍","智力 0.5 · 敏捷 0.3",1,0),
-        new("meditate","静心冥想","意志、敏捷 · 疲劳 -5",1,0),
-        new("work","旅店帮工","金币 +25 · 魅力 0.5",2,0),
-        new("home","在家休息","疲劳 -10 · 心情 +3",1,0),
+        Lesson("books"),
+        Lesson("meditate"),
+        Lesson("work"),
+        Lesson("home"),
         new("power","力量特训","力量 5~8 · 疲劳 +6",2,50),
         new("speed","敏捷特训","敏捷 5~8 · 疲劳 +6",2,50),
         new("spirit","意志特训","意志 5~8 · 疲劳 +5",2,50),
@@ -84,7 +86,7 @@ public sealed partial class Adventure
         var exam = Exams.Single(e => e.Grade == grade);
         if (!CanResit(exam)) throw new InvalidOperationException($"Exam unavailable: {grade}");
         G.Passed.Add(grade);
-        S.Message = $"{grade} 级补考通过，开放{exam.Reward}。训练加成升至 {TrainingBonus}%。";
+        Announce($"{grade} 级补考通过，开放{exam.Reward}。训练加成升至 {TrainingBonus}%。");
     }
 
     private bool OccursToday(string key) => key switch
@@ -111,15 +113,15 @@ public sealed partial class Adventure
             bond.Weekly = 0;
             bond.Talked = false;
         }
-        S.Message = $"本周有 {S.Actions} 点行动力，耐心已恢复。";
+        Announce($"本周有 {S.Actions} 点行动力，耐心已恢复。");
         foreach (var exam in Exams.Where(e => e.Week == S.Week))
         {
             if (Qualified(exam) >= exam.Count)
             {
                 G.Passed.Add(exam.Grade);
-                S.Message = $"{exam.Grade} 级考核通过！训练加成 {TrainingBonus}%，开放{exam.Reward}。";
+                Announce($"{exam.Grade} 级考核通过！训练加成 {TrainingBonus}%，开放{exam.Reward}。");
             }
-            else S.Message = $"{exam.Grade} 级考核未通过。练到 {exam.Count} 项基础属性达到 {exam.Threshold}，可在学院补考。";
+            else Announce($"{exam.Grade} 级考核未通过。练到 {exam.Count} 项基础属性达到 {exam.Threshold}，可在学院补考。");
         }
     }
 
@@ -145,29 +147,38 @@ public sealed partial class Adventure
         S.Gold -= course.Gold;
         double rate = CourseFactor(key);
         string Gain(int i, double amount) => $"{StatNames[i]} +{AddStat(i, amount * rate):0.##}";
-        (string result, int fatigue, int mood) = key switch
+        string result;
+        int fatigue, mood;
+        if (Data.Schedule.Jobs.TryGetValue(key, out var job))
         {
-            "combat" => ($"{Gain(0,1)}，{Gain(2,.5)}",3,0),
-            "magic" => ($"{Gain(3,1)}，{Gain(5,.5)}",3,0),
-            "strength" => (Gain(0,1.5),5,0),
-            "agility" => (Gain(1,2 + 2*Roll()),4,0),
-            "will" => (Gain(5,2 + 2*Roll()),3,2),
-            "charm" => (Gain(4,2 + 2*Roll()),2,3),
-            "books" => ($"{Gain(3,.5)}，{Gain(1,.3)}",1,2),
-            "meditate" => ($"{Gain(5,.8)}，{Gain(1,.5)}",-5,3),
-            "work" => ($"金币 +25，{Gain(4,.5)}",3,-1),
-            "home" => ("心情 +3",-10,3),
-            "power" => (Gain(0,5 + 3*Roll()),6,-2),
-            "speed" => (Gain(1,5 + 3*Roll()),6,-2),
-            "spirit" => (Gain(5,5 + 3*Roll()),5,-1),
-            "speech" => (Gain(4,5 + 3*Roll()),5,-1),
-            _ => throw new ArgumentException($"Unknown course {key}.")
-        };
-        if (key == "work") S.Gold += 25;
-        if (key == "combat") G.CombatScore += 10;
-        if (key == "magic") G.MagicScore += 10;
+            var gains = job.Stats.Select(stat => Gain(DragonRidge.Schedule.Attribute(stat.Key), stat.Value)).ToList();
+            if (job.Income > 0)
+            {
+                S.Gold += job.Income;
+                gains.Add($"金币 +{job.Income}");
+            }
+            if (key == "combat") G.CombatScore += job.Score;
+            if (key == "magic") G.MagicScore += job.Score;
+            if (job.Score > 0) gains.Add($"学分 +{job.Score}");
+            (result, fatigue, mood) = (string.Join("，", gains), job.Fatigue, job.Mood);
+        }
+        else
+        {
+            (result, fatigue, mood) = key switch
+            {
+                "agility" => (Gain(1,2 + 2*Roll()),4,0),
+                "will" => (Gain(5,2 + 2*Roll()),3,2),
+                "charm" => (Gain(4,2 + 2*Roll()),2,3),
+                "power" => (Gain(0,5 + 3*Roll()),6,-2),
+                "speed" => (Gain(1,5 + 3*Roll()),6,-2),
+                "spirit" => (Gain(5,5 + 3*Roll()),5,-1),
+                "speech" => (Gain(4,5 + 3*Roll()),5,-1),
+                _ => throw new ArgumentException($"Unknown course {key}.")
+            };
+        }
         RestAndMood(fatigue,mood);
-        S.Message = $"{course.Name}，{result}，疲劳 {fatigue:+0;-0;0}。";
+        string details = result.Length > 0 ? $"{result}，" : "";
+        Announce($"{course.Name}，{details}疲劳 {fatigue:+0;-0;0}，心情 {mood:+0;-0;0}。");
     }
 
     public string BoostReason => S.Stage != Stage.Village ? "请返回城镇" :
@@ -182,6 +193,6 @@ public sealed partial class Adventure
         G.Boosts++;
         double gain = AddStat(index, 8 + Draw(5));
         RestAndMood(6,-1);
-        S.Message = $"启发特训完成，{StatNames[index]} +{gain:0.##}，还可特训 {3-G.Boosts} 次。";
+        Announce($"启发特训完成，{StatNames[index]} +{gain:0.##}，还可特训 {3-G.Boosts} 次。");
     }
 }

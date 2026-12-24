@@ -1,0 +1,65 @@
+param([switch]$Display,[string]$Ffmpeg)
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
+$godot = (Resolve-Path -LiteralPath (Join-Path $env:GODOT4_MONO_DIR 'Godot_v4.8-stable_mono_win64_console.exe')).Path
+# Use the documented example in a new directory. No installed mods or player saves are touched.
+$work = Join-Path $root ('.local\extensions-' + [Guid]::NewGuid().ToString('N'))
+$pack = Join-Path $work 'Mods\ExampleMod'
+$tracks = Join-Path $work 'Soundtrack'
+$art = Join-Path $pack 'assets\Art'
+[System.IO.Directory]::CreateDirectory($art) | Out-Null
+[System.IO.Directory]::CreateDirectory($tracks) | Out-Null
+Copy-Item -LiteralPath (Join-Path $root 'Docs\ExampleMod\mod.manifest.json') -Destination $pack
+Copy-Item -LiteralPath (Join-Path $root 'Docs\ExampleMod\config') -Destination $pack -Recurse
+Copy-Item -LiteralPath (Join-Path $root 'Art\Ashford.png') -Destination (Join-Path $art 'Dawn.png')
+# Exercise both channels using only the game's four short effects, in the dummy driver.
+$names = [ordered]@{
+    bgm_title = 'Click.wav'
+    bgm_town_ashford = 'Cut.wav'
+    ashford_village = 'Treasure.wav'
+    city = 'Click.wav'
+    bgm_battle_normal = 'Impact.wav'
+}
+foreach ($file in ($names.Values | Sort-Object -Unique)) {
+    Copy-Item -LiteralPath (Join-Path $root "Sound\$file") -Destination $tracks
+}
+if ($PSBoundParameters.ContainsKey('Ffmpeg')) {
+    # Exercise the two compressed decoders with existing effects in the isolated pack.
+    foreach ($pair in @(@('bgm_town_ashford','Cut.ogg','libvorbis'),@('city','Click.mp3','libmp3lame'))) {
+        $cue,$target,$codec = $pair
+        & $Ffmpeg -v error -nostdin -i (Join-Path $tracks $names[$cue]) -c:a $codec (Join-Path $tracks $target)
+        if ($LASTEXITCODE -ne 0) { throw "Cannot encode test fixture $target." }
+        $names[$cue] = $target
+    }
+}
+$names | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tracks 'manifest.json') -Encoding utf8
+foreach ($marker in 'DRL_PACK_PASS','DRL_STARTUP_FAIL','DRL_SAFE_PASS') {
+    if ($marker -eq 'DRL_STARTUP_FAIL') {
+        # A declared but absent track must stop startup. Leave the broken manifest
+        # in place to verify the explicit safe-mode switch on the next launch.
+        $names['bgm_zone_peak'] = 'missing-track.ogg'
+        $names | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tracks 'manifest.json') -Encoding utf8
+    }
+    $log = Join-Path $work "$marker.log"
+    $arguments = @('--audio-driver','Dummy','--verbose','--log-file',('"{0}"' -f $log),'--quit-after','4000')
+    if (!$Display) { $arguments += '--headless' }
+    $arguments += @('--','--forest-test',('"--test-pack={0}"' -f $work))
+    if ($marker -eq 'DRL_SAFE_PASS') { $arguments += '--safe-mode' }
+    elseif ($Display -and $marker -eq 'DRL_PACK_PASS') { $arguments += ('"--capture={0}"' -f $work) }
+    $process = Start-Process -FilePath $godot -WorkingDirectory $root -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
+    $events = Get-Content -LiteralPath $log
+    if ($marker -eq 'DRL_STARTUP_FAIL') {
+        if ($process.ExitCode -ne 1 -or !($events -match 'DRL_STARTUP_FAIL.*missing-track\.ogg') -or $events -match 'DRL_READY') {
+            throw "Missing track did not stop startup with a file diagnostic. See $log"
+        }
+        Write-Output 'DRL_REJECT_PASS missing audio path blocked startup'
+        continue
+    }
+    $events | Select-String 'DRL_.*PASS|ERROR:|WARNING:'
+    if ($process.ExitCode -ne 0 -or $events -match 'ERROR:|WARNING:' -or !($events -match $marker) -or !($events -match 'DRL_PASS')) {
+        throw "Extension test failed. See $log"
+    }
+    if ($Display -and $marker -eq 'DRL_PACK_PASS' -and !($events -match 'DRL_WINDOW_PASS')) {
+        throw "Display test incomplete. See $log"
+    }
+}

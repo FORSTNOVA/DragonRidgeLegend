@@ -11,7 +11,7 @@ public partial class Main
         Modal("Armory", 1180, 670);
 
         // 顶部标题与资产概览
-        Type("武器防具", 166, 88, 220, 44, 34, Cream, H.Left, true);
+        Type(_data.Schedule.Merchant, 166, 88, 220, 44, 30, Cream, H.Left, true);
         Type($"金币 {Hero.Gold}     ·     攻击 {_game.Attack}     ·     防御 {_game.Defense}",
             406, 94, 594, 34, 20, Amber, H.Right);
         Type(_game.ThisWeek("market_discount") ? "集市八折" : _game.G.Bargain ? "议价折扣生效中" : $"魅力优惠 {_game.CharmDiscount*100:0.#}%",
@@ -94,7 +94,8 @@ public partial class Main
         string tip = _game.G.Bargain
             ? "议价折扣已自动计入标价，购买后立即生效。"
             : "装备不可降级或重复购买，购买后立即生效。";
-        Type(tip, 166, 660, 880, 54, 17, Fog);
+        Type(_data.Schedule.Greeting, 166, 650, 880, 31, 17, Amber);
+        Type(tip, 166, 681, 880, 31, 17, Fog);
 
         Btn("Back", "返回村镇", 1080, 660, 194, 54, Village, true, 19, true, Key.Escape);
     }

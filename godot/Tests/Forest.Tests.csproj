@@ -9,6 +9,7 @@
   <ItemGroup>
     <Compile Include="../Core/*.cs" />
     <None Include="../Data/Chapter.json" Link="Chapter.json" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="../Data/Bindings.json" Link="Bindings.json" CopyToOutputDirectory="PreserveNewest"/>
     <None Update="Fixtures/*.json" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
 </Project>

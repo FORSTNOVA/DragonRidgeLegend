@@ -132,3 +132,129 @@ assert.equal(decisions,6);
 for(const art of new Set(["Academy","Camp","Allies","Faces1","Faces2","Faces3",...Object.values(guild.Scenes).map(e=>e.Art)]))
     assert.ok(fs.statSync(path.join(project,"Art",art+".png")).size>0,art);
 console.log("PASS 34 residents,",greetings,"greetings including Reynard, 68 memories, 6 companions, 19 talents, 6 passives, 9 occasions, 23 events, 6 options");
+
+// Data parity for the late campaign. Compare published content, not generated
+// IDs alone. A single changed formation, multiplier, reward or page must fail.
+const sourceEndings = script("ending_system");
+const finale = [...sourceEndings.matchAll(/ending_(\w+):\s*\{\s*title: '(.+)',\s*subtitle: '(.+)',\s*sceneText: '(.+)',/g)];
+assert.equal(finale.length,6);
+assert.deepEqual(world.Endings.map(e=>e.Key),finale.map(m=>m[1]));
+for (const [i,[,key,title,tag,lines]] of finale.entries()) {
+    assert.equal(world.Endings[i].Title,title);
+    assert.equal(world.Endings[i].Tag,tag);
+    assert.equal(scene("end_"+key),clean(lines),key);
+}
+const dreams = [...script("../ui/shop_ui").matchAll(/dreamText = '(.+?)';/g)];
+assert.equal(dreams.length,4);
+for (const [i,id] of ["dream_dragon","dream_goddess","dream_call","dream_rest"].entries())
+    assert.equal(scene(id),clean(dreams[i][1]),id);
+for(const line of d.Frenzy) assert.ok(script("battle_boss_ai").includes(line));
+assert.equal(d.Frenzy.length,4);
+for(const row of Object.values(config("QuestConfig"))) {
+    const quest=world.Quests.find(q=>q.Key===row.questKey);
+    assert.equal(quest.Name,names(row.nameKey));
+    assert.equal(quest.Brief,names(row.descKey));
+}
+const foeTable = generated("EnemyTemplateConfig"), pools = generated("EnemyPoolConfig");
+assert.deepEqual(d.Foes.map(f=>f.Key).sort(),Object.keys(foeTable).sort());
+for(const f of d.Foes) {
+    const m=foeTable[f.Key];
+    assert.deepEqual([f.Hp,f.Attack,f.Defense,f.Experience,f.GoldMin,f.GoldMax,f.Boss,f.Special],
+        [m.hp,m.atk,m.def,m.xp,...m.gold,m.boss,m.special],f.Key);
+}
+assert.deepEqual(world.Regions.map(r=>r.Key).sort(),Object.keys(pools).sort());
+const multipliers=script("battle_system").match(/var multipliers\s*=\s*\{([^}]+)\}/)[1];
+for (const zone of world.Regions) {
+    assert.deepEqual(zone.Groups.map(g=>[g.Weight,...g.Members.map(i=>d.Foes[i].Key)]),
+        pools[zone.Key].formations.map(g=>[g.weight,...g.front,...g.back]),zone.Key);
+    const value=zone.Key==="dream_realm" ? 1 : Number(multipliers.match(new RegExp("\\b"+zone.Key+":\\s*([\\d.]+)"))[1]);
+    assert.equal(zone.Scale,value,zone.Key+" classic scaling");
+}
+const effects = generated("SkillEffects"), active = generated("SkillConfig");
+const moves = Object.values(d.Skills).flat();
+assert.equal(Object.keys(d.Skills).length,9);
+assert.deepEqual(moves.map(s=>s.Key).sort(),Object.keys(active).filter(k=>k.startsWith("skill_")).sort());
+for(const step of moves) {
+    const skill=active[step.Key];
+    assert.deepEqual([step.Name,step.Level,step.Cooldown],[names(skill.nameKey),+skill.unlockLevel,+skill.cooldown]);
+    for (const [field,value] of Object.entries(step.Values))
+        assert.equal(value,Number(effects[skill.effectKey][field]),step.Key+" / "+field);
+}
+const parameters=Object.values(generated("GameParams"));
+for (const [key,value] of Object.entries(d.Tuning))
+    assert.equal(value,+parameters.find(p=>p.key.toLowerCase()===key.toLowerCase()).value,key);
+const awards=table("GeneratedData_Achievement","AchievementConfig");
+const rewards=table("GeneratedData_Achievement","AchievementReward");
+assert.equal(Object.keys(awards).length,13);
+assert.equal(Object.keys(rewards).length,7);
+assert.equal(d.Awards.length,13);
+assert.equal(d.Prizes.length,7);
+for(const row of Object.values(awards)) {
+    const a=d.Awards.find(a=>a.Key===row.key);
+    assert.deepEqual([a.Name,a.Description,a.Condition,a.Parameter],
+        [names(row.nameKey),names(row.descKey),row.conditionType,row.conditionParam]);
+}
+for (const r of Object.values(rewards)) {
+    const p=d.Prizes.find(p=>p.Key===awards[r.achieveKey].key);
+    assert.equal(p.Kind,r.rewardType);
+    if(p.Kind==="title")assert.equal(p.Title,Object.values(generated("TitleConfig")).find(t=>t.key===r.rewardKey)["zh-CN"]);
+    else assert.equal(p.Amount,Number(r.rewardAmount));
+}
+let conversations=0;
+for (const row of Object.values(table("GeneratedData_Npc","NpcDialogue"))) {
+    const npc=table("GeneratedData_Npc","NpcConfig")[row.npcKey];
+    const lines=d.Conversations.find(c=>c.Key===npc.key).Lines;
+    for (const [condition,key] of Object.entries({default:row.defaultTextKey,...row.conditionalDialogues})) {
+        assert.equal(lines[condition],names(key==="dialogue_hans_level4" ? "dialogue_hans_level4_text" : key));
+        conversations++;
+    }
+}
+assert.equal(conversations,15);
+const audio = fs.readFileSync(path.join(project,"Core/Extensions.cs"),"utf8");
+const keys = field => [...audio.match(new RegExp(field+" = \\[([^\\]]+)\\]"))[1].matchAll(/"(\w+)"/g)].map(m=>m[1]).sort();
+const music = [...script("audio_system").matchAll(/case '(bgm_\w+)':/g)].map(m=>m[1]).sort();
+const ambience = [...script("audio_ambience").matchAll(/^\s+(\w+):\s*\{\s*drone:/gm)].map(m=>m[1]).sort();
+assert.deepEqual(keys("MusicKeys"),music);
+assert.deepEqual(keys("AmbienceKeys"),ambience);
+const extensionGuide = fs.readFileSync(path.join(project,"Docs/Extensions.md"),"utf8");
+const mapping = json(path.join(project,"Data/Bindings.json"));
+const mentioned = new Set(extensionGuide.match(/[A-Za-z0-9_]+(?:-CN)?/g));
+for (const item of [...music,...ambience,...Object.keys(mapping.Tables)])
+    assert.ok(mentioned.has(item), "missing from extension guide: " + item);
+assert.equal(Object.keys(mapping.Tables).length,20);
+assert.equal(Object.values(mapping.Tables).reduce((n,t)=>n+Object.keys(t).length,0),455);
+assert.deepEqual(mapping.Art["Dawn.png"],[1672,941]);
+console.log("PASS 6 endings, 4 inn stories, 42 enemies, 12 encounter pools, 9 skills + 4 upgrades, 13 awards, 7 rewards, 15 local conversations,",music.length,"music and",ambience.length,"ambience keys");
+
+const activities = generated("ActivityConfig");
+const rules = generated("FatigueMoodConfig");
+const shop = generated("ShopConfig").shop_blacksmith;
+const plan = d.Schedule;
+assert.equal(Object.keys(plan.Jobs).length,9);
+for (const job of Object.values(plan.Jobs)) {
+    const task = activities[job.Id];
+    const reward = task.rewards;
+    assert.equal(job.Name,task.name);
+    assert.equal(job.Cost,+task.costAP);
+    assert.equal(job.Fatigue,+reward.fatigue);
+    if ("mood" in reward) assert.equal(job.Mood,+reward.mood);
+    if ("courseScore" in reward) assert.equal(job.Score,+reward.courseScore);
+    if ("gold" in reward) assert.equal(job.Income,+reward.gold);
+    if ("stats" in reward) assert.deepEqual(job.Stats,Object.fromEntries(
+        Object.entries(reward.stats).map(([key,amount])=>[key,+amount])));
+}
+for (const [key,tiers] of [["Fatigue",rules.fatigueTiers],["Mood",rules.moodTiers]]) {
+    assert.deepEqual(plan[key],Object.values(tiers).map(row=>({Min:row.min,Max:row.max,Label:row.label,Rate:row.eff})));
+}
+assert.equal(plan.FatigueDecay,rules.weeklyDecay.fatigueDecay);
+assert.equal(plan.MoodRegression,rules.weeklyDecay.moodRegression);
+assert.equal(plan.Neutral,rules.weeklyDecay.moodNeutral);
+assert.equal(plan.Merchant,names(shop.nameKey));
+assert.equal(plan.Greeting,names(shop.greetingKey));
+const townSource=clean(script("../ui/town_ui"));
+for (const key of ["guild_boulder","guild_luminara","guild_capital","palace"]) {
+    const office=world.Scenes[key];
+    assert.ok(office.Lines.length>0);
+    for(const line of office.Lines) assert.ok(townSource.includes(clean(line.Body)),key);
+}
+console.log("PASS 9 activities, 10 mood/fatigue tiers, weekly recovery, blacksmith, 3 guild branches and royal palace");

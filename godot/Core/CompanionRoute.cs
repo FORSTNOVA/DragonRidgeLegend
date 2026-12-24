@@ -7,6 +7,8 @@ namespace DragonRidge;
 // available in town and in combat. In particular no invitations or exams are granted.
 public static class CompanionRoute
 {
+    public const uint AmbushSeed = 707;
+
     public static Adventure Prepare(Chapter data, uint seed)
     {
         var run = Adventure.Begin(data, seed);
@@ -28,7 +30,7 @@ public static class CompanionRoute
         var bond = run.Relation("elena");
         for (int day = 0; day < 500; day++)
         {
-            if (run.S.Stage is Stage.Story or Stage.Growth) run.ReadPage(true);
+            if (run.S.Stage is Stage.Story or Stage.Growth or Stage.Crossroad) ChapterRoute.Step(run, 0);
             else if (run.Exams.Any(run.CanResit)) run.Resit(run.Exams.First(run.CanResit).Grade);
             else if (run.S.Actions == 0) ChapterRoute.PassWeek(run);
             else if (!bond.Talked && bond.Closeness < 30) run.Talk("elena","gen_chat");
@@ -50,7 +52,7 @@ public static class CompanionRoute
 
     public static Adventure Start(Chapter data)
     {
-        var run = Prepare(data,701);
+        var run = Prepare(data,AmbushSeed);
         foreach (var member in run.Companions)
         {
             run.ChangeParty(member.Key);

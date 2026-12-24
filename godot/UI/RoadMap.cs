@@ -232,7 +232,7 @@ public partial class Main
 
     private void DrawMapTag(Control parent, string text, float x, float y, float w, float h, Color accent)
     {
-        var style = new StyleBoxFlat
+        using var style = new StyleBoxFlat
         {
             BgColor = new Color(accent.R * .18f, accent.G * .18f, accent.B * .18f, .86f),
             BorderColor = new Color(accent, .78f),

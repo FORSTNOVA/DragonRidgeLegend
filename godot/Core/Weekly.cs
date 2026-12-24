@@ -72,7 +72,8 @@ public sealed partial class Adventure
     {
         string key = PickEvent();
         string result = key != "" && Data.Guild.Events[key].Options.Length == 0 ? ApplyEvent(key) : "";
-        RestAndMood(-5, Math.Clamp(50 - S.Mood, -2, 2));
+        var rules = Data.Schedule;
+        RestAndMood(-rules.FatigueDecay, Math.Clamp(rules.Neutral-S.Mood, -rules.MoodRegression, rules.MoodRegression));
         RefreshWeek();
         var dates = Data.Guild.Calendar.Where(e => OccursToday(e.Key)).ToArray();
         string title = dates.Length == 0 ? $"第 {S.Week} 周小结" : string.Join(" · ", dates.Select(e => e.Name));
@@ -176,9 +177,11 @@ public sealed partial class Adventure
         {
             string key = "week_" + item.Key;
             if (!Known(key)) P.Read.Add(key);
-            S.Message = $"{WeeklyStory.Title} · {Bulletin.Outcome}";
+            Announce($"{WeeklyStory.Title} · {Bulletin.Outcome}");
             if (item.Key == "hans_ore" && Bulletin.Choice == 0) ScheduleBond("hans");
         }
+        if (S.Week == 10) Temptation("first");
+        if (S.Week == 16) Temptation("second");
         PlayQueue(Stage.Village);
     }
 

@@ -9,8 +9,10 @@ public sealed partial class Adventure
 {
     public Chapter Data { get; }
     public Journey S { get; }
+    public Balance Rules => Data.Tuning;
     public Rank Rank => Data.Levels[S.Level - 1];
-    public string Title => Data.Levels.Take(S.Level).Last(r => r.Title.Length > 0).Title;
+    public string Title => L.Honor == "" ? Data.Levels.Take(S.Level).Last(r => r.Title.Length > 0).Title :
+        Data.Prizes.Single(p => p.Key == L.Honor).Title;
     private int BaseHealth => Data.Hero.Health + (int)(Stat(2) * 1.5) + 8 * (S.Level - 1)
         + Data.Levels.Take(S.Level).Sum(r => r.Health) + BonusHealth;
     public int MaxHealth => BaseHealth * (Joined("silverwing") ? 125 : 100) / 100;
@@ -21,7 +23,7 @@ public sealed partial class Adventure
         + (P.Armor > 0 ? Map.Armor[P.Armor - 1].Bonus : 0) + BonusDefense;
     public int Defense => BaseDefense * (100 + (Joined("mordred") ? 15 : 0) +
         (Joined("alwyn") && HeroFront ? 10 : 0)) / 100;
-    public int PotionHeal => (int)(MaxHealth * .4);
+    public int PotionHeal => (int)(MaxHealth * Data.PotionRatio);
     public int Month => (S.Week / 4 + 2) % 12 + 1;
     public int Year => (S.Week / 4 + 2) / 12 + 1;
     public string Season => Month switch { >= 3 and <= 5 => "春", >= 6 and <= 8 => "夏", >= 9 and <= 11 => "秋", _ => "冬" };
@@ -32,23 +34,32 @@ public sealed partial class Adventure
         _ => throw new InvalidOperationException($"No dialogue for {S.Stage}.")
     };
 
-    private Adventure(Chapter chapter, Journey state) => (Data, S) = (chapter, state);
-
-    public static Adventure Begin(Chapter chapter, uint seed) => new(chapter, new Journey
+    private Adventure(Chapter chapter, Journey state)
     {
+        (Data, S) = (chapter, state);
+        Courses = MakeCourses();
+    }
+
+    public static Adventure Begin(Chapter chapter, uint seed, bool classic = false) => new(chapter, new Journey
+    {
+        Legacy = new Legacy { Run = Guid.NewGuid(), Classic = classic, Seed = seed ^ 0x998cb57du },
         Guild = GuildState.Start(chapter.Guild, seed),
         Seed = seed, Health = chapter.Hero.Health, Gold = chapter.Hero.Gold, Potions = chapter.Hero.Potions
     });
 
     private string? _legacySource;
     private int _sourceVersion;
-    public void Save(string path)
+    public void Save(string path, bool preserve = false)
     {
         bool upgrade = _legacySource != null &&
             string.Equals(_legacySource, Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase);
-        Documents.Commit(path, S, upgrade ? _sourceVersion : Journey.CurrentVersion);
+        string? archive = upgrade ? $"{path}.v{_sourceVersion}-{Guid.NewGuid():N}.bak" :
+            preserve && File.Exists(path) ? BackupName(path) : null;
+        Documents.Commit(path, S, archive);
         if (upgrade) _legacySource = null;
     }
+
+    public static string BackupName(string path) => $"{path}.{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.bak";
 
     public static Adventure Load(Chapter chapter, string path)
     {
@@ -56,7 +67,7 @@ public sealed partial class Adventure
         var game = new Adventure(chapter, s) { _sourceVersion = version };
         if (version < Journey.CurrentVersion) game._legacySource = Path.GetFullPath(path);
         game.ValidateTrail(path);
-        if (s.Level < 1 || s.Level > chapter.Levels.Length ||
+        if (!Enum.IsDefined(s.Stage) || s.Level < 1 || s.Level > chapter.Levels.Length ||
             s.Experience < 0 || s.Experience >= game.Rank.Experience || s.Health < 1 || s.Health > game.MaxHealth ||
             s.Gold < 0 || s.Potions < 0 || s.Potions > chapter.PotionLimit || s.Actions < 0 || s.Actions > s.Budget ||
             s.Budget is < 3 or > 12 || s.Week < 0 || s.Mood is < 0 or > 100 || s.Fatigue is < 0 or > 100 ||
@@ -66,13 +77,15 @@ public sealed partial class Adventure
             throw new InvalidDataException($"Invalid campaign or version in {path}.");
 
         if (s.Fight is { } b && (b.Monster < 0 || b.Monster >= chapter.Foes.Length || b.Round < 1 ||
-            b.Health < 1 || b.Health > chapter.Foes[b.Monster].Hp || b.Energy is < 0 or > 100 ||
-            b.Combo is < 0 or > 10 || b.Poison < 0 || b.Cooldown is < 0 or > 1 || b.Power < 0 ||
-            b.Intent == Intent.Prepare && b.Power != 0))
+            b.Health < 1 || b.Health > game.Foe.Hp || b.Energy < 0 || b.Energy > game.Rules.EnergyMax ||
+            b.Combo < 0 || b.Combo > game.Rules.ComboMaxLevel || b.Poison < 0 ||
+            b.Cooldown < 0 || b.Cooldown > chapter.Skills[Move.Skill].Max(x => x.Cooldown) || b.Power < 0 ||
+            !game.ValidIntent(b)))
             throw new InvalidDataException($"Invalid encounter in {path}.");
-        if (s.Report is { } r && (r.Monster < 0 || r.Monster >= chapter.Foes.Length || r.Rounds < 1))
+        if (s.Report is { } r && (r.Monster < 0 || r.Monster >= chapter.Foes.Length || r.Rounds < 1 || !Enum.IsDefined(r.Outcome)))
             throw new InvalidDataException($"Invalid battle report in {path}.");
         game.ValidateGuild(path);
+        game.ValidateLegacy(path);
         return game;
     }
 
@@ -104,14 +117,14 @@ public sealed partial class Adventure
     }
 
     private double TrainingFactor =>
-        (S.Fatigue switch { >= 80 => .3, >= 60 => .5, >= 40 => .8, >= 20 => 1, _ => 1.2 }) *
-        (S.Mood switch { >= 80 => 1.2, >= 60 => 1.1, >= 40 => 1, >= 20 => .8, _ => .6 }) *
+        FatigueTier.Rate * MoodTier.Rate *
         (1 + TrainingBonus / 100d);
 
     public bool Can(Errand task) => S.Stage == Stage.Village && task switch
     {
-        Errand.Smith or Errand.Study => S.Actions >= 2 && S.Fatigue < 80,
-        Errand.Inn => S.Actions >= 1 && S.Gold >= InnPrice,
+        Errand.Smith => S.Actions >= SmithJob.Cost && S.Fatigue < 80,
+        Errand.Study => S.Actions >= Data.Schedule.Jobs["combat"].Cost && S.Fatigue < 80,
+        Errand.Inn => S.Actions >= InnRest.Cost && S.Gold >= InnPrice,
         Errand.Shop => S.Gold >= PotionPrice && S.Potions < Data.PotionLimit,
         Errand.NextWeek => true,
         _ => throw new ArgumentOutOfRangeException(nameof(task))
@@ -130,31 +143,27 @@ public sealed partial class Adventure
         switch (task)
         {
             case Errand.Smith:
-                S.Actions -= 2;
-                S.Gold += 30;
-                double gain = AddStat(0, factor * .5);
-                RestAndMood(4, -3);
-                S.Message = $"汉斯递来一袋工钱。金币 +30，力量 +{gain:0.##}，疲劳 +4，心情 -3。";
+                S.Actions -= SmithJob.Cost;
+                S.Gold += SmithJob.Income;
+                double gain = AddStat(0, factor * SmithJob.Stats["STR"]);
+                RestAndMood(SmithJob.Fatigue, SmithJob.Mood);
+                Announce($"汉斯递来一袋工钱。金币 +{SmithJob.Income}，力量 +{gain:0.##}，疲劳 {SmithJob.Fatigue:+0;-0;0}，心情 {SmithJob.Mood:+0;-0;0}。");
                 break;
             case Errand.Study:
                 Train("combat");
                 break;
             case Errand.Inn:
-                S.Actions--;
+                S.Actions -= InnRest.Cost;
                 S.Gold -= InnPrice;
                 S.Health = MaxHealth;
-                RestAndMood(-20, 5);
-                S.Message = "在旅店睡了个好觉。生命已回满，疲劳降低，心情好转。";
-                if (P.Entered.Contains("woods") && !Known("dream") && Roll() < .4)
-                {
-                    Schedule("dream");
-                    PlayQueue(Stage.Village);
-                }
+                RestAndMood(InnRest.Fatigue, InnRest.Mood);
+                Announce($"在旅店睡了个好觉。生命已回满，疲劳 {InnRest.Fatigue:+0;-0;0}，心情 {InnRest.Mood:+0;-0;0}。");
+                InnDream();
                 break;
             case Errand.Shop:
                 S.Gold -= PotionPrice;
                 S.Potions++;
-                S.Message = $"购入一瓶治疗药水。战斗中使用可恢复 {PotionHeal} 点生命。";
+                Announce($"购入一瓶治疗药水。战斗中使用可恢复 {PotionHeal} 点生命。");
                 break;
             case Errand.NextWeek:
                 S.Week++;
@@ -169,13 +178,13 @@ public sealed partial class Adventure
     public void ReturnHome()
     {
         var report = S.Report ?? throw new InvalidOperationException("No battle to settle.");
-        S.Message = report.Outcome switch
+        Announce(report.Outcome switch
         {
             Outcome.Victory => $"击败了{Data.Foes[report.Monster].Name}。经验 +{report.Experience}，金币 +{report.Gold}。",
-            Outcome.Defeat => "你在女神像下醒来。生命已恢复，随身金币全部遗失。",
+            Outcome.Defeat => "你在女神像下醒来。生命已恢复，金币、装备和祝福已遗失。",
             Outcome.Escape => "你安全撤退了。可以去旅店恢复生命，再做准备。",
             _ => throw new InvalidDataException("Unknown outcome.")
-        };
+        });
         S.Report = null;
         if (report.Outcome == Outcome.Victory) AfterVictory(report);
         else

@@ -16,8 +16,16 @@ foreach ($name in @('Attribution.txt','Godot.txt','OFL-Sans.txt','OFL-Serif.txt'
 }
 Copy-Item -LiteralPath (Join-Path $nuget 'LICENSE.TXT') -Destination (Join-Path $licenses 'DotNet-License.txt')
 Copy-Item -LiteralPath (Join-Path $nuget 'THIRD-PARTY-NOTICES.TXT') -Destination (Join-Path $licenses 'DotNet-Notices.txt')
-Copy-Item -LiteralPath (Join-Path $root 'Docs\试玩说明.txt') -Destination $game
-$inputs = @('DragonRidge.exe','DragonRidge.pck','data_DragonRidge_windows_x86_64','Licenses','试玩说明.txt') |
+foreach ($document in '试玩说明.txt','Extensions.md') {
+    Copy-Item -LiteralPath (Join-Path $root "Docs\$document") -Destination $game
+}
+# Keep the tutorial next to the executable, outside the auto-loaded Mods folder.
+$example = Join-Path $game 'ExampleMod'
+[System.IO.Directory]::CreateDirectory((Join-Path $example 'config')) | Out-Null
+foreach ($sample in 'mod.manifest.json','config\EnemyTemplateConfig.json') {
+    Copy-Item -LiteralPath (Join-Path $root "Docs\ExampleMod\$sample") -Destination (Join-Path $example $sample)
+}
+$inputs = @('DragonRidge.exe','DragonRidge.pck','data_DragonRidge_windows_x86_64','Licenses','试玩说明.txt','Extensions.md','ExampleMod') |
     ForEach-Object { (Resolve-Path -LiteralPath (Join-Path $game $_)).Path }
 $zip = Join-Path $root 'Docs\DragonRidge-Win64.zip'
 Compress-Archive -LiteralPath $inputs -DestinationPath $zip -CompressionLevel Optimal -Force

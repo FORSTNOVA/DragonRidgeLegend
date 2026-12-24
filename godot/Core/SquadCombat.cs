@@ -6,6 +6,12 @@ namespace DragonRidge;
 
 public sealed partial class Adventure
 {
+    public double PreserveChance => Stat(4) * .004;
+    public bool Inspired(string key) => Stat(4) >= 40 && Team.Allies[key].Hp > 0 &&
+        Team.Allies[key].Hp * 10 < Member(key).Hp * 3;
+    private int ReceivedBy(string target, int damage) =>
+        target != "hero" && Inspired(target) ? damage * 7 / 10 : damage;
+
     private string PrepareAllies()
     {
         G.Battle = new SquadBattle { Shield = ShieldCapacity };
@@ -15,12 +21,12 @@ public sealed partial class Adventure
         return gain == 0 ? "" : $"艾琳娜的魔力共鸣恢复 {gain} 点生命。";
     }
 
-    // The pair in the pass and the dragon's two summons are present at once.
-    // The airborne boss remains untargetable until both summons fall.
-    public bool HasRear => P.Formation.Count > 0 && (Foe.Key, Data.Foes[P.Formation[0]].Key) is
+    // The pass ambush and standard dragon wave share two enemy slots.
+    // Classic flight keeps the dragon targetable behind its guards (Flight.cs).
+    public bool HasRear => Escorted || P.Formation.Count > 0 && (Foe.Key, Data.Foes[P.Formation[0]].Key) is
         ("bandit_scout", "mountain_bandit") or ("fire_lizard", "fire_lizard");
-    public Monster Rear => Data.Foes[P.Formation[0]];
-    public int RearHealth => Rear.Hp - Team.ReserveDamage;
+    public Monster Rear => Escorted ? Lizard : EnemyAt(P.Formation[0], Area);
+    public int RearHealth => Escorted ? Dragon.Guards[0].Health : Rear.Hp - Team.ReserveDamage;
     public bool CanReachBack(string key) => HasRear && key is "elena" or "adrian" or "silverwing" or "alwyn";
 
     private void DamageRear(int damage)
@@ -51,7 +57,10 @@ public sealed partial class Adventure
         get
         {
             if (Team.Allies.Count == 0) return "hero";
-            bool ranged = Battle.Intent is Intent.Barrage or Intent.Poison ||
+            if (WideAttack) return AffectedRank()[0];
+            if (Battle.Intent == Intent.FallingFire) return FireTarget();
+            if (Battle.Intent == Intent.Roar) return Targets().MaxBy(t => t.Life).Key;
+            bool ranged = Battle.Intent == Intent.Poison ||
                 Battle.Intent == Intent.Special && Foe.Special is "darkBolt" or "shadowCurse" or
                 "boulderThrow" or "crystalShard" or "voidBolt" or "profaneLight" or "boneLance";
             return ranged ? Targets().OrderBy(t => t.Front).ThenBy(t => t.Life).First().Key
@@ -65,6 +74,7 @@ public sealed partial class Adventure
         if (S.Stage != Stage.Battle || !Joined(key)) return "未出战";
         var ally = Team.Allies[key];
         if (ally.Hp == 0) return "已倒下";
+        if (Dragon.Afraid) return "恐惧中";
         if (ally.Stun > 0 || Effects.Stun > 0) return "眩晕中";
         return ally.Cooldown > 0 ? $"冷却 {ally.Cooldown}" : "";
     }
@@ -114,6 +124,7 @@ public sealed partial class Adventure
             _ => throw new ArgumentException($"Unknown ally {key}.")
         };
         heal = key == "adrian" ? Heal(MaxHealth * 15 / 100) : 0;
+        if (Exhausted) strength = strength * 3 / 2;
         damage = rear ? 0 : strength;
         splash = 0;
         string log = $"{member.Name} · {member.Skill}";
@@ -125,7 +136,8 @@ public sealed partial class Adventure
         return log;
     }
 
-    private int ReceiveBlow(string target, int damage, string action, bool rear, ref string log, ref bool phaseChanged)
+    private int ReceiveBlow(string target, int damage, string action, bool rear, ref string log, ref bool phaseChanged,
+        Hatchling? guard = null)
     {
         int blocked = 0;
         if (target == "hero")
@@ -134,12 +146,14 @@ public sealed partial class Adventure
             Team.Shield -= blocked;
             damage -= blocked;
             S.Health -= damage;
-            Battle.Energy += Math.Min(30, damage / 2);
+            Battle.Energy += Math.Min(Rules.EnergyGainOnHitMax, (int)(damage * Rules.EnergyGainOnHitRatio));
             log += "。" + action + (damage > 0 ? $"造成 {damage} 点伤害" : "");
         }
         else
         {
             var ally = Team.Allies[target];
+            damage = ReceivedBy(target,damage);
+            if (Inspired(target)) log += "。王者鼓舞，受伤降低三成";
             ally.Hp = Math.Max(0, ally.Hp - damage);
             log += $"。{action}击中{Member(target).Name} -{damage}";
         }
@@ -157,7 +171,8 @@ public sealed partial class Adventure
             if (Has("con_t3_thorns") && damage > 0 && (rear || Battle.Health > 0))
             {
                 int thorns = Math.Max(1, damage / 10);
-                if (rear) DamageRear(thorns);
+                if (guard != null) DamageGuard(guard, thorns);
+                else if (rear) DamageRear(thorns);
                 else phaseChanged = ChangePhase(thorns);
                 log += $"，反伤 {thorns}";
             }
@@ -178,7 +193,7 @@ public sealed partial class Adventure
         string action = Rear.Name + (ambush ? "伏击" : "追击");
         int defense = TargetDefense(target, guarding);
         int power = ambush ? FoePower(Rear.Attack) * 2 - defense / 2 : FoePower(Rear.Attack) + Draw(bandit ? 4 : 3) - defense;
-        int damage = ReceiveBlow(target, Math.Max(1, power), action, true, ref log, ref phaseChanged);
+        int damage = ReceiveBlow(target, ExposureDamage(target,Math.Max(1,power)), action, true, ref log, ref phaseChanged);
         return new(target, action, damage, false);
     }
 
@@ -189,6 +204,12 @@ public sealed partial class Adventure
             Team.DeathSaves++;
             S.Health = 1;
             log += "，免死生效";
+        }
+        else if (!L.WillSaved && DiscoveryRoll() < Stat(5) * .008)
+        {
+            L.WillSaved = true;
+            S.Health = 1;
+            log += "，意志让你撑住了最后一击";
         }
         else if (Joined("silverwing") && Roll() < .30)
         {

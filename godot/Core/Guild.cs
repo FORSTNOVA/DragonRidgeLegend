@@ -146,7 +146,7 @@ public sealed partial class Adventure
                 Team.Switches is < 0 or > 2 || Team.DeathSaves < 0 || Team.DeathSaves > SecondChances ||
                 Team.Shield < 0 || Team.Shield > ShieldCapacity ||
                 Team.ReserveDamage < 0 || Team.ReserveDamage > 0 && (!HasRear || RearHealth <= 0) ||
-                Team.ReserveBleed is < 0 or > 3 || Team.ReserveBleed > 0 && Team.ReserveDamage == 0 ||
+                Team.ReserveBleed < 0 || Team.ReserveBleed > Duration(Move.Wheel, "debuffDuration") || Team.ReserveBleed > 0 && Team.ReserveDamage == 0 ||
                 Team.Allies.Any(p => p.Value is null || p.Value.Hp < 0 || p.Value.Hp > Member(p.Key).Hp ||
                     p.Value.Poison < 0 || p.Value.Stun is < 0 or > 1 ||
                     p.Value.Cooldown < 0 || p.Value.Cooldown > Member(p.Key).Cooldown))
@@ -178,7 +178,7 @@ public sealed partial class Adventure
                 "骑士提到的法师在暗影洞窟。认识她后，达到 6 级即可邀请" : "达到 6 级，在森林或洞窟结识艾琳娜",
             "mordred" => S.Level >= 10 && Flag("defeated_mordred") ? "" : "达到 10 级，赢得磐石镇挑战或在王都大道击败他",
             "adrian" => S.Level >= 15 && Flag("met_adrian") ? "" : "达到 15 级，前往王都与王太子会面",
-            "silverwing" => S.Level >= 11 && Contact ? "" : "带着英雄之刃进入辉石城的古代遗迹，缔结龙契",
+            "silverwing" => S.Level >= 11 && Contact ? "" : "在暗影洞窟唤醒英雄之刃，再到古代遗迹缔结龙契",
             "alwyn" => S.Level >= 7 && G.Passed.Contains("C") && elena.Closeness >= 20 ? "" :
                 $"7 级、C 级考核、艾琳娜羁绊 2.0（现 {elena.Affinity:0.0}）",
             "lina" => S.Level >= 10 && G.Passed.Contains("A") && elena.Closeness >= 30 ? "" :
@@ -195,7 +195,7 @@ public sealed partial class Adventure
         if (G.Lineup.Remove(key))
         {
             if (FrontCount == 0) G.HeroBack = false;
-            S.Message = $"{member.Name}暂别队伍。可随时在营地重新邀请。";
+            Announce($"{member.Name}暂别队伍。可随时在营地重新邀请。");
         }
         else
         {
@@ -203,7 +203,7 @@ public sealed partial class Adventure
             if (reason != "") throw new InvalidOperationException(reason);
             bool front = member.Front && FrontCount < 2;
             G.Lineup.Add(key, front);
-            S.Message = $"{member.Name}加入了{(front ? "前" : "后")}排。{member.Passive}。";
+            Announce($"{member.Name}加入了{(front ? "前" : "后")}排。{member.Passive}。");
             Schedule("invite_" + key);
             PlayQueue(Stage.Village);
         }
@@ -235,7 +235,7 @@ public sealed partial class Adventure
         else if (key == "hero") G.HeroBack = !G.HeroBack;
         else G.Lineup[key] = !G.Lineup[key];
         string who = key == "hero" ? Data.Hero.Name : Member(key).Name;
-        S.Message = $"{who}移动到{(InFront(key) ? "前" : "后")}排。";
+        Announce($"{who}移动到{(InFront(key) ? "前" : "后")}排。");
         if (S.Stage == Stage.Battle)
         {
             Battle.Log = S.Message + $"本场还可换位 {2 - Team.Switches} 次。";

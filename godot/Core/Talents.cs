@@ -45,8 +45,8 @@ public sealed partial class Adventure
     private int BonusDefense => (Has("con_t2_fortress") ? 5 : 0) + (Has("cross_paladin") ? 5 : 0);
     private int BonusHealth => (Has("con_t1_iron_body") ? 20 : 0) + (Has("con_t3_thorns") ? 50 : 0) +
         (Has("cross_warden") ? 30 : 0);
-    public double CritChance => .1 + Stat(1) * .001 + (Has("agi_t2_keen_edge") ? .05 : 0) + (Has("cross_duelist") ? .03 : 0);
-    public double DodgeChance => .05 + Stat(1) * .0008 + PassiveValue("dodgeBonus") + (Has("agi_t1_shadow_step") ? .03 : 0) +
+    public double CritChance => Rules.CritChanceBase + Stat(1) * .001 + (Has("agi_t2_keen_edge") ? .05 : 0) + (Has("cross_duelist") ? .03 : 0);
+    public double DodgeChance => Rules.DodgeBaseChance + Stat(1) * .0008 + PassiveValue("dodgeBonus") + (Has("agi_t1_shadow_step") ? .03 : 0) +
         (Has("agi_t3_phantom") ? .08 : 0) + (Has("cross_warrior") ? .03 : 0);
     public double SpellBonus => (Stat(3)-5) * .005 + (Has("str_t3_legend_blade") ? .15 : 0) +
         (Has("cross_sage") ? .10 : 0) + (Joined("lina") ? .10 : 0);
@@ -64,7 +64,8 @@ public sealed partial class Adventure
             if (Has("wil_t3_undying")) bonus += .1;
         }
         if (spell) bonus += SpellBonus;
-        return amount + (int)(amount * bonus + 1e-9);
+        int value = amount + (int)(amount * bonus + 1e-9);
+        return Exhausted ? value * 3 / 2 : value;
     }
 
     private string Requirement(Talent node)
@@ -111,7 +112,7 @@ public sealed partial class Adventure
         S.Gold -= node.Cost;
         G.Talents.Add(key);
         S.Health += MaxHealth - hp;
-        S.Message = $"点亮「{node.Name}」，{node.Effect}。";
+        Announce($"点亮「{node.Name}」，{node.Effect}。");
     }
 
     public int ResetGold => Tree.Where(t => Has(t.Key)).Sum(t => t.Cost) / 2;
@@ -124,6 +125,6 @@ public sealed partial class Adventure
         G.Talents.Clear();
         S.Gold += refund;
         S.Health = Math.Min(S.Health, MaxHealth);
-        S.Message = $"天赋已重置，返还 {refund} 金币，保留等级技能。";
+        Announce($"天赋已重置，返还 {refund} 金币，保留等级技能。");
     }
 }

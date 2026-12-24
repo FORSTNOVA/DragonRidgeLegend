@@ -1,0 +1,6 @@
+{
+  "name": "林中试炼",
+  "version": "1.0",
+  "priority": 10,
+  "files": ["config/EnemyTemplateConfig.json"]
+}

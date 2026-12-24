@@ -56,28 +56,36 @@ public partial class Main
         }
         if (pair)
         {
-            _reserve = Surface(_page,1194,507,1,1);
-            Enemy(_reserve,_game.Rear,0,0,200,205);
+            _reserve = Surface(_page, _game.Airborne ? 888 : 1194, _game.Airborne ? 558 : 507, 1, 1);
+            if (_game.Airborne)
+            {
+                int count = _game.Dragon.Guards.Count;
+                for (int i=count-1; i>=0; i--)
+                    Enemy(_reserve,_game.Rear,i * 65 - (count - 1)*32, -i*42, 183-i*18, 170-i*16);
+            }
+            else Enemy(_reserve,_game.Rear,0,0,200,205);
             Box(1059,206,200,65,.91f);
-            Center($"{_game.Rear.Name}  {_game.RearHealth}/{_game.Rear.Hp}",1059,208,200,30,16,Amber);
-            string pressure = _game.Team.ReserveBleed > 0 ? $"后排追击  ·  流血 {_game.Team.ReserveBleed}" : "存活时追加攻击";
+            Center(_game.Airborne ? $"火蜥蜴  ×{_game.Dragon.Guards.Count}" : $"{_game.Rear.Name}  {_game.RearHealth}/{_game.Rear.Hp}",1059,208,200,30,16,Amber);
+            string pressure = _game.Airborne ? "生命   " + _game.EscortHealth :
+                _game.Team.ReserveBleed > 0 ? $"后排追击  ·  流血 {_game.Team.ReserveBleed}" : "存活时追加攻击";
             Center(pressure,1059,239,200,26,15,Coral);
         }
-        _opponent = Surface(_page, pair ? 985 : 1058, Ground, 1, 1);
+        _opponent = Surface(_page, _game.Airborne ? 1125 : pair ? 985 : 1058, _game.Airborne ? 515 : Ground, 1, 1);
         float width = foe.Key switch
         {
             "shadow_slime" => 266, "forest_boar" => 413, "goblin_scout" => 339, "fire_lizard" => 309,
             "netharion" => 462, _ => foe.Boss ? 424 : 375
         };
         Enemy(_opponent, foe, 0, 0, pair ? 302 : width, foe.Boss ? 354 : 325);
+        if (_game.Airborne) _reserve.MoveToFront();
         if (party) TeamBar();
 
         Box(47, 37, 448, 157, .91f);
         Type($"{_data.Hero.Name}   Lv. {Hero.Level}", 73, 52, 223, 44, 28, Cream, H.Left, true);
         _hpText = Type($"生命  {Hero.Health} / {_game.MaxHealth}", 270, 57, 198, 39, 20, Mint, H.Right);
         _hpBar = Gauge(74, 106, 394, 14, Hero.Health, _game.MaxHealth, new Color("44c698"));
-        _energyText = Type($"能量   {b.Energy} / 100", 74, 134, 174, 36, 18, new Color("a4daff"));
-        _energyBar = Gauge(241, 149, 124, 8, b.Energy, 100, new Color("4d9ac9"));
+        _energyText = Type($"能量   {b.Energy} / {_game.Rules.EnergyMax}", 74, 134, 174, 36, 18, new Color("a4daff"));
+        _energyBar = Gauge(241, 149, 124, 8, b.Energy, _game.Rules.EnergyMax, new Color("4d9ac9"));
         _streak = Type($"连击 {b.Combo}", 373, 135, 94, 34, 17, Amber, H.Right);
         var active = _game.Effects;
         var badges = new List<string>();
@@ -86,6 +94,9 @@ public partial class Main
             if (n > 0) badges.Add($"{label} {n}");
         }
         Status("中毒", b.Poison);
+        Status("灼烧", _game.Dragon.Burn);
+        Status("侵蚀", _game.MarksOn("hero"));
+        if (_game.Dragon.Afraid) badges.Add("恐惧");
         Status("眩晕", active.Stun);
         Status("怒吼", active.Cry);
         Status("觉醒", active.Awake);
@@ -94,17 +105,25 @@ public partial class Main
         Status("祝福", _game.G.Blessings);
         if (badges.Count > 0)
         {
-            float size = Math.Min(531, 33 + badges.Count * 83);
-            Box(48, 205, size, 43);
-            Center(string.Join("  ", badges), 48, 205, size, 43, badges.Count == 7 ? 14 : 16, Lilac);
+            for (int i = 0; i < badges.Count; i += 5)
+            {
+                var row = badges.Skip(i).Take(5).ToArray();
+                float size = 33 + row.Length * 85;
+                Box(48, 205 + i * 10, size, 43);
+                Center(string.Join("  ", row), 48, 205 + i * 10, size, 43, 16, Lilac);
+            }
         }
 
         Box(945, 37, 448, 157, .91f);
         Type(foe.Name, 971, 52, 225, 44, foe.Name.Length >= 8 ? 22 : 27, Cream, H.Left, true);
         _foeText = Type($"生命  {b.Health} / {foe.Hp}", 1191, 57, 175, 39, 20, Coral, H.Right);
         _foeBar = Gauge(972, 106, 394, 14, b.Health, foe.Hp, new Color("e2725b"));
-        var signal = b.Intent == Intent.Prepare ? "下回合重击" : b.Power == 0 ? "无直接伤害" :
-            $"{(pair ? "前排" : "预计")} {_game.Incoming(false)} 点伤害";
+        var signal = _game.Exhausted ? "防减半  ·  伤害 ×1.5" :
+            b.Intent == Intent.Breath ? "攻击前排  ·  侵蚀" :
+            b.Intent == Intent.Barrage ? "攻击后排  ·  穿甲" :
+            b.Intent == Intent.Chaos ? "攻击全队  ·  恐惧" :
+            b.Intent == Intent.Prepare ? "下回合重击" : b.Power == 0 ? "无直接伤害" :
+            $"{(_game.Airborne ? "魔龙" : pair ? "前排" : "预计")} {_game.Incoming(false)} 点伤害";
         Type("意图    " + _game.Telegraph, 971, 131, 218, 41, 19, Amber);
         Type(signal, 1172, 131, 195, 41, 18, Coral, H.Right);
 
@@ -112,6 +131,7 @@ public partial class Main
         Divider(608, 89, 224);
         Center($"第 {_game.Round} 回合", 522, 97, 396, 52, 33, Cream, true);
         Btn("Inspect", "情报", 1269, 269, 124, 47, () => Dossier(foe, Combat), false, 17, true, Key.I);
+        Btn("Intel", "战报  T", 1269, 329, 124, 47, () => Intel(), false, 17, true, Key.T);
         if (active.Bleed + active.Shatter > 0)
         {
             Box(846, 205, 203, 43);
@@ -125,19 +145,21 @@ public partial class Main
         _feed = Type(narration, 186, 610, 1179, 37, 19, Cream);
         Line(79, 658, 1282);
         int low = _game.StrikePreview(0), high = _game.StrikePreview(5);
-        string skill = Hero.Level < 2 ? "等级 2 解锁" : b.Cooldown > 0 ? "冷却一回合" : $"消耗 {_data.EnergyCost} 能量";
+        var first = _game.Describe(Move.Skill);
+        string skill = _game.Can(Move.Skill) ? $"消耗 {_data.EnergyCost} 能量" : _game.SkillState(first);
         void Command(Move move, string name, string icon, string desc, int i, Key key) =>
             Inlay(move.ToString(), name, 79 + 259 * i, 674, 245, 80, icon, desc, () => TakeTurn(move),
                 i == 0, _game.Can(move), key, (i + 1).ToString());
-        if (active.Stun > 0) Command(Move.Recover, "恢复行动", "shield", "眩晕  ·  跳过一回合", 0, Key.Key1);
+        if (_game.MustRecover) Command(Move.Recover, "恢复行动", "shield", _game.Dragon.Afraid ?
+            "恐惧  ·  跳过一回合" : "眩晕  ·  跳过一回合", 0, Key.Key1);
         else Command(Move.Strike, "挥剑", "strike", $"伤害 {low} - {high}", 0, Key.Key1);
         string guard = pair ? $"本回合防御 +{_game.GuardBonus}" :
             _game.TargetKey == "hero" ? $"预计承伤 {_game.Incoming(true)}" : "当前目标为同伴";
         Command(Move.Guard, _game.GuardName, "shield", guard, 1, Key.Key2);
         Command(Move.Potion, "治疗药水", "potion", $"恢复 {_game.PotionHeal}  ·  剩 {Hero.Potions}", 2, Key.Key3);
-        if (Hero.Level < 3) Command(Move.Skill, "强力一击", "skill", skill, 3, Key.Key4);
+        if (!_game.ShowArts) Command(Move.Skill, first.Name, "skill", skill, 3, Key.Key4);
         else Inlay("Arts", "战斗技能", 856, 674, 245, 80, "skill", $"可用 {_game.Arts.Count(a => _game.Can(a.Move))} 招",
-                Techniques, false, active.Stun == 0, Key.Key4, "4");
+                Techniques, false, !_game.MustRecover, Key.Key4, "4");
         Command(Move.Escape, "撤退", "flee", _game.EscapePercent == 0 ? "首领战不可撤退" : $"成功率 {_game.EscapePercent}%", 4, Key.Key5);
     }
 
@@ -145,7 +167,7 @@ public partial class Main
     {
         Modal("Arts", 1100, 640);
         Type("战斗技能", 230, 128, 356, 53, 34, Cream, H.Left, true);
-        Type($"攻击 {_game.AttackNow}      敌防御 {_game.EnemyDefense}       能量 {_game.Battle.Energy} / 100",
+        Type($"攻击 {_game.AttackNow}      敌防御 {_game.EnemyDefense}       能量 {_game.Battle.Energy} / {_game.Rules.EnergyMax}",
             620, 134, 579, 44, 21, Mint, H.Right);
         Line(232, 201, 974);
         Key[] keys = [Key.Key1, Key.Key2, Key.Key3, Key.Key4, Key.Key5, Key.Key6, Key.Key7, Key.Key8, Key.Key9];
@@ -163,7 +185,10 @@ public partial class Main
                 enabled ? Mint : Amber, H.Right, false, false, inside);
             Type(art.Description, 17, 56, 286, 37, 16, enabled ? Cream : Fog, H.Left, false, false, inside);
         }
-        Type("使用技能后进入冷却，传说一击每场限一次。", 230, 625, 483, 51, 18, Fog);
+        if (_game.HasRear)
+            Btn("LegendRear", _game.Describe(Move.Legend).Name + "  ·  直击后排  80%", 228, 619, 464, 58,
+                () => { Combat(); TakeTurn(Move.Legend, "", true); }, false, 19, _game.Can(Move.Legend), Key.R);
+        else Type("使用技能后进入冷却，传说一击每场限一次。", 230, 625, 483, 51, 18, Fog);
         Btn("Passives", "战斗被动", 723, 619, 218, 58, () => Passives(Techniques), false, 19, true, Key.P);
         Btn("Back", "返回战斗", 964, 619, 244, 58, Combat, false, 20, true, Key.Escape);
     }
@@ -181,13 +206,14 @@ public partial class Main
         var encounter = _game.Battle;
         string enemyAction = _game.Telegraph;
         int initialHp = Hero.Health, capacity = _game.MaxHealth, enemyCapacity = _game.Foe.Hp;
-        var turn = move == Move.Assist ? _game.Assist(ally, rear) : _game.Act(move);
+        bool hitReserve = _game.AimAtEscort(move, ally, rear);
+        var turn = move == Move.Assist ? _game.Assist(ally, rear) : _game.Act(move, rear);
         if (!Commit()) return;
         void StrikeLanded()
         {
             _feed.Text = turn.ActionText;
             Meter(_foeBar, _foeText, "生命", encounter.Health, enemyCapacity, 394);
-            Meter(_energyBar, _energyText, "能量", turn.EnergyAfterMove, 100, 124);
+            Meter(_energyBar, _energyText, "能量", turn.EnergyAfterMove, _game.Rules.EnergyMax, 124);
             _streak.Text = $"连击 {encounter.Combo}";
         }
         void ResponseLanded()
@@ -195,7 +221,7 @@ public partial class Main
             _feed.Text = turn.Summary;
             int remaining = Hero.Report?.Outcome == Outcome.Defeat ? 0 : Hero.Health;
             Meter(_hpBar, _hpText, "生命", remaining, capacity, 394);
-            Meter(_energyBar, _energyText, "能量", encounter.Energy, 100, 124);
+            Meter(_energyBar, _energyText, "能量", encounter.Energy, _game.Rules.EnergyMax, 124);
         }
         Control Defender(string id)
         {
@@ -209,12 +235,18 @@ public partial class Main
         }
         if (!_still)
         {
+            if (move is Move.Awaken or Move.Legend or Move.Counter)
+            {
+                Control focus = move == Move.Awaken ? _player : hitReserve ? _reserve : _opponent;
+                _page.AddChild(new CrestBurst { Art = move, Position = focus.Position + new Vector2(0, -140) });
+                await WaitFor(.14);
+            }
             if (move == Move.Assist)
             {
                 Play("Cut");
                 Pop(613, _game.Member(ally).Skill, Amber);
-                await Clash(true, rear ? turn.Splash : turn.Damage, false, true, StrikeLanded, _wing,
-                    rear ? _reserve : _opponent);
+                await Clash(true, hitReserve ? turn.Splash : turn.Damage, false, true, StrikeLanded, _wing,
+                    hitReserve ? _reserve : _opponent);
                 if (turn.Heal > 0)
                 {
                     Pop(PlayerX, $"+{turn.Heal}", Mint);
@@ -224,32 +256,35 @@ public partial class Main
             else if (move is Move.Strike or Move.Skill or Move.Wheel or Move.Vital or Move.Legend or Move.Break or Move.Counter)
             {
                 Play("Cut");
-                await Clash(true, turn.Damage, turn.Critical, move != Move.Strike, StrikeLanded, _player, _opponent);
+                await Clash(true, hitReserve ? turn.Splash : turn.Damage, turn.Critical, move != Move.Strike,
+                    StrikeLanded, _player, hitReserve ? _reserve : _opponent);
             }
             else
             {
                 var sign = move switch
                 {
                     Move.Guard => $"防御 +{_game.GuardBonus}", Move.Potion => $"+{turn.Heal}",
-                    Move.Cry => $"怒吼 +{turn.Heal}", Move.Awaken => "龙之觉醒", Move.Rally => "鼓舞", Move.Recover => "恢复行动",
+                    Move.Cry => $"怒吼 +{turn.Heal}", Move.Awaken => _game.Describe(move).Name, Move.Rally => "鼓舞", Move.Recover => "恢复行动",
                     Move.Escape => turn.Countered || turn.Poison > 0 ? "撤退失败" : "脱离战斗",
                     _ => throw new ArgumentOutOfRangeException(nameof(move))
                 };
                 _feed.Text = turn.ActionText;
-                Meter(_energyBar, _energyText, "能量", turn.EnergyAfterMove, 100, 124);
+                Meter(_energyBar, _energyText, "能量", turn.EnergyAfterMove, _game.Rules.EnergyMax, 124);
                 if (turn.Heal != 0) Meter(_hpBar, _hpText, "生命", initialHp + turn.Heal, capacity, 394);
                 Pop(PlayerX, sign, move == Move.Guard ? Amber : Mint);
                 await WaitFor(.37);
             }
-            if (!rear && turn.Splash > 0) Pop(_reserve.Position.X, $"-{turn.Splash}", Coral);
-            if (turn.Poison != 0)
+            if (!hitReserve && turn.Splash > 0) Pop(_reserve.Position.X, $"-{turn.Splash}", Coral);
+            if (turn.Poison + turn.Burn != 0)
             {
-                Pop(PlayerX - 100, $"中毒 -{turn.Poison}", Lilac);
-                Meter(_hpBar, _hpText, "生命", Math.Max(0, initialHp + turn.Heal - turn.Poison), capacity, 394);
+                if (turn.Poison > 0) Pop(PlayerX - 100, $"中毒 -{turn.Poison}", Lilac);
+                if (turn.Burn > 0) Pop(PlayerX + 36, $"灼烧 -{turn.Burn}", Coral);
+                Meter(_hpBar, _hpText, "生命", Math.Max(0, initialHp + turn.Heal - turn.Poison - turn.Burn), capacity, 394);
                 await WaitFor(.23);
             }
             if (turn.Countered)
             {
+                if (turn.Victims > 1) Pop(706, $"{enemyAction}  ×{turn.Victims}", Coral);
                 if (turn.Received == 0 && !turn.Dodged)
                 {
                     Pop(FoeX, enemyAction, Amber);
@@ -264,7 +299,7 @@ public partial class Main
             }
             else if (encounter.Health == 0)
                 _opponent.CreateTween().TweenProperty(_opponent, "modulate:a", 0, .30);
-            if (turn.Support is { } support)
+            for (var support = turn.Support; support != null; support = support.Next)
             {
                 if (support.Damage == 0 && !support.Dodged)
                 {
@@ -315,17 +350,18 @@ public partial class Main
 
     private void Pop(float x, string text, Color ink)
     {
-        var number = Center(text, x - 152, 257, 304, 79, 43, ink, true);
-        number.LabelSettings.OutlineSize = 8;
-        number.LabelSettings.OutlineColor = new Color("192435");
+        var number = Type(text, x - 152, 257, 304, 79, 43, ink, HorizontalAlignment.Center, true, outline:true);
         var motion = number.CreateTween();
         motion.TweenProperty(number, "position:y", 192, .48).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
         motion.Parallel().TweenProperty(number, "modulate:a", 0, .23).SetDelay(.38);
         motion.TweenCallback(Callable.From(number.QueueFree));
     }
 
-    private async Task WaitFor(double seconds) =>
-        await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+    private async Task WaitFor(double seconds)
+    {
+        using var timer = GetTree().CreateTimer(seconds);
+        await ToSignal(timer, SceneTreeTimer.SignalName.Timeout);
+    }
 
     private void Settlement()
     {
@@ -359,9 +395,11 @@ public partial class Main
         }
         else
         {
-            Center(loss ? $"遗失 {Math.Abs(r.Gold)} 枚金币，生命已恢复。" : "这次没有取得战利品。", 359, 403, 722, 54, 25, loss ? Coral : Mint, true);
+            Center(loss ? $"失去 {Math.Abs(r.Gold)} 金币、装备与祝福。生命已恢复。" : "这次没有取得战利品。", 359, 403, 722, 54, 25, loss ? Coral : Mint, true);
             Center(loss ? "你在女神像下醒来。补充装备后再试一次吧。" : "你沿原路返回，避开了追兵。", 360, 480, 720, 57, 21, Cream);
         }
+        Btn("Pause", "菜单  Esc", 340, 617, 176, 65, () => Options(true), false, 18, true, Key.Escape);
+        Btn("Intel", "查看战报  T", 924, 617, 176, 65, () => Intel(), false, 18, true, Key.T);
         Btn("Return", victory ? "继续旅程" : "返回" + _game.Town.Name, 540, 617, 360, 65, () => Advance(_game.ReturnHome), true, 23, true, Key.Space, Key.Enter);
     }
 }

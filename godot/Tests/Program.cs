@@ -133,6 +133,10 @@ try
     throw new Exception("Invalid save accepted");
 }
 catch (JsonException ex) when (ex.Message.Contains("required")) { Check(ex.Message.Contains("Seed"), "reports missing fields"); }
+SaveBoundary.Verify(chapter,path,Check);
+ExtensionCases.Verify(path, Check);
+Tactics.Verify(chapter, path, Check);
+DragonCases.Verify(chapter, path, Check);
 FinalBattle.Verify(chapter, path, Check);
 Campaign.Execute(chapter, path, Check);
 Company.Verify(chapter, path, Check);

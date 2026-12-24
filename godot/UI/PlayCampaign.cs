@@ -11,10 +11,11 @@ public partial class Main
 {
     private async Task FinishScenes()
     {
-        while (Hero.Stage is Stage.Opening or Stage.Growth or Stage.Forest or Stage.Story or Stage.Answer)
+        while (Hero.Stage is Stage.Opening or Stage.Growth or Stage.Forest or Stage.Story or Stage.Answer or Stage.Crossroad)
         {
             if (Hero.Stage == Stage.Answer) await Press("Answer0", "Story");
-            else await Press("Skip", "Story", "Answer", "Battle", "Village", "Choice", "Finale");
+            else if (Hero.Stage == Stage.Crossroad) await Press("Path0", "Story", "Village", "Battle");
+            else await Press("Skip", "Story", "Crossroad", "Answer", "Battle", "Village", "Choice", "Finale");
         }
     }
 
@@ -30,7 +31,7 @@ public partial class Main
 
     private async Task Issue(Move move)
     {
-        if (Hero.Level >= 3 && _game.Arts.Any(tech => tech.Move == move))
+        if (_game.ShowArts && _data.Skills.ContainsKey(move))
             await Press("Arts", "Arts");
         await Press(move.ToString(), "Report", "Battle");
     }
@@ -40,8 +41,8 @@ public partial class Main
         await Press("Week", "Confirm");
         await Press("Yes", "Weekly");
         if (_game.Choosing) await Press(_game.ChoiceReason(0) == "" ? "Choice0" : "Choice1", "Weekly");
-        await Press("ContinueWeek", destination, "Story");
-        if (Hero.Stage == Stage.Story) await FinishScenes();
+        await Press("ContinueWeek", destination, "Story", "Crossroad");
+        if (Hero.Stage is Stage.Story or Stage.Crossroad) await FinishScenes();
     }
 
     private async Task TravelClick(Region zone)
@@ -55,7 +56,7 @@ public partial class Main
             await Press("Route_" + zone.Key, "Destination");
         }
         Require(before == Hero.Actions, "AP charged on preview");
-        await Press("Depart", "Story", "Battle");
+        await Press("Depart", "Story", "Battle", "Crossroad");
         Require(Hero.Actions == before - zone.Cost && _game.Area == zone, "incorrect departure: " + zone.Key);
     }
 
@@ -66,7 +67,8 @@ public partial class Main
         await Press("Mute", "Options");
         await Press("Home", "Title");
         await Press("New", "Confirm");
-        await Press("Yes", "Story");
+        await Press("Yes", "TrialRules");
+        await Press("Standard", "Story");
         await Press("Skip", "Village");
         await Press("Notes", "Rumors");
         await Press("Note0", "Story");
@@ -99,6 +101,11 @@ public partial class Main
                         case "Week":
                             await NextWeek("Village");
                             break;
+                        case "Blade":
+                            await Press("ShopGear", "Armory");
+                            await Press("Blade", "Village", "Story");
+                            Require(_game.BladeEquipped, "blade not equipped");
+                            break;
                         case "Armor":
                             int tier = Hero.Path.Armor + 1;
                             await Press("ShopGear", "Armory");
@@ -127,7 +134,11 @@ public partial class Main
                 case Stage.Forest or Stage.Growth or Stage.Story:
                     if (Hero.Stage == Stage.Story && _game.CurrentScene is "mordred_intro" or "level_19" && Hero.Page == 0)
                         await Reload("Story");
-                    await Press("Next", "Story", "Answer", "Battle", "Village", "Choice");
+                    await Press("Next", "Story", "Answer", "Battle", "Village", "Choice", "Crossroad");
+                    break;
+                case Stage.Crossroad:
+                    await Reload("Crossroad");
+                    await Press("Path0", "Story", "Village", "Battle");
                     break;
                 case Stage.Answer:
                     await Reload("Answer");
@@ -168,10 +179,58 @@ public partial class Main
         await Press("Town2", "Map");
         await Press("Travel", "Village");
         Require(Hero.Path.Town == 2 && Hero.Path.Endings.Count == 3, "lost post-game progress");
+        await CheckFacilities();
         GD.Print("DRL_CAMPAIGN_PASS towns=4 regions=", regions.Count, " visits=", Hero.Visits,
             " phases=", phases.Count, " endings=", Hero.Path.Endings.Count, " combat-resumes=", reloads.Count);
         await CheckChapterStarts();
         await CheckPages();
+    }
+
+    private async Task CheckFacilities()
+    {
+        int actions = Hero.Actions;
+        foreach (int town in new[] { 2, 3, 1 })
+        {
+            if (Hero.Path.Town != town)
+            {
+                await Press("Explore","Map");
+                await Press("Town"+town,"Map");
+                await Press("Travel","Village");
+            }
+            await Press("Notes","Rumors");
+            await Shortcut(Key.G,"Facility");
+            await Capture("Guild"+town);
+            Require(_game.Known("guild_"+_game.Town.Key) && _game.GuildRank == "A级冒险者", "local guild rank");
+            if (town == 1)
+            {
+                await Press("InviteElena","Story");
+                await Press("Skip","Village");
+                Require(_game.Joined("elena"),"guild invitation");
+            }
+            else
+            {
+                await Press("Back","Rumors");
+                if (town == 3)
+                {
+                    await Shortcut(Key.P, "Facility");
+                    await Capture("Palace");
+                    await Press("Back","Rumors");
+                }
+                await Press("Back","Village");
+            }
+        }
+        Require(Hero.Actions == actions && _game.L.Events.Count == 60 && _game.Known("palace"), "town visits and history");
+        await Reload("Village");
+        await Press("Journal","Journal");
+        await Shortcut(Key.K,"Dispatches");
+        await Capture("Log");
+        await Shortcut(Key.Right,"Dispatches");
+        await Press("Event0","Dispatch");
+        await Press("Back","Dispatches");
+        await Shortcut(Key.Left,"Dispatches");
+        await Press("Back","Journal");
+        await Press("Back","Village");
+        GD.Print("DRL_TOWN_PASS guilds=3 palace,invitation,log=60,reload");
     }
 
     private async Task CheckChapterStarts()
@@ -208,8 +267,39 @@ public partial class Main
             await Press("Home", "Title");
             Require(File.ReadAllText(_mainSave) == main, "main save modified by " + id);
         }
+        var previous = File.ReadAllBytes(_trialSave);
+        await Shortcut(Key.C,"Chapters");
+        await Shortcut(Key.Key8,"Confirm");
+        await Press("Cancel","Chapters");
+        Require(previous.SequenceEqual(File.ReadAllBytes(_trialSave)), "showdown cancelled but replaced chapter");
+        await Press("Showdown","Confirm");
+        await Press("Yes","Battle");
+        Require(_save == _trialSave && _game.L.Classic && _game.Foe.Key == "netharion" && _game.Foe.Hp == 360 &&
+            _game.Joined("elena") && _game.Joined("silverwing") && _game.CanPeek, "incorrect showdown start");
+        await Capture("Showdown");
+        await Shortcut(Key.T,"Intel");
+        await Shortcut(Key.Space,"Intel");
+        await Shortcut(Key.Escape,"Battle");
+        await Issue(Move.Skill);
+        Require(_game.Airborne && _game.Dragon.Guards.Count == 3, "showdown did not start dragon flight");
+        var airborne = File.ReadAllBytes(_trialSave);
+        await Press("Pause","Options");
+        await Press("Home","Title");
+        await Shortcut(Key.C,"Chapters");
+        await Press("ContinueTrial","Battle");
+        _game.Save(_save);
+        Require(airborne.SequenceEqual(File.ReadAllBytes(_trialSave)) && _game.Airborne && !_game.CanPeek,
+            "resumed showdown lost guards or forecast");
+        await Shortcut(Key.Q,"CommandPanel");
+        await Capture("ShowdownOrders");
+        await Press("Rear_elena","Battle");
+        Require(_game.Team.Allies["elena"].Cooldown == 3, "showdown ranged command did not resolve");
+        await Press("Pause","Options");
+        await Press("Home","Title");
+        Require(main == File.ReadAllText(_mainSave), "showdown changed main save");
+        GD.Print("DRL_SHOWDOWN_PASS C,8,forecast,flight=3,reload,rear=elena");
         await Press("Resume", "Village");
-        Require(_save == _mainSave && Hero.Path.Endings.Count == 3 && Hero.Path.Town == 2, "main resume failed");
+        Require(_save == _mainSave && Hero.Path.Endings.Count == 3 && _game.Town.Key == "boulder" && _game.Joined("elena") && _game.Known("palace"), "main resume failed");
         GD.Print("DRL_TRIAL_PASS starts=", ChapterRoute.Stops.Length, " resumed=", ChapterRoute.Stops.Length, " main=unchanged");
     }
 

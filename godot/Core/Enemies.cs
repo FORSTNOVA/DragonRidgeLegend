@@ -45,6 +45,7 @@ public sealed partial class Adventure
         ["windGust"] = new("狂风", 160, Stuns: true),
         ["fleshMend"] = new("血肉缝合", 0),
         ["voidSlash"] = new("虚空斩", 280),
+        ["voidLash"] = new("虚空触须", 250),
         ["voidAnnihilate"] = new("虚空湮灭", 350, Defense: 30),
         ["dragonCataclysm"] = new("灭世龙息", 400)
     };
@@ -54,23 +55,28 @@ public sealed partial class Adventure
     public string Telegraph => Battle.Intent switch
     {
         Intent.Special => AbilityName(Foe),
+        Intent.Hesitate => "迟疑",
         Intent.Frenzy => Effects.Frenzy == 5 ? "诅咒反噬" : Effects.Frenzy % 2 == 1 ? "暗影爆发" : "狂乱斩",
-        Intent.Claws => "龙爪撕裂", Intent.Barrage => "暗焰连射", Intent.Roar => "灭世龙息",
+        Intent.Claws => "龙爪撕裂", Intent.Barrage => "暗影弹幕", Intent.Roar => "终焉咆哮",
+        Intent.Breath => "暗影吐息", Intent.FallingFire => "陨落之火", Intent.Exhaust => "魔龙力竭", Intent.Chaos => "暗影狂乱",
         Intent.Rush => "獠牙冲锋", Intent.Poison => "淬毒吹箭", Intent.Attack => "普通攻击",
         Intent.Prepare => "蓄力", Intent.Heavy => "蓄力重击", Intent.Critical => "暴击",
         _ => throw new ArgumentOutOfRangeException(nameof(Battle.Intent))
     };
 
-    public int Incoming(bool guarding) => Math.Max(0, RawDamage(guarding) - (TargetKey == "hero" ? Team.Shield : 0));
+    public int Incoming(bool guarding) => TargetKey == "hero" ? Math.Max(0, RawDamage(guarding) - Team.Shield) :
+        ReceivedBy(TargetKey, RawDamage(guarding));
 
     private int TargetDefense(string target, bool guarding) => target == "hero" ?
         DefenseNow + (guarding ? GuardBonus : 0) :
         Member(target).Defense * (Joined("alwyn") && InFront(target) ? 110 : 100) / 100;
 
-    private int RawDamage(bool guarding)
+    private int RawDamage(bool guarding) => DamageAgainst(TargetKey,guarding);
+
+    private int DamageAgainst(string target, bool guarding)
     {
         if (Battle.Power == 0) return 0;
-        int defense = TargetDefense(TargetKey, guarding);
+        int defense = TargetDefense(target, guarding);
         int percent = Battle.Intent switch
         {
             Intent.Special => Specials[Foe.Special].Defense,
@@ -78,32 +84,40 @@ public sealed partial class Adventure
             _ => 100
         };
         int value = Math.Max(1, Battle.Power - defense * percent / 100);
-        return Battle.Intent == Intent.Critical ? value * 18 / 10 : value;
+        return ExposureDamage(target,Battle.Intent == Intent.Critical ? (int)(value * Rules.EnemyCritMultiplier) : value);
     }
+
+    private bool ValidIntent(Encounter battle) => battle.Intent switch
+    {
+        Intent.Attack or Intent.Critical or Intent.Heavy => true,
+        Intent.Prepare => battle.Power == 0,
+        Intent.Rush => Foe.Special == "charge",
+        Intent.Poison => Foe.Special == "poisonDart",
+        Intent.Special => Foe.Special != "0",
+        Intent.Hesitate or Intent.Frenzy => Foe.Key == "shadow_knight" && Effects.Phase == 2 && Effects.Frenzy > 0,
+        Intent.Claws or Intent.Breath => Foe.Key == "netharion" && Effects.Phase == 1,
+        Intent.FallingFire => Foe.Key == "netharion" && Effects.Phase == 2,
+        // A v2/v3 save can contain a telegraphed barrage on the third turn of phase one.
+        Intent.Barrage => Foe.Key == "netharion" && Effects.Phase is 1 or 2,
+        Intent.Roar or Intent.Exhaust or Intent.Chaos => Foe.Key == "netharion" && Effects.Phase == 3,
+        _ => false
+    };
 
     private void Plan(bool charged)
     {
         var b = Battle;
         int atk = FoePower(Foe.Attack) + Effects.EnrageAttack;
-        if (Foe.Key == "netharion")
-        {
-            if (Effects.Phase == 3) atk = atk * 13 / 10;
-            (b.Intent, b.Power) = Effects.Phase switch
-            {
-                1 when b.Round % 3 == 0 => (Intent.Barrage, atk * 15 / 10 + Draw(3)),
-                1 => (Intent.Claws, atk * 2 + Draw(4)),
-                2 => (Intent.Barrage, atk * 2 + Draw(5)),
-                3 => (Intent.Roar, atk * 4 + Draw(8)),
-                _ => throw new InvalidOperationException("Invalid dragon phase.")
-            };
-        }
+        if (Foe.Key == "netharion") PlanDragon(atk);
         else if (Foe.Key == "shadow_knight" && Effects.Phase == 2)
         {
-            int n = ++Effects.Frenzy;
+            int n = Effects.Frenzy = Math.Min(5, Effects.Frenzy + 1);
             atk = atk * 11 / 10;
             Effects.EnrageAttack = atk - FoePower(Foe.Attack);
             Effects.Armor -= Foe.Defense / 5;
-            (b.Intent, b.Power) = (Intent.Frenzy, n == 5 ? 0 : atk * (n % 2 == 0 ? 18 : 13) / 10);
+            bool hesitate = n < 5 && L.Choices.TryGetValue("way_warning",out int warning) && warning == 0 &&
+                DiscoveryRoll() < .4;
+            (b.Intent, b.Power) = hesitate ? (Intent.Hesitate,0) :
+                (Intent.Frenzy, n == 5 ? 0 : atk * (n % 2 == 0 ? 18 : 13) / 10);
         }
         else if (charged) (b.Intent, b.Power) = (Intent.Heavy, (int)((atk + 1.5) * 1.8));
         else if (b.Health <= Foe.Hp * .4 && Roll() < Data.ChargeChance)
@@ -116,7 +130,7 @@ public sealed partial class Adventure
         }
         else
         {
-            b.Intent = Roll() < .08 ? Intent.Critical : Intent.Attack;
+            b.Intent = Roll() < Rules.EnemyCritChanceBase ? Intent.Critical : Intent.Attack;
             b.Power = atk + Draw(4);
         }
     }
@@ -126,8 +140,13 @@ public sealed partial class Adventure
         var b = Battle;
         if (b.Intent == Intent.Frenzy)
         {
-            if (Effects.Frenzy == 5) b.Health = 0;
-            else if (Effects.Frenzy % 2 != 0) b.Health = Math.Max(0, b.Health - Foe.Hp * 3 / 100);
+            if (Effects.Frenzy == 5)
+            {
+                b.Health = 0;
+                return "。诅咒吞噬了莫德雷德";
+            }
+            if (Effects.Frenzy % 2 != 0) b.Health = Math.Max(0, b.Health - Foe.Hp * 3 / 100);
+            return $"。莫德雷德说“{Data.Frenzy[Effects.Frenzy-1]}”";
         }
         if (b.Intent is not (Intent.Special or Intent.Poison)) return "";
         var ability = Specials[Foe.Special];
@@ -157,8 +176,8 @@ public sealed partial class Adventure
                 int lost = Math.Min(3, G.Blessings);
                 G.Blessings -= lost;
                 return lost > 0 ? $"，祝福 -{lost}" : "";
-            case "shadowCurse" or "voidBolt" when Effects.Cry > 0:
-                Effects.Cry = Math.Max(0, Effects.Cry - (Foe.Special == "shadowCurse" ? 1 : 2));
+            case "shadowCurse" or "voidBolt" or "voidLash" when Effects.Cry > 0:
+                Effects.Cry = Math.Max(0, Effects.Cry - (Foe.Special == "voidBolt" ? 2 : 1));
                 return "，怒吼削弱";
             case "devourShadow" or "fleshMend":
                 int hp = Math.Min(Foe.Hp - b.Health, Foe.Special == "fleshMend" ? Foe.Hp / 4 : damage / 2);

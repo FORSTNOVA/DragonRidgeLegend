@@ -1,0 +1,118 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+namespace DragonRidge;
+
+public record Erosion(int Stacks, int Remaining);
+
+public sealed class DragonState
+{
+    public List<Hatchling> Guards { get; set; } = [];
+    public int Sequence { get; set; }
+    public int Aim { get; set; }
+    public int Burn { get; set; }
+    public bool Afraid { get; set; }
+    public Dictionary<string,Erosion> Marks { get; set; } = [];
+}
+
+public sealed partial class Adventure
+{
+    public DragonState Dragon => L.Dragon;
+    public bool MustRecover => Dragon.Afraid || Effects.Stun > 0;
+    public bool Exhausted => S.Stage == Stage.Battle && Battle.Intent == Intent.Exhaust;
+    public int MarksOn(string id) => Dragon.Marks.TryGetValue(id,out var mark) ? mark.Stacks : 0;
+    public bool WideAttack => Battle.Intent is Intent.Breath or Intent.Barrage or Intent.Chaos;
+
+    private void ValidateDragon(string file)
+    {
+        ValidateEscorts(file);
+        if (Dragon.Sequence is < 0 or > 2 || Dragon.Burn is < 0 or > 3 || Dragon.Aim is < 0 or >= 1200 ||
+            Dragon.Marks.Any(m => m.Key != "hero" && !Joined(m.Key) ||
+                m.Value is null || m.Value.Stacks is < 1 or > 3 || m.Value.Remaining is < 1 or > 3) ||
+            (Dragon.Sequence > 0 || Dragon.Burn > 0 || Dragon.Afraid || Dragon.Marks.Count > 0 || Dragon.Aim > 0) &&
+                (S.Stage != Stage.Battle || Foe.Key is not ("netharion" or "fire_lizard")))
+            throw new InvalidDataException($"Invalid dragon encounter in {file}.");
+    }
+
+    private void PlanDragon(int attack)
+    {
+        int n = Dragon.Sequence;
+        int fury = attack * 13 / 10;
+        (Battle.Intent,Battle.Power) = Effects.Phase switch
+        {
+            1 when n == 0 => (Intent.Claws, attack*2 + Draw(4)),
+            1 => (Intent.Breath, attack*15/10 + Draw(3)),
+            2 when n == 0 => (Intent.FallingFire, attack*2 + Draw(5)),
+            2 => (Intent.Barrage, attack*12/10 + Draw(3)),
+            3 when n == 0 => (Intent.Roar, fury*4 + Draw(8)),
+            3 when n == 1 => (Intent.Exhaust, 0),
+            3 => (Intent.Chaos, fury*15/10 + Draw(3)),
+            _ => throw new InvalidOperationException("Invalid dragon phase.")
+        };
+        if (Battle.Intent == Intent.FallingFire) Dragon.Aim = Draw(1200);
+    }
+
+    // Pick a row first, then a living unit within it. Saving the roll keeps
+    // targeting stable across reloads while still allowing a formation change.
+    private string FireTarget()
+    {
+        var living = Targets().ToArray();
+        bool front = Dragon.Aim < 480;
+        var rank = living.Where(t => t.Front == front).ToArray();
+        var candidates = rank.Length == 0 ? living : rank;
+        return candidates[Dragon.Aim % candidates.Length].Key;
+    }
+
+    private string[] AffectedRank()
+    {
+        var targets = Targets().Where(t => Battle.Intent switch
+        {
+            Intent.Breath => t.Front, Intent.Barrage => !t.Front, Intent.Chaos => true,
+            _ => throw new InvalidOperationException("Not an area attack.")
+        }).Select(t => t.Key).ToArray();
+        // With the requested rank empty, the dragon attacks the hero.
+        return targets.Length == 0 ? ["hero"] : targets;
+    }
+
+    private int ExposureDamage(string target, int damage) => damage * (10 + MarksOn(target)) / 10;
+
+    private int AilmentLength()
+    {
+        int turns = 3;
+        for (double chance = Resistance; chance > 0 && turns > 1; chance -= .2)
+            if (DiscoveryRoll() < chance) turns--;
+        return turns;
+    }
+
+    private void AfterDragonAction(string target, ref string log)
+    {
+        switch (Battle.Intent)
+        {
+            case Intent.Breath:
+                int layers = Math.Min(3,MarksOn(target)+1);
+                Dragon.Marks[target] = new(layers, target=="hero" ? AilmentLength() : 3);
+                log += $"，侵蚀 {layers} 层";
+                break;
+            case Intent.FallingFire when target == "hero":
+                Dragon.Burn = Math.Max(Dragon.Burn,AilmentLength());
+                log += $"，灼烧 {Dragon.Burn} 回合";
+                break;
+            case Intent.Chaos when target == "hero":
+                Dragon.Afraid = DiscoveryRoll() < 1-Stat(5)*.008;
+                log += Dragon.Afraid ? "，下回合陷入恐惧" : "，抵抗了恐惧";
+                break;
+        }
+    }
+
+    private void AgeMarks(bool breath, string[] targets)
+    {
+        foreach (var (id,mark) in Dragon.Marks.ToArray())
+        {
+            if (breath && targets.Contains(id)) continue; // Applied or refreshed this turn.
+            if (mark.Remaining == 1) Dragon.Marks.Remove(id);
+            else Dragon.Marks[id] = mark with { Remaining = mark.Remaining - 1 };
+        }
+    }
+}

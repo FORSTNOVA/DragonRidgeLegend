@@ -10,7 +10,7 @@ files = sorted((root / 'UI').glob('*.cs')) + sorted((root / 'Core').glob('*.cs')
 text = ''.join(p.read_text(encoding='utf-8-sig') for p in files)
 glyphs = {ord(c) for c in text if ord(c) >= 32} | set(range(32, 127))
 for face, weight in [('Serif', 800), ('Sans', 500)]:
-    font = TTFont(Path(os.environ['WINDIR']) / 'Fonts' / ('Noto'+face+'SC-VF.ttf'))
+    font = TTFont(Path(os.environ['WINDIR']) / 'Fonts' / ('Noto'+face+'SC-VF.ttf'), recalcTimestamp=False)
     if 'SIL Open Font License' not in font['name'].getDebugName(13):
         raise ValueError('Expected OFL Noto SC')
     missing = glyphs - set(font.getBestCmap())

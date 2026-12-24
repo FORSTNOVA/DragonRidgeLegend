@@ -68,6 +68,18 @@ static class Campaign
                 Check(step < 1200, $"campaign stalled {seed} at {a.S.Stage}, level {a.S.Level}, {a.Area.Key}");
                 if (a.S.Stage == Stage.Village)
                 {
+                    if (a.P.Town > 0 && !a.Known("guild_" + a.Town.Key))
+                    {
+                        int actions = a.S.Actions;
+                        a.VisitPlace(false);
+                        Check(a.Host(false).Town == a.P.Town && a.GuildRank.Length > 0 && a.S.Actions == actions, "local guild");
+                        if (a.Town.Key == "capital")
+                        {
+                            a.VisitPlace(true);
+                            Check(a.Host(true).Key == "king_ordwin" && a.Place(true).Lines.Length == 2 && a.Known("palace"),
+                                "king and prince at the palace");
+                        }
+                    }
                     foreach (var line in a.Notes.Where(note => !a.Known(note.Id)))
                     {
                         a.ReadTown(line.Id);
@@ -101,13 +113,14 @@ static class Campaign
             low = Math.Min(low, a.S.Visits);
             high = Math.Max(high, a.S.Visits);
             Check(a.P.Entered.Count == 11 && a.Known("level_19") && a.Known("dragon_win") && a.Known("mordred_win"), "full route");
-            Check(a.P.Armor == 4 && a.P.HasBlade && a.Contact, "equipment and contract");
+            Check(a.P.Armor == 4 && a.P.HasBlade && a.Contact && a.Known("awaken_blade") && a.Known("contract") &&
+                  a.P.Read.IndexOf("awaken_blade") < a.P.Read.IndexOf("contract"), "awakened blade before contract");
             Check(!a.GrowthRecaps().Any(), "no duplicate readings on normal route");
             for(int level = 3; level <= 19; level++) Check(a.Known("level_" + level), $"level {level} missing in {seed}");
             var final = (a.S.Gold, a.S.Wins, a.S.Experience, a.S.Seed);
             foreach (var end in data.World.Endings)
             {
-                a.Decide(end.Key);
+                LegacyCases.Select(a, end);
                 while (a.S.Stage == Stage.Story)
                 {
                     if(n == 0) { a.Save(path); a = Adventure.Load(data, path); }
@@ -119,7 +132,7 @@ static class Campaign
                 Check(final == (a.S.Gold, a.S.Wins, a.S.Experience, a.S.Seed), "no new rewards on ending review");
                 if (a.P.Endings.Count < 3) a.RevisitEnding();
             }
-            Check(a.P.Endings.Count == 3 && a.S.Stage == Stage.Village, "continue after finale");
+            Check(a.P.Endings.Count == 6 && a.S.Stage == Stage.Village, "continue after finale");
             if (n == 0)
             {
                 Revisit(a, "eastern_wilds", "scale");
@@ -127,14 +140,18 @@ static class Campaign
                 Check(a.Defeated("wild_guardian") && a.Defeated("ancient_dragon_golem") && a.Defeated("memory_of_selvator"),
                     "hidden boss guarantees");
                 Check(a.Known("tear") && a.Known("scale"), "level-gated discoveries on revisit");
+                LegacyCases.Secrets(a, path, foes, seen, check);
                 Console.WriteLine("PASS secret areas revisited, 3 hidden bosses and 2 discoveries");
             }
             a.Travel(0);
             foreach(var note in a.Notes) { a.ReadTown(note.Id); a.ReadPage(true); }
             a.Travel(1);
             foreach(var note in a.Notes) { a.ReadTown(note.Id); a.ReadPage(true); }
+            Check(a.L.Events.Count == 60 && a.L.Events.First().Contains(a.Town.Name) && a.L.Events.Any(s => s.Contains("结局")),
+                "recent dispatches and 60 entry cap");
             seen.UnionWith(a.P.Read.Where(data.World.Scenes.ContainsKey));
         }
+        LegacyCases.Paths(data, path, seen, check);
         Check(phases.SetEquals([1,2,3]), "three dragon phases");
         Check(foes.Count == data.Foes.Length, "encounter coverage " + string.Join(",", Enumerable.Range(0, data.Foes.Length).Except(foes)));
         Check(seen.Count == data.World.Scenes.Count, "unseen story " + string.Join(",", data.World.Scenes.Keys.Except(seen)));

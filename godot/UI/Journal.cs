@@ -1,4 +1,5 @@
 using Godot;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using H = Godot.HorizontalAlignment;
@@ -7,12 +8,39 @@ namespace DragonRidge;
 
 public partial class Main
 {
+    private void VisitFacility(bool palace)
+    {
+        _game.VisitPlace(palace);
+        if (Commit()) Facility(palace);
+    }
+
+    private void InviteElena() => Advance(() => _game.ChangeParty("elena"));
+
+    private void ReadDispatch(int index, int page)
+    {
+        Modal("Dispatch", 1150, 660);
+        Type($"行旅日志    /    {index+1:00}", 198, 114, 962, 54, 30, Amber, H.Left, true);
+        Line(200, 184, 1040);
+        Type(_game.L.Events[index], 210, 201, 1020, 417, 20, Cream, H.Left, false, true);
+        Btn("Back","返回日志",570,637,300,55,() => Dispatches(page),true,19,true,Key.Escape);
+    }
+
     private void Rumors()
     {
         Modal("Rumors", 1050, 665);
         Type(_game.Town.Name + "    /    城镇见闻", 250, 111, 821, 56, 32, Cream, H.Left, true);
         Type("随着旅程推进，会有新的消息传来。", 250, 172, 837, 37, 18, Fog);
         Divider(250, 222, 936);
+        if (_game.Town.Key != "ashford")
+            Btn("GuildHall", "冒险者公会", 739, 131, 220, 57, () => VisitFacility(false), true, 18, true, Key.G);
+        if (_game.Town.Key == "capital")
+            Btn("Palace", "艾尔德兰王宫", 972, 131, 220, 57, () => VisitFacility(true), false, 18, true, Key.P);
+        if (Hero.Path.Town == 0 && Hero.Path.Endings.Count > 0)
+        {
+            var elder = _data.Conversations.Single(c => c.Key == "elder_allen");
+            var letter = new Episode("艾伦留下的信","Home",[new Dialogue("艾伦长老", _game.NewsFrom(elder))]);
+            Btn("Letter", "艾伦留下的信", 937, 130, 243, 57, () => ReadMemory(letter,0,Rumors), true, 19, true);
+        }
         var notes = _game.Notes;
         for (int i = 0; i < notes.Length; i++)
         {
@@ -44,7 +72,7 @@ public partial class Main
         Line(108, 232, 504);
         Type(_game.Guide, 108, 258, 505, 95, 23, Cream, H.Left, false, true);
         Type($"探索   {Hero.Path.Entered.Count} / {_game.Map.Regions.Length} 区域     击败   {Hero.Path.Defeated.Count} / {_data.Foes.Length} 种敌人", 108, 331, 509, 44, 20, Mint);
-        Type($"胜利   {Hero.Wins} 场                  结局   {Hero.Path.Endings.Count} / 3", 108, 379, 501, 44, 20, Mint);
+        Type($"胜利   {Hero.Wins} 场                  结局   {Hero.Path.Endings.Count} / {_game.Map.Endings.Length}", 108, 379, 501, 44, 20, Mint);
         string blade = _game.WeaponName;
         string armor = Hero.Path.Armor > 0 ? _game.Map.Armor[Hero.Path.Armor - 1].Name : "布衣";
         Type($"武器   {blade}           防具   {armor}", 108, 428, 505, 44, 20, Cream);
@@ -53,9 +81,9 @@ public partial class Main
             DrawMapTag(_page, title, x, 477, 110, 29, found ? Amber : Fog);
             Type(found ? "已获得" : clue, x - 6, 509, 122, 28, 15, found ? Mint : Fog, H.Center);
         }
-        Mark("龙鳞碎片", 108, _game.Known("scale"), "东部荒野  Lv.6");
-        Mark("龙之契约", 238, _game.Contact, "古代遗迹");
-        Mark("女神之泪", 366, _game.Known("tear"), "龙神殿  Lv.14");
+        Mark("龙鳞碎片", 108, _game.HasScale, "东部荒野  Lv.6");
+        Mark("龙之契约", 238, _game.Contact, _game.Known("awaken_blade") ? "古代遗迹" : "洞窟唤醒剑");
+        Mark("女神之泪", 366, _game.HasTear, _game.L.UsedTear ? "已消耗" : "龙神殿  Lv.14");
         Mark("英雄徽章", 496, _game.HasMedallion, "净化后归乡");
         Line(108, 543, 504);
         Btn("History", "剧情回看", 107, 560, 240, 58, () => History(0), true, 19, true, Key.H);
@@ -64,7 +92,7 @@ public partial class Main
             () => Advance(_game.RevisitEnding), false, 19, Hero.Path.Endings.Count > 0, Key.R);
         Box(695, 125, 688, 622, .92f);
         Type("传 说 记 录", 741, 163, 395, 53, 28, Amber, H.Left, true);
-        Type("主线里程碑", 1030, 170, 303, 44, 18, Fog, H.Right);
+        Btn("Log", "行旅日志    K", 1103, 158, 226, 55, () => Dispatches(), false, 19, true, Key.K);
         Line(742, 232, 589);
         var list = _game.Map.Quests;
         for (int i = 0; i < list.Length; i++)
@@ -84,7 +112,13 @@ public partial class Main
         if (Hero.Path.Entered.Contains("woods")) result.Add(new("初入低语森林", "Whisper", _data.Forest));
         if (Hero.Level >= 2) result.Add(new("成长的力量", "Ashford", _data.Growth));
         result.AddRange(_game.GrowthRecaps());
-        foreach (string id in Hero.Path.Read) result.Add(_game.EpisodeFor(id));
+        foreach (string id in Hero.Path.Read)
+        {
+            var scene = _game.EpisodeFor(id);
+            if (_game.L.Choices.ContainsKey(id))
+                scene = scene with { Lines = [.. scene.Lines, new("你的选择", _game.ChoiceText(id))] };
+            result.Add(scene);
+        }
         result.Reverse();
         return result;
     }
@@ -113,17 +147,18 @@ public partial class Main
         Btn("Next", "下一页", 955, 660, 230, 55, () => History(page + 1), false, 19, page + 1 < total, Key.Right);
     }
 
-    private void Playback(Episode entry, int page, int list)
+    private void Playback(Episode entry, int page, int list) => ReadMemory(entry, page, () => History(list));
+    private void ReadMemory(Episode entry, int page, Action close)
     {
         Refresh("Playback", entry.Art, .8f, .84f);
         StoryPortrait(entry);
         var line = entry.Lines[page];
         Type("回看    /    " + entry.Title, 68, 39, 900, 50, 26, Cream, H.Left, true);
-        Btn("Back", "退出回看", 1206, 42, 169, 52, () => History(list), false, 18, true, Key.Escape);
+        Btn("Back", "退出回看", 1206, 42, 169, 52, close, false, 18, true, Key.Escape);
         DialogueCard(line, page, entry.Lines.Length, false);
         bool last = page + 1 == entry.Lines.Length;
-        Btn("Prev", "上一句", 113, 688, 188, 48, () => Playback(entry, page - 1, list), false, 18, page > 0, Key.Left);
+        Btn("Prev", "上一句", 113, 688, 188, 48, () => ReadMemory(entry, page - 1, close), false, 18, page > 0, Key.Left);
         Btn("Next", last ? "回到列表" : "下一句", 1120, 688, 204, 48,
-            () => { if (last) History(list); else Playback(entry, page + 1, list); }, true, 18, true, Key.Space, Key.Enter, Key.Right);
+            () => { if (last) close(); else ReadMemory(entry, page + 1, close); }, true, 18, true, Key.Space, Key.Enter, Key.Right);
     }
 }

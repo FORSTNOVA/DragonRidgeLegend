@@ -13,7 +13,8 @@ public partial class Main
     {
         await Frame();
         await Frame();
-        await Press("New","Story");
+        await Press("New","TrialRules");
+        await Press("Standard","Story");
         await Press("Skip","Village");
         await Press("Smith","Village");
         await Press("ShopGear","Armory");

@@ -23,7 +23,9 @@ public partial class Main
                 Directory.CreateDirectory(_shots);
             }
             _record = OS.GetCmdlineUserArgs().Contains("--record-route");
-            if (OS.GetCmdlineUserArgs().Contains("--party-reel")) await PartyReel();
+            if (_testPack) await CheckExtensions();
+            else if (OS.GetCmdlineUserArgs().Contains("--legacy-reel")) await LegacyReel();
+            else if (OS.GetCmdlineUserArgs().Contains("--party-reel")) await PartyReel();
             else if (OS.GetCmdlineUserArgs().Contains("--story-reel")) await StoryReel();
             else
             {
@@ -38,23 +40,20 @@ public partial class Main
                     await CheckTownKeys();
                 }
             }
+            // The test profile is created for this run under a unique RidgeTest GUID.
+            string folder = Path.GetDirectoryName(_mainSave)!;
+            foreach (var file in Directory.EnumerateFiles(folder)) File.Delete(file);
+            Directory.Delete(folder);
             GD.Print("DRL_PASS");
-            File.Delete(_mainSave);
-            File.Delete(_trialSave);
-            File.Delete(_partySave);
-            File.Delete(_prefs);
-            Directory.Delete(Path.GetDirectoryName(_mainSave)!);
-            QuitGame();
+            await Shutdown(0);
         }
         catch (Exception error)
         {
             GD.PushError($"DRL_FAIL during {_view}: {error}");
-            await StopAudio();
-            GetTree().Quit(1);
+            await Shutdown(1);
         }
     }
 
-    private async Task Frame() => await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     private async Task Capture(string name)
     {
         GD.Print("DRL_VIEW ", name, " ", GetViewportRect().Size);
@@ -77,7 +76,10 @@ public partial class Main
         var from = _view;
         var viewport = GetViewport();
         foreach (bool down in new[] { true, false })
-            viewport.PushInput(new InputEventKey { Keycode = key, Pressed = down }, true);
+        {
+            using var input = new InputEventKey { Keycode = key, Pressed = down };
+            viewport.PushInput(input, true);
+        }
         await Frame();
         Require(!_locked && _view == destination, $"{from} + {key} expected {destination}, got {_view}");
         await Frame();
@@ -89,20 +91,30 @@ public partial class Main
         Require(!button.Disabled && button.IsVisibleInTree(), $"Unavailable {name}");
         var center = button.GetGlobalRect().GetCenter();
         var viewport = GetViewport();
-        viewport.PushInput(new InputEventMouseMotion { Position = center, GlobalPosition = center }, true);
+        using (var motion = new InputEventMouseMotion { Position = center, GlobalPosition = center })
+            viewport.PushInput(motion, true);
         foreach (bool down in new[] { true, false })
-            viewport.PushInput(new InputEventMouseButton
+        {
+            using var click = new InputEventMouseButton
             {
                 Position = center, GlobalPosition = center, ButtonIndex = MouseButton.Left, Pressed = down,
                 ButtonMask = down ? MouseButtonMask.Left : 0
-            }, true);
+            };
+            viewport.PushInput(click, true);
+        }
         await Frame();
         if (name == "Strike" && !_still) Require(_locked, "no animation on strike");
         if (_locked)
         {
             var round = Hero.Fight?.Round;
-            viewport.PushInput(new InputEventKey { Keycode = Key.Key1, Pressed = true }, true);
+            using (var input = new InputEventKey { Keycode = Key.Key1, Pressed = true })
+                viewport.PushInput(input, true);
             Require(round == Hero.Fight?.Round, "accepted input during animation");
+            if (_shots != null && name is "LegendRear" or "Awaken" or "Counter")
+            {
+                await WaitFor(.34);
+                await Capture("Burst-" + name);
+            }
             if (name == "Strike" && round == 4 && _shots != null && Hero.Visits == 1)
             {
                 await WaitFor(.32);
@@ -128,7 +140,8 @@ public partial class Main
             await Press("Mute", "Options");
             await Press("Back", "Title");
         }
-        await Press("New", "Story");
+        await Press("New", "TrialRules");
+        await Press("Standard", "Story");
         await Capture("02-Opening");
         double[] times = [2.4, 3.5, 2.2, 1.8, 3.6, 3.4, 3.1, 5.8];
         for (int i = 0; i < 8; i++)
@@ -189,7 +202,19 @@ public partial class Main
             Require(Hero.Stage == Stage.Report || _game.Battle.Round == before + 1, "round did not advance");
         }
         Require(Hero.Report!.Outcome == Outcome.Victory && Hero.Experience == 22, "missing rewards");
+        Require(_badge.Visible && _badgeName.Text == "初战告捷", "first kill was not announced");
         await Capture("11-Result");
+        if (!_record)
+        {
+            await Shortcut(Key.Escape, "Options");
+            await Shortcut(Key.V, "Collection");
+            Require(_book.Earned.Count == 1 && _book.Kills == 1, "first achievement did not persist");
+            await Shortcut(Key.Escape, "Options");
+            await Shortcut(Key.Escape, "Report");
+            await Reload("Report");
+            Require(!_badge.Visible && _book.Kills == 1, "report reload re-issued the first achievement");
+            GD.Print("DRL_BADGE_PASS unlock,Esc+V,report,reload=once");
+        }
         await Hold(2.85);
         await Press("Return", "Village");
         Require(Hero.Wins == 1 && Hero.Actions == 8, "settlement failed");
@@ -198,7 +223,8 @@ public partial class Main
         if (_record) GD.Print("DRL_REEL_END ", Engine.GetProcessFrames());
         await Press("Smith", "Village");
         await Press("Study", "Village");
-        await Press("Inn", "Village");
+        await Press("Inn", "Village", "Story");
+        await FinishScenes();
         await Press("Shop", "Village");
         Require(Hero.Health == _game.MaxHealth && Hero.Potions >= 3 && Hero.Actions == 3, "village activities");
         await NextWeek("Village");

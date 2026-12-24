@@ -9,36 +9,41 @@ public partial class Main
 {
     private void TitleScreen()
     {
+        _badge.Hide();
         _save = _mainSave;
         Refresh("Title", "Dawn", 0, .35f, .82f);
         Corners(26, 26, 1388, 758, 53);
-        var saved = File.Exists(_save);
-        Emblem(315, 122, 115);
-        Center("龙脊传说", 44, 178, 542, 124, 99, new Color("fff0c6"), true);
-        Center("D R A G O N    R I D G E    L E G E N D", 30, 303, 570, 32, 17, Amber, true);
-        Divider(114, 365, 402);
-        Center("黎 明 守 夜     ·     龙 之 契 约", 35, 381, 560, 42, 21, Cream, true);
+        var saved = Path.Exists(_save);
+        Emblem(315, 102, 108);
+        Center("龙脊传说", 44, 152, 542, 116, 96, new Color("fff0c6"), true);
+        Center("D R A G O N    R I D G E    L E G E N D", 30, 272, 570, 30, 17, Amber, true);
+        Divider(114, 326, 402);
+        Center("黎 明 守 夜     ·     龙 之 契 约", 35, 340, 560, 38, 21, Cream, true);
         void NewRun()
         {
             if (saved)
-                Confirm("新的旅程", "出发后将覆盖当前旅程。\n章节试玩、同伴试玩和原版存档都会保留。", "重新出发", Begin, TitleScreen);
-            else Begin();
+                Confirm("新的旅程", "上一份自动存档将移至备份。\n章节试玩、同伴试玩和原版存档都会保留。", "选择难度", TrialRules, TitleScreen);
+            else TrialRules();
         }
         if (saved)
         {
-            Btn("Resume", "继 续 旅 程", 159, 450, 312, 58, Resume, true, 24, true, Key.Enter, Key.Space);
-            Btn("New", "新 的 旅 程", 159, 519, 312, 55, NewRun, false, 21, true, Key.N);
+            Btn("Resume", "继 续 旅 程", 159, 398, 312, 54, Resume, true, 24, true, Key.Enter, Key.Space);
+            Btn("New", "新 的 旅 程", 159, 462, 312, 50, NewRun, false, 21, true, Key.N);
         }
-        else Btn("New", "开 始 旅 程", 159, 470, 312, 64, NewRun, true, 24, true, Key.Enter, Key.Space);
-        Btn("Chapters", "章 节 试 玩", 159, saved ? 585 : 549, 312, saved ? 55 : 60, Chapters, false, 21, true, Key.C);
-        int bottom = saved ? 651 : 624;
-        Btn("Options", "设置", 159, bottom, 148, 54, () => Options(false), false, 19, true, Key.O);
-        Btn("Exit", "退出", 323, bottom, 148, 54, QuitGame, false, 19, true, Key.Escape);
-        Type("同行篇    /    0.3.0", 57, 735, 410, 30, 16, new Color("d7cdb9"));
+        else Btn("New", "开 始 旅 程", 159, 418, 312, 58, NewRun, true, 24, true, Key.Enter, Key.Space);
+        Btn("Chapters", "章 节 试 玩", 159, saved ? 522 : 488, 312, saved ? 50 : 52, Chapters, false, 21, true, Key.C);
+        int extraRow = saved ? 582 : 552;
+        int extraH = saved ? 50 : 52;
+        Btn("Slots", "手动读档", 159, extraRow, 148, extraH, () => OpenCabinet(false), false, 19, true, Key.L);
+        Btn("Records", "成就画廊", 323, extraRow, 148, extraH, () => OpenCollection(false), false, 19, true, Key.V);
+        int bottom = saved ? 642 : 616;
+        Btn("Options", "设置", 159, bottom, 148, extraH, () => Options(false), false, 19, true, Key.O);
+        Btn("Exit", "退出", 323, bottom, 148, extraH, QuitGame, false, 19, true, Key.Escape);
+        Type("归途篇    /    0.4.0", 57, 735, 410, 30, 17, new Color("d7cdb9"));
+        if (_variant != "") Type("模组进度    /    " + _variant, 460, 735, 520, 30, 16, Mint, H.Center);
+        if (_safeMode) Type("安全模式", 460, 735, 520, 30, 16, Amber, H.Center);
         Type("F11   全屏", 1180, 735, 200, 30, 16, FantasySkin.IvoryWarm, H.Right);
     }
-
-
 
     private void Modal(string name, float w, float h)
     {
@@ -62,21 +67,63 @@ public partial class Main
 
     private void Options(bool fromGame)
     {
-        Modal("Options", 590, 592);
-        Emblem(720, 182, 76);
-        Center(fromGame ? "旅途小憩" : "游戏设置", 475, 231, 490, 53, 36, Amber, true);
-        Divider(510, 303, 420);
-        Btn("Mute", _quiet ? "音效    /    关闭" : "音效    /    开启", 510, 334, 420, 56, () => UpdateOptions(true, fromGame));
-        Btn("Still", _still ? "战斗动效    /    关闭" : "战斗动效    /    开启", 510, 405, 420, 56, () => UpdateOptions(false, fromGame));
-        Btn("Display", "切换全屏    /    F11", 510, 476, 420, 56, Fullscreen);
+        Modal("Options", 1040, 628);
+        Center(fromGame ? "旅途小憩" : "游戏设置", 240, 114, 960, 48, 34, Amber, true);
+        Center(fromGame ? $"{ModeTitle}   ·   当前旅程已自动保存" : $"当前模式   ·   {ModeTitle}",
+            240, 162, 960, 30, 18, Mint);
+        Line(240, 200, 960);
+
+        // 左栏：音频、音量条、音轨状态与画面显示
+        Type("音频设置", 240, 214, 210, 36, 20, Amber, H.Left, true);
+        Btn("Mute", _quiet ? "总静音  /  已开启" : "总静音  /  未开启", 464, 212, 232, 42,
+            () => UpdateOptions(true, fromGame), _quiet, 17, true);
+
+        string[] volNames = ["音效", "音乐", "环境声"];
+        Color[] volColors = [Amber, Mint, Lilac];
+        for (int i = 0; i < 3; i++)
+        {
+            int idx = i;
+            int vol = _volumes[i];
+            float ry = 264 + i * 54;
+            Type(volNames[i], 240, ry, 76, 48, 18, Cream, H.Left, true);
+            Btn($"Less{i}", "－", 316, ry, 60, 48, () => AdjustVolume(idx, -5, fromGame), false, 20, vol > 0);
+            Gauge(389, ry + 18, 171, 12, vol, 100, _quiet ? Fog : volColors[i]);
+            Type($"{vol}%", 566, ry, 58, 48, 17, Cream, H.Right);
+            Btn($"More{i}", "＋", 636, ry, 60, 48, () => AdjustVolume(idx, 5, fromGame), false, 20, vol < 100);
+        }
+
+        Rect(240, 422, 456, 60, new Color(Ink, .52f));
+        Type(_trackStatus, 252, 428, 432, 52, 17, Fog, H.Left, false, true);
+
+        Line(240, 494, 456);
+        Btn("Still", _still ? "战斗动效  /  关闭" : "战斗动效  /  开启", 240, 504, 456, 46,
+            () => UpdateOptions(false, fromGame), false, 18, true);
+        Btn("Display", "切换全屏  /  F11", 240, 560, 222, 48, Fullscreen, false, 18, true);
+        Btn("Window", _windowLabel, 474, 560, 222, 48, () => CycleSize(fromGame), false, 18, true);
+
+        // 中央分隔线
+        Rect(718, 214, 1, 396, new Color(Amber, .28f));
+
+        // 右栏：档案、扩展与旅途导航
+        Type("档案与扩展", 740, 214, 460, 36, 20, Amber, H.Left, true);
+        Btn("Slots", "存 档 柜    /    L", 740, 258, 460, 54, () => OpenCabinet(fromGame), false, 20, true, Key.L);
+        Btn("Records", "成 就 与 画 廊    /    V", 740, 326, 460, 54, () => OpenCollection(fromGame), false, 20, true, Key.V);
+        Btn("Addons", "模 组 与 音 轨", 740, 394, 460, 54, () => Addons(fromGame, 0), false, 20, true);
+
+        Line(740, 468, 460);
         if (fromGame)
         {
-            Center(_save == _partySave ? "同伴试玩    ·    已独立保存" :
-                _save == _trialSave ? "章节试玩    ·    已独立保存" : "当前旅程已自动保存", 495, 546, 450, 38, 18, Mint);
-            Btn("Home", "返回标题", 510, 596, 202, 57, TitleScreen, false, 20, true, Key.H);
-            Btn("Back", "继续旅程", 728, 596, 202, 57, ShowStage, true, 20, true, Key.Escape, Key.Enter);
+            Btn("Home", "返 回 标 题    /    H", 740, 486, 460, 54, TitleScreen, false, 20, true, Key.H);
+            Btn("Back", "继 续 旅 程", 740, 554, 460, 54, ShowStage, true, 20, true, Key.Escape, Key.Enter);
         }
-        else Btn("Back", "返 回 标 题", 510, 584, 420, 58, TitleScreen, true, 21, true, Key.Escape, Key.Enter);
+        else
+        {
+            Type("按 L 打开存档柜，按 V 浏览成就和结局。", 740, 488, 460, 54, 17, Fog, H.Left, false, true);
+            Btn("Back", "返 回 标 题", 740, 554, 460, 54, TitleScreen, true, 20, true, Key.Escape, Key.Enter);
+        }
+
+        Line(240, 628, 960);
+        Center("按 Esc 或点击返回按钮退出设置界面", 240, 646, 960, 32, 17, Fog);
     }
 
     private void Story()

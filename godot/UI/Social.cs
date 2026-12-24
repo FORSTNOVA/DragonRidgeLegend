@@ -1,11 +1,24 @@
 using Godot;
 using System;
+using System.Linq;
 using H = Godot.HorizontalAlignment;
 
 namespace DragonRidge;
 
 public partial class Main
 {
+    private void LocalNews(Resident npc, Conversation chat, int selected)
+    {
+        Modal("LocalNews", 994, 422);
+        Portrait(npc,264,264,226);
+        Corners(256,256,242,242);
+        Type(npc.Name,532,262,618,46,29,Amber,H.Left,true);
+        Line(532,320,620);
+        Type(_game.NewsFrom(chat),532,344,620,172,21,Cream,H.Left,false,true);
+        Type("打听近况不消耗行动力或耐心。",264,524,620,48,17,Fog);
+        Btn("Back","返回交友",928,516,220,58,() => Social(selected),true,19,true,Key.Escape,Key.Enter);
+    }
+
     private void Social(int selected = 0)
     {
         Refresh("Social", _game.Town.Art, .8f, .95f, .4f);
@@ -73,7 +86,10 @@ public partial class Main
         Type($"耐心  {_game.Patience} / 3", 1242, 172, 126, 34, 16, _game.Patience > 0 ? Mint : Coral, H.Right);
 
         Line(668, 218, 700);
-        Type(_game.Greeting(npc.Key), 668, 228, 700, 112, 18, Cream, H.Left, false, true);
+        var chat = _data.Conversations.SingleOrDefault(c => c.Key == npc.Key);
+        Type(_game.Greeting(npc.Key), 668, 228, chat == null ? 700 : 532, 112, 18, Cream, H.Left, false, true);
+        if (chat != null)
+            Btn("News", "最近如何", 1212, 249, 156, 56, () => LocalNews(npc,chat,selected), false, 18, true, Key.N);
 
         // 右中：每周交谈（3 个具体谈话选项）
         bool canTalk = talkReason == "";

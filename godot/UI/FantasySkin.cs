@@ -52,16 +52,20 @@ public static class FantasySkin
     }
 
     /// <summary>
-    /// Applies hardcover gold-foil button styles, typography colors, and pointing-hand cursor.
+    /// One immutable button theme per emphasis, shared across all screens.
     /// </summary>
-    public static void Dress(Button b, bool primary)
+    public static Theme Buttons(bool primary)
     {
-        b.Flat = false;
-        b.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
+        var theme = new Theme();
+        void Box(string state, StyleBoxFlat box)
+        {
+            using (box) theme.SetStylebox(state, "Button", box);
+        }
+        void Ink(string state, Color shade) => theme.SetColor(state, "Button", shade);
 
         if (primary)
         {
-            b.AddThemeStyleboxOverride("normal", MakeButtonBox(
+            Box("normal", MakeButtonBox(
                 bg: TurquoiseDeep,
                 border: GoldLeaf,
                 borderWidth: 2,
@@ -70,7 +74,7 @@ public static class FantasySkin
                 padBottom: 11.0f,
                 shadowSize: 4));
 
-            b.AddThemeStyleboxOverride("hover", MakeButtonBox(
+            Box("hover", MakeButtonBox(
                 bg: new Color(0.133f, 0.329f, 0.353f, 0.98f),
                 border: GoldBright,
                 borderWidth: 2,
@@ -79,7 +83,7 @@ public static class FantasySkin
                 padBottom: 11.0f,
                 shadowSize: 5));
 
-            b.AddThemeStyleboxOverride("pressed", MakeButtonBox(
+            Box("pressed", MakeButtonBox(
                 bg: new Color(0.067f, 0.173f, 0.192f, 0.98f),
                 border: GoldMuted,
                 borderWidth: 2,
@@ -88,7 +92,7 @@ public static class FantasySkin
                 padBottom: 10.0f,
                 shadowSize: 1));
 
-            b.AddThemeStyleboxOverride("disabled", MakeButtonBox(
+            Box("disabled", MakeButtonBox(
                 bg: new Color(0.094f, 0.145f, 0.161f, 0.64f),
                 border: WithAlpha(GoldMuted, 0.42f),
                 borderWidth: 1,
@@ -97,18 +101,18 @@ public static class FantasySkin
                 padBottom: 11.0f,
                 shadowSize: 0));
 
-            b.AddThemeStyleboxOverride("focus", MakeFocusBox(GoldBright));
+            Box("focus", MakeFocusBox(GoldBright));
 
-            b.AddThemeColorOverride("font_color", IvoryWarm);
-            b.AddThemeColorOverride("font_hover_color", new Color(1.0f, 0.976f, 0.914f, 1.0f));
-            b.AddThemeColorOverride("font_pressed_color", GoldBright);
-            b.AddThemeColorOverride("font_hover_pressed_color", GoldBright);
-            b.AddThemeColorOverride("font_focus_color", IvoryWarm);
-            b.AddThemeColorOverride("font_disabled_color", WithAlpha(IvoryDim, 0.55f));
+            Ink("font_color", IvoryWarm);
+            Ink("font_hover_color", new Color(1.0f, 0.976f, 0.914f, 1.0f));
+            Ink("font_pressed_color", GoldBright);
+            Ink("font_hover_pressed_color", GoldBright);
+            Ink("font_focus_color", IvoryWarm);
+            Ink("font_disabled_color", WithAlpha(IvoryDim, 0.55f));
         }
         else
         {
-            b.AddThemeStyleboxOverride("normal", MakeButtonBox(
+            Box("normal", MakeButtonBox(
                 bg: new Color(0.059f, 0.118f, 0.137f, 0.84f),
                 border: WithAlpha(GoldLeaf, 0.65f),
                 borderWidth: 1,
@@ -117,7 +121,7 @@ public static class FantasySkin
                 padBottom: 10.0f,
                 shadowSize: 2));
 
-            b.AddThemeStyleboxOverride("hover", MakeButtonBox(
+            Box("hover", MakeButtonBox(
                 bg: new Color(0.090f, 0.188f, 0.216f, 0.92f),
                 border: WithAlpha(GoldBright, 0.90f),
                 borderWidth: 1,
@@ -126,7 +130,7 @@ public static class FantasySkin
                 padBottom: 10.0f,
                 shadowSize: 3));
 
-            b.AddThemeStyleboxOverride("pressed", MakeButtonBox(
+            Box("pressed", MakeButtonBox(
                 bg: new Color(0.043f, 0.086f, 0.102f, 0.96f),
                 border: WithAlpha(Turquoise, 0.88f),
                 borderWidth: 1,
@@ -135,7 +139,7 @@ public static class FantasySkin
                 padBottom: 9.0f,
                 shadowSize: 0));
 
-            b.AddThemeStyleboxOverride("disabled", MakeButtonBox(
+            Box("disabled", MakeButtonBox(
                 bg: new Color(0.055f, 0.094f, 0.110f, 0.48f),
                 border: WithAlpha(GoldMuted, 0.30f),
                 borderWidth: 1,
@@ -144,15 +148,16 @@ public static class FantasySkin
                 padBottom: 10.0f,
                 shadowSize: 0));
 
-            b.AddThemeStyleboxOverride("focus", MakeFocusBox(WithAlpha(Turquoise, 0.92f)));
+            Box("focus", MakeFocusBox(WithAlpha(Turquoise, 0.92f)));
 
-            b.AddThemeColorOverride("font_color", IvoryDim);
-            b.AddThemeColorOverride("font_hover_color", IvoryWarm);
-            b.AddThemeColorOverride("font_pressed_color", new Color(0.796f, 0.882f, 0.855f, 1.0f));
-            b.AddThemeColorOverride("font_hover_pressed_color", new Color(0.796f, 0.882f, 0.855f, 1.0f));
-            b.AddThemeColorOverride("font_focus_color", IvoryWarm);
-            b.AddThemeColorOverride("font_disabled_color", WithAlpha(IvoryDim, 0.45f));
+            Ink("font_color", IvoryDim);
+            Ink("font_hover_color", IvoryWarm);
+            Ink("font_pressed_color", new Color(0.796f, 0.882f, 0.855f, 1.0f));
+            Ink("font_hover_pressed_color", new Color(0.796f, 0.882f, 0.855f, 1.0f));
+            Ink("font_focus_color", IvoryWarm);
+            Ink("font_disabled_color", WithAlpha(IvoryDim, 0.45f));
         }
+        return theme;
     }
 
     /// <summary>

@@ -5,7 +5,7 @@ static class Company
 {
     private static void Finish(Adventure a)
     {
-        while (a.S.Stage is Stage.Story or Stage.Forest or Stage.Growth or Stage.Opening or Stage.Answer)
+        while (a.S.Stage is Stage.Story or Stage.Forest or Stage.Growth or Stage.Opening or Stage.Answer or Stage.Crossroad)
             ChapterRoute.Step(a,0);
     }
 
@@ -57,6 +57,7 @@ static class Company
             var former = JsonNode.Parse(fixture)!.AsObject();
             var next = JsonNode.Parse(File.ReadAllBytes(path))!.AsObject();
             next.Remove("Guild");
+            next.Remove("Legacy");
             next["Version"] = 2;
             check(JsonNode.DeepEquals(former,next), $"v2 original state preserved: {id}");
             for (int n=0; imported.S.Stage is not (Stage.Choice or Stage.Finale) && n<1200; n++)
@@ -144,7 +145,7 @@ static class Company
         check(towns.Count == 34 && memories.Count == 68,"all four town rosters");
         Console.WriteLine($"PASS {towns.Count} residents, {memories.Count} personal scenes, conversation gates, AP, patience, shop and exam");
 
-        var run = CompanionRoute.Prepare(data,701);
+        var run = CompanionRoute.Prepare(data,CompanionRoute.AmbushSeed);
         int max = run.MaxHealth, attack = run.Attack, defense = run.Defense;
         check(run.G.Passed.SetEquals(["D","C","B","A"]) && run.Relation("elena").Closeness == 30, "natural gates");
         run.Talk("mordred","mordred_challenge");
@@ -314,8 +315,7 @@ static class Company
             var economy = (run.S.Wins, run.S.Gold, run.S.Experience);
             foreach (var ending in run.Map.Endings)
             {
-                if (run.S.Stage == Stage.Finale) run.RevisitEnding();
-                run.Decide(ending.Key);
+                LegacyCases.Select(run, ending);
                 Finish(run);
                 check(run.S.Stage == Stage.Finale && run.Ending.Key == ending.Key &&
                     (run.S.Wins, run.S.Gold, run.S.Experience) == economy, "no duplicate party rewards " + ending.Key);
@@ -324,9 +324,9 @@ static class Company
             run.Save(path);
             var home = Adventure.Load(data,path);
             check(home.G.Lineup.Count == 6 && home.Team.Allies.Count == 0 && home.HasMedallion &&
-                home.P.Endings.Count == 3 && home.Relation("elena").Closeness == 30, "all endings and party at home");
+                home.P.Endings.Count == 6 && home.Relation("elena").Closeness == 30, "all endings and party at home");
         }
-        Console.WriteLine($"PASS 12 full squads at the summit, {reloads} combat reloads, three endings each");
+        Console.WriteLine($"PASS 12 full squads at the summit, {reloads} combat reloads, six endings each");
     }
 
     private static void TestGrowth(Chapter data, string path, Action<bool,string> check)
@@ -390,13 +390,21 @@ static class Company
         a.Battle.Power=500;
         a.Battle.Intent=Intent.Heavy;
         a.Act(Move.Guard);
-        check(a.S.Report!.Outcome==Outcome.Defeat,"death saves depleted");
+        check(a.S.Stage==Stage.Battle && a.S.Health==1 && a.L.WillSaved, "will saved once after the three passive charges");
+        a.Save(path);
+        a=Adventure.Load(data,path);
+        a.Battle.Power=500;
+        a.Battle.Intent=Intent.Heavy;
+        a.Act(Move.Guard);
+        check(a.S.Report is { Outcome: Outcome.Defeat } && a.WeaponTier==0 && a.P.Armor==0 &&
+            a.G.Blessings==0 && a.S.Gold==0 && a.Contact && a.P.HasBlade && a.L.LostBlade, "death clears gear but not story");
         a.ReturnHome();
         Finish(a);
         int balance=a.S.Gold;
         a.ResetTalents();
         check(!a.CanReset && a.G.Talents.Count==0 && a.S.Gold==balance+price/2 &&
-            a.MaxHealth==hp && a.Defense==defense && a.Attack==attack, "respec and exact refund");
-        Console.WriteLine("PASS 5 exams, 19 talents, three boosts, thorns, three death saves, reset and refund");
+            a.MaxHealth==hp && a.Defense==defense-a.Map.Armor[^1].Bonus && a.Attack==attack-a.Map.Blade.Bonus,
+            "respec and exact refund, without equipment");
+        Console.WriteLine("PASS 5 exams, 19 talents, three boosts, thorns, three passive saves, will, gear loss, reset and refund");
     }
 }
