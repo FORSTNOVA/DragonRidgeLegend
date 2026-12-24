@@ -1,0 +1,2780 @@
+{
+  "Opening": [
+    {
+      "Voice": "旁白",
+      "Body": "在遥远的边境之地，有一个宁静的村庄——阿什福德。"
+    },
+    {
+      "Voice": "旁白",
+      "Body": "村庄里住着一个少年，名叫里奥。他从小听着英雄的传说长大，梦想着有一天也能成为那样的人。"
+    },
+    {
+      "Voice": "旁白",
+      "Body": "但他不知道的是……暗影魔龙的封印，正在逐渐崩塌。"
+    },
+    {
+      "Voice": "旁白",
+      "Body": "而属于他的命运，即将拉开帷幕——"
+    },
+    {
+      "Voice": "艾伦长老",
+      "Body": "里奥，这把剑……是我年轻时的伙伴。现在，它属于你了。去吧，去成为你想成为的人。"
+    },
+    {
+      "Voice": "艾伦长老",
+      "Body": "英雄不在于力量的大小，而在于面对恐惧时是否依然选择前进。准备好了吗，里奥？"
+    },
+    {
+      "Voice": "艾伦长老",
+      "Body": "低语森林虽不危险，但也大意不得。记住，每一次战斗都是一次学习。"
+    },
+    {
+      "Voice": "旁白",
+      "Body": "艾伦没有再说什么，只是轻轻拍了拍你的肩膀。你转身走向村口的时候，身后传来铁匠汉斯的喊声——\n「别死在外头啊，小子！」那是第一次有人用这种语气喊你的名字，像是玩笑，又像是真的担心。\n钟楼敲响了一声，替你数着离家的步子。"
+    }
+  ],
+  "Forest": [
+    {
+      "Voice": "旁白",
+      "Body": "你推开村庄最后一道栅栏，踏入了低语森林的小径。阳光透过层层叠叠的树叶洒下斑驳的光点，\n空气中混合着松脂和泥土的气息。你握紧了手中的剑——这是你第一次真正离开村庄。"
+    },
+    {
+      "Voice": "旁白",
+      "Body": "森林深处传来窸窣的声响。有什么东西正在靠近……准备好迎接你的第一次战斗吧。"
+    }
+  ],
+  "Growth": [
+    {
+      "Voice": "旁白",
+      "Body": "一股温暖的力量在体内涌动着。你感觉到肌肉中涌动着前所未有的力量——这就是变强的感觉吗？"
+    },
+    {
+      "Voice": "艾伦长老",
+      "Body": "你终于感受到了……那是属于你的力量。你已经不再是那个只会挥舞木棍的少年了。"
+    },
+    {
+      "Voice": "艾伦长老",
+      "Body": "我能看到你身上的变化。每一次战斗都在磨砺你的灵魂。继续前进吧，少年。"
+    }
+  ],
+  "Foes": [
+    {
+      "Key": "shadow_slime",
+      "Weight": 40,
+      "Name": "暗影史莱姆",
+      "Hp": 18,
+      "Attack": 4,
+      "Defense": 1,
+      "Experience": 15,
+      "GoldMin": 8,
+      "GoldMax": 15,
+      "Special": "0",
+      "Story": "一团泛着暗紫色光晕的粘液状生物——被从封印裂隙泄漏的暗影能量污染的普通史莱姆。它没有眼睛，但你能感觉到它在看着你。",
+      "Frame": 3,
+      "Boss": false,
+      "Atlas": "Fighters",
+      "Dodge": 0
+    },
+    {
+      "Key": "forest_boar",
+      "Weight": 35,
+      "Name": "暗影野猪",
+      "Hp": 25,
+      "Attack": 6,
+      "Defense": 3,
+      "Experience": 22,
+      "GoldMin": 12,
+      "GoldMax": 20,
+      "Special": "charge",
+      "Story": "一头被暗影侵蚀的野猪，獠牙上缠绕着不祥的黑色雾气。它的眼睛里没有野兽的凶光——只有暗影的空洞。",
+      "Frame": 1,
+      "Boss": false,
+      "Atlas": "Fighters",
+      "Dodge": 0
+    },
+    {
+      "Key": "goblin_scout",
+      "Weight": 25,
+      "Name": "地精斥候",
+      "Hp": 30,
+      "Attack": 8,
+      "Defense": 4,
+      "Experience": 30,
+      "GoldMin": 18,
+      "GoldMax": 28,
+      "Special": "poisonDart",
+      "Story": "一个瘦小的地精潜伏在树丛后。它的腰间挂着一排淬毒的吹箭——这是暗影议会低级仆从的标准装备。",
+      "Frame": 2,
+      "Boss": false,
+      "Atlas": "Fighters",
+      "Dodge": 0.15
+    },
+    {
+      "Key": "goblin_warrior",
+      "Weight": 0,
+      "Name": "地精战士",
+      "Hp": 40,
+      "Attack": 11,
+      "Defense": 5,
+      "Experience": 40,
+      "GoldMin": 25,
+      "GoldMax": 40,
+      "Special": "rage",
+      "Story": "全副武装的地精战士——盔甲上刻着暗影议会的标记。它的战斧比它自己还重。",
+      "Frame": 0,
+      "Atlas": "Foes1",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "skeleton_guard",
+      "Weight": 0,
+      "Name": "骷髅守卫",
+      "Hp": 50,
+      "Attack": 13,
+      "Defense": 7,
+      "Experience": 50,
+      "GoldMin": 30,
+      "GoldMax": 50,
+      "Special": "boneArmor",
+      "Story": "一具披着锈蚀铠甲的骷髅。它的眼眶里燃烧着暗紫色的火焰——那是被暗影力量强行拉回现世的亡魂。",
+      "Frame": 1,
+      "Atlas": "Foes1",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "dark_mage",
+      "Weight": 0,
+      "Name": "暗影法师",
+      "Hp": 38,
+      "Attack": 16,
+      "Defense": 4,
+      "Experience": 55,
+      "GoldMin": 35,
+      "GoldMax": 55,
+      "Special": "darkBolt",
+      "Story": "一个披着黑袍的人类法师——但他眼睛里的光芒已经完全被暗影吞噬。他曾经是辉石学院的学生。",
+      "Frame": 2,
+      "Atlas": "Foes1",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "dark_cultist",
+      "Weight": 0,
+      "Name": "暗影信徒",
+      "Hp": 55,
+      "Attack": 15,
+      "Defense": 6,
+      "Experience": 60,
+      "GoldMin": 40,
+      "GoldMax": 65,
+      "Special": "shadowCurse",
+      "Story": "暗影议会的低级成员——为了力量将灵魂出卖给了暗影。他的脸上还残留着正常人的五官，但那已经是面具了。",
+      "Frame": 3,
+      "Atlas": "Foes1",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "venom_spider",
+      "Weight": 0,
+      "Name": "毒雾蜘蛛",
+      "Hp": 45,
+      "Attack": 12,
+      "Defense": 5,
+      "Experience": 42,
+      "GoldMin": 28,
+      "GoldMax": 45,
+      "Special": "venomBite",
+      "Story": "一只被暗影能量催化变异的巨型蜘蛛。它的毒囊里不仅有毒液——还有从暗晶矿脉渗透出来的暗影物质。被它咬过的伤口不会立刻疼，而是在三小时后才开始发黑。",
+      "Frame": 4,
+      "Atlas": "Foes1",
+      "Boss": false,
+      "Dodge": 0.12
+    },
+    {
+      "Key": "forest_spirit",
+      "Weight": 0,
+      "Name": "森林之灵（暴走）",
+      "Hp": 70,
+      "Attack": 18,
+      "Defense": 8,
+      "Experience": 65,
+      "GoldMin": 45,
+      "GoldMax": 75,
+      "Special": "natureRage",
+      "Story": "一棵被暗影污染的千年古树——原本是低语森林的守护之灵。它的树皮上还残留着曾经的翠绿色纹路，但大部分已经被暗紫色的晶簇覆盖。它不是自愿的——你能感觉到树干深处微弱的求救。",
+      "Frame": 5,
+      "Atlas": "Foes1",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "shadow_wolf",
+      "Weight": 0,
+      "Name": "暗影狼",
+      "Hp": 60,
+      "Attack": 17,
+      "Defense": 8,
+      "Experience": 70,
+      "GoldMin": 50,
+      "GoldMax": 80,
+      "Special": "packTactics",
+      "Story": "一群被暗影操控的森林狼。它们的毛皮上长出了暗紫色的晶簇——不是装饰，是暗影能量在它们体内结晶化的表现。",
+      "Frame": 0,
+      "Atlas": "Foes2",
+      "Boss": false,
+      "Dodge": 0.1
+    },
+    {
+      "Key": "rock_golem",
+      "Weight": 0,
+      "Name": "岩石魔像",
+      "Hp": 90,
+      "Attack": 20,
+      "Defense": 14,
+      "Experience": 85,
+      "GoldMin": 60,
+      "GoldMax": 100,
+      "Special": "boulderThrow",
+      "Story": "一头由矿石和岩石拼接而成的魔像——暗影议会用禁术将矿石活化做成的守卫。它的核心是一块拳头大的暗晶。",
+      "Frame": 1,
+      "Atlas": "Foes2",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "shadow_whelp",
+      "Weight": 0,
+      "Name": "暗影幼龙",
+      "Hp": 150,
+      "Attack": 24,
+      "Defense": 16,
+      "Experience": 150,
+      "GoldMin": 200,
+      "GoldMax": 350,
+      "Special": "shadowFlame",
+      "Story": "一条被暗影污染的亚龙——不是真正的龙族，而是一条在暗影泄漏区长大的火蜥蜴。它的眼睛里有一丝极淡的金色——那是还没有被完全吞噬的本性。",
+      "Frame": 2,
+      "Atlas": "Foes2",
+      "Boss": true,
+      "Dodge": 0
+    },
+    {
+      "Key": "bandit_scout",
+      "Weight": 0,
+      "Name": "暗影斥候",
+      "Hp": 75,
+      "Attack": 19,
+      "Defense": 9,
+      "Experience": 80,
+      "GoldMin": 65,
+      "GoldMax": 100,
+      "Special": "shadowStep",
+      "Story": "暗影议会的斥候——轻甲、匕首、暗影步。他走路的姿势像猫，但踩过的石头上会留下黑色的腐蚀脚印。",
+      "Frame": 3,
+      "Atlas": "Foes2",
+      "Boss": false,
+      "Dodge": 0.2
+    },
+    {
+      "Key": "mountain_bandit",
+      "Weight": 0,
+      "Name": "山贼残党",
+      "Hp": 65,
+      "Attack": 20,
+      "Defense": 10,
+      "Experience": 75,
+      "GoldMin": 70,
+      "GoldMax": 110,
+      "Special": "ambush",
+      "Story": "一群逃入山中的盗贼——他们的首领在被捕前曾是A级冒险者。他们没有暗影的力量，但他们的刀法——是实战淬炼出来的。",
+      "Frame": 4,
+      "Atlas": "Foes2",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "corrupt_knight",
+      "Weight": 0,
+      "Name": "堕落骑士",
+      "Hp": 110,
+      "Attack": 24,
+      "Defense": 14,
+      "Experience": 100,
+      "GoldMin": 80,
+      "GoldMax": 130,
+      "Special": "shieldBash",
+      "Story": "一位曾经宣誓效忠辉石城的骑士。他的铠甲上还刻着辉石城的徽章——但已经被人用剑刃从中间划掉了。",
+      "Frame": 5,
+      "Atlas": "Foes2",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "shadow_stalker",
+      "Weight": 0,
+      "Name": "暗影潜行者",
+      "Hp": 100,
+      "Attack": 26,
+      "Defense": 11,
+      "Experience": 110,
+      "GoldMin": 90,
+      "GoldMax": 140,
+      "Special": "shadowAmbush",
+      "Story": "一个完全消失在暗影中的刺客——你只能看到地面上那一滩不断移动的、比影子更黑的影子。",
+      "Frame": 0,
+      "Atlas": "Foes3",
+      "Boss": false,
+      "Dodge": 0.25
+    },
+    {
+      "Key": "corrupted_mage",
+      "Weight": 0,
+      "Name": "堕暗法师",
+      "Hp": 80,
+      "Attack": 32,
+      "Defense": 8,
+      "Experience": 125,
+      "GoldMin": 100,
+      "GoldMax": 160,
+      "Special": "darkStorm",
+      "Story": "前辉石学院法师——梅林院长的学生之一。暗影议会用他父亲的命要挟他堕落。但他父亲十年前就已经死了——没有人告诉他。",
+      "Frame": 1,
+      "Atlas": "Foes3",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "shadow_beast",
+      "Weight": 0,
+      "Name": "暗影巨兽",
+      "Hp": 160,
+      "Attack": 30,
+      "Defense": 18,
+      "Experience": 160,
+      "GoldMin": 150,
+      "GoldMax": 250,
+      "Special": "devourShadow",
+      "Story": "一头由暗影凝结而成的巨型生物——没有固定的形状，只有一张永远张开的嘴。",
+      "Frame": 2,
+      "Atlas": "Foes3",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "crystal_scorpion",
+      "Weight": 0,
+      "Name": "晶蝎",
+      "Hp": 110,
+      "Attack": 28,
+      "Defense": 16,
+      "Experience": 130,
+      "GoldMin": 130,
+      "GoldMax": 200,
+      "Special": "crystalShard",
+      "Story": "在辉石平原上挖洞而居的巨型蝎子——它的甲壳吸收了辉光石碎屑，在阳光下会反射出琥珀色的光芒。但最近——它身上开始长出暗紫色的晶簇。",
+      "Frame": 3,
+      "Atlas": "Foes3",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "ancient_guardian",
+      "Weight": 0,
+      "Name": "遗迹守护者",
+      "Hp": 180,
+      "Attack": 34,
+      "Defense": 20,
+      "Experience": 180,
+      "GoldMin": 180,
+      "GoldMax": 280,
+      "Special": "ancientWrath",
+      "Story": "远古龙族留下的石像守卫——三百年没有被激活。但暗影的力量正在渗入它的核心。它的眼睛本该是金色——现在有一只是暗紫色。",
+      "Frame": 4,
+      "Atlas": "Foes3",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "dragon_spirit",
+      "Weight": 0,
+      "Name": "龙魂残影",
+      "Hp": 120,
+      "Attack": 40,
+      "Defense": 12,
+      "Experience": 200,
+      "GoldMin": 200,
+      "GoldMax": 300,
+      "Special": "dragonEcho",
+      "Story": "一条远古龙族残留在遗迹中的灵魂回响——没有被完全腐蚀，但已经无法分辨敌我。你能感觉到它在痛苦。",
+      "Frame": 5,
+      "Atlas": "Foes3",
+      "Boss": false,
+      "Dodge": 0.15
+    },
+    {
+      "Key": "shadow_knight",
+      "Weight": 0,
+      "Name": "暗影骑士·莫德雷德",
+      "Hp": 200,
+      "Attack": 36,
+      "Defense": 22,
+      "Experience": 220,
+      "GoldMin": 200,
+      "GoldMax": 350,
+      "Special": "deathCharge",
+      "Story": "银发剑士莫德雷德握紧了巨剑，紫色的暗影纹路沿着脸颊蔓延。诅咒正在吞噬他的意志。",
+      "Frame": 0,
+      "Atlas": "Foes4",
+      "Boss": true,
+      "Dodge": 0
+    },
+    {
+      "Key": "royal_traitor",
+      "Weight": 0,
+      "Name": "叛国王军",
+      "Hp": 180,
+      "Attack": 34,
+      "Defense": 18,
+      "Experience": 200,
+      "GoldMin": 180,
+      "GoldMax": 300,
+      "Special": "formationStrike",
+      "Story": "被宰相收买的王国军士兵。他们的剑本该守护王都——现在指向了不该指向的人。",
+      "Frame": 1,
+      "Atlas": "Foes4",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "shadow_assassin",
+      "Weight": 0,
+      "Name": "暗影刺客",
+      "Hp": 120,
+      "Attack": 42,
+      "Defense": 8,
+      "Experience": 210,
+      "GoldMin": 200,
+      "GoldMax": 320,
+      "Special": "assassinate",
+      "Story": "暗影议会培养的专业刺客——无声、无形、致命。但此刻他犹豫了——因为你身后站着银翼。",
+      "Frame": 2,
+      "Atlas": "Foes4",
+      "Boss": false,
+      "Dodge": 0.3
+    },
+    {
+      "Key": "shadow_elite",
+      "Weight": 0,
+      "Name": "暗影精锐",
+      "Hp": 240,
+      "Attack": 40,
+      "Defense": 24,
+      "Experience": 260,
+      "GoldMin": 250,
+      "GoldMax": 400,
+      "Special": "shadowBlade",
+      "Story": "暗影议会的精锐护卫——每一个都是被虚空之声亲自转化的前冒险者。他们还记得自己曾经是谁——这才是最可怕的。",
+      "Frame": 3,
+      "Atlas": "Foes4",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "dark_bishop",
+      "Weight": 0,
+      "Name": "暗影主教",
+      "Hp": 160,
+      "Attack": 48,
+      "Defense": 10,
+      "Experience": 280,
+      "GoldMin": 280,
+      "GoldMax": 450,
+      "Special": "voidBolt",
+      "Story": "龙息教会的叛教者——用女神艾瑟琳的神术公式逆向推导出了暗影法术。他胸前的女神徽章被熔掉了一半，另一半镶着一块暗晶。",
+      "Frame": 4,
+      "Atlas": "Foes4",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "corrupt_priest",
+      "Weight": 0,
+      "Name": "堕落祭司",
+      "Hp": 140,
+      "Attack": 44,
+      "Defense": 12,
+      "Experience": 240,
+      "GoldMin": 240,
+      "GoldMax": 380,
+      "Special": "profaneLight",
+      "Story": "龙息教会的高阶祭司——他将艾瑟琳女神的祝福术逆向推导成了亵渎之光的公式。他的法袍上还别着女神徽章——但女神像的眼睛被他用暗晶熔掉了。",
+      "Frame": 5,
+      "Atlas": "Foes4",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "wild_guardian",
+      "Weight": 0,
+      "Name": "荒野守护者",
+      "Hp": 200,
+      "Attack": 28,
+      "Defense": 18,
+      "Experience": 180,
+      "GoldMin": 250,
+      "GoldMax": 400,
+      "Special": "earthShatter",
+      "Story": "东部荒野深处的古代石巨人——上一次龙族战争时留下的守护兵器。三百年来它一直沉睡——直到暗影议会的斥候用暗晶强行激活了它的核心。\n\n它的左眼里本该是辉光石的蓝色——现在亮着暗紫色的光。右眼已经碎了——从碎片的位置看，是被什么东西从内部打破的。",
+      "Frame": 0,
+      "Atlas": "Foes5",
+      "Boss": true,
+      "Dodge": 0
+    },
+    {
+      "Key": "dragon_tooth_soldier",
+      "Weight": 0,
+      "Name": "龙牙兵",
+      "Hp": 200,
+      "Attack": 38,
+      "Defense": 22,
+      "Experience": 200,
+      "GoldMin": 200,
+      "GoldMax": 320,
+      "Special": "boneLance",
+      "Story": "由古代龙族牙齿化成的守卫——龙牙的形状仍然清晰可辨。但牙质已经被暗影侵蚀出了黑色的裂纹。它们还保留着生前最后一刻的姿势——守护神殿入口。",
+      "Frame": 1,
+      "Atlas": "Foes5",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "rift_creature",
+      "Weight": 0,
+      "Name": "裂隙魔物",
+      "Hp": 130,
+      "Attack": 44,
+      "Defense": 10,
+      "Experience": 230,
+      "GoldMin": 220,
+      "GoldMax": 350,
+      "Special": "riftSlash",
+      "Story": "从世界裂隙中涌出的异界生物——它的身体结构不符合艾尔德兰大陆的任何物理法则。它没有固定的形态，每一次闪烁都会变成不同的样子。唯一不变的是它身上的暗紫色光芒——和龙脊峰顶的裂隙一模一样。",
+      "Frame": 2,
+      "Atlas": "Foes5",
+      "Boss": false,
+      "Dodge": 0.18
+    },
+    {
+      "Key": "dragon_blood_berserker",
+      "Weight": 0,
+      "Name": "龙血狂战士",
+      "Hp": 280,
+      "Attack": 50,
+      "Defense": 16,
+      "Experience": 280,
+      "GoldMin": 280,
+      "GoldMax": 420,
+      "Special": "bloodFrenzy",
+      "Story": "三百年前接触过龙血的古代战士——被封印在神殿深处。暗影议会的入侵惊醒了他们。他们身上的龙血本该是金色的——现在却泛着不祥的紫色。",
+      "Frame": 3,
+      "Atlas": "Foes5",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "ancient_dragon_golem",
+      "Weight": 0,
+      "Name": "古代守护龙像",
+      "Hp": 450,
+      "Attack": 52,
+      "Defense": 28,
+      "Experience": 400,
+      "GoldMin": 500,
+      "GoldMax": 800,
+      "Special": "dragonJudgment",
+      "Story": "远古龙族用纯辉光石铸造的终极守护者——体形是一头成年的石龙。三百年来它守护着龙之契约的秘密。但在暗影议会的禁术侵蚀下，它的辉光核心正在被暗晶替代。\n\n在它胸腔的位置——有一块纯净的、还在发光的辉光石。那是它在等你取的。",
+      "Frame": 4,
+      "Atlas": "Foes5",
+      "Boss": true,
+      "Dodge": 0
+    },
+    {
+      "Key": "memory_of_selvator",
+      "Weight": 0,
+      "Name": "塞尔瓦托之影",
+      "Hp": 350,
+      "Attack": 40,
+      "Defense": 24,
+      "Experience": 350,
+      "GoldMin": 0,
+      "GoldMax": 0,
+      "Special": "heroicBlade",
+      "Story": "初代勇者留在古代神殿中的一道幻影——不是幽灵，是塞尔瓦托三百年前用最后一次龙之契约的力量留下的记忆结晶。他站在祭坛前，手里的剑和你腰间的一模一样。\n\n\"来——让我看看三百年后的勇者，够不够资格。」",
+      "Frame": 5,
+      "Atlas": "Foes5",
+      "Boss": true,
+      "Dodge": 0
+    },
+    {
+      "Key": "wind_drake",
+      "Weight": 0,
+      "Name": "风翼龙",
+      "Hp": 140,
+      "Attack": 30,
+      "Defense": 15,
+      "Experience": 140,
+      "GoldMin": 180,
+      "GoldMax": 280,
+      "Special": "windGust",
+      "Story": "一头野生的亚龙——不是龙族，但体内有稀薄的龙血。它的翼展能卷起足以掀翻马车的狂风。",
+      "Frame": 0,
+      "Atlas": "Foes6",
+      "Boss": false,
+      "Dodge": 0.2
+    },
+    {
+      "Key": "flesh_golem",
+      "Weight": 0,
+      "Name": "血肉魔像",
+      "Hp": 350,
+      "Attack": 44,
+      "Defense": 20,
+      "Experience": 300,
+      "GoldMin": 300,
+      "GoldMax": 480,
+      "Special": "fleshMend",
+      "Story": "暗影议会用俘获的冒险者尸体缝合而成的怪物——其中一具尸体上还穿着辉石城骑士团的铠甲。你认得那个徽章。那是艾德蒙团长曾经的副官。",
+      "Frame": 1,
+      "Atlas": "Foes6",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "void_knight",
+      "Weight": 0,
+      "Name": "虚空骑士",
+      "Hp": 300,
+      "Attack": 46,
+      "Defense": 26,
+      "Experience": 320,
+      "GoldMin": 350,
+      "GoldMax": 500,
+      "Special": "voidSlash",
+      "Story": "虚空之声的近卫——最强大的暗影骑士。他的剑刃上缠着你从未见过的黑暗——不是雾气，是液态的暗影。",
+      "Frame": 2,
+      "Atlas": "Foes6",
+      "Boss": false,
+      "Dodge": 0
+    },
+    {
+      "Key": "void_voice",
+      "Weight": 0,
+      "Name": "虚空之声",
+      "Hp": 500,
+      "Attack": 50,
+      "Defense": 20,
+      "Experience": 500,
+      "GoldMin": 500,
+      "GoldMax": 1000,
+      "Special": "voidAnnihilate",
+      "Story": "虚空之声——暗影议会的真正主人。三百年前将自己的心脏变成了暗影容器的人。他是卡珊德拉先知的孪生弟弟。他等了三百年——不是为了力量，是为了向这个没有救他姐姐的世界复仇。",
+      "Frame": 3,
+      "Atlas": "Foes6",
+      "Boss": true,
+      "Dodge": 0
+    },
+    {
+      "Key": "netharion",
+      "Weight": 0,
+      "Name": "暗影魔龙奈萨里奥",
+      "Hp": 200,
+      "Attack": 25,
+      "Defense": 15,
+      "Experience": 800,
+      "GoldMin": 1000,
+      "GoldMax": 2000,
+      "Special": "dragonCataclysm",
+      "Story": "远古黑龙奈萨里奥——曾经的世界守护者，被暗影吞噬了三百年。在他被净化之前，他是这个大陆上最危险的存在。但在他眼底深处——有一丝等待了三百年、从未熄灭的金色残火。\n\n不是杀死——是净化。",
+      "Frame": 4,
+      "Atlas": "Foes6",
+      "Boss": true,
+      "Dodge": 0
+    },
+    {
+      "Key": "fire_lizard",
+      "Weight": 0,
+      "Name": "火蜥蜴",
+      "Hp": 35,
+      "Attack": 36,
+      "Defense": 22,
+      "Experience": 25,
+      "GoldMin": 30,
+      "GoldMax": 50,
+      "Special": "0",
+      "Story": "从龙脊峰火山口爬出的火蜥蜴——它们的鳞片上还沾着熔岩。这些生物是奈萨里奥暗影吐息孵化出来的——每一条都是三百年前那场战争留下的余烬。",
+      "Frame": 5,
+      "Atlas": "Foes6",
+      "Boss": false,
+      "Dodge": 0
+    }
+  ],
+  "Levels": [
+    {
+      "Title": "村庄少年",
+      "Experience": 50,
+      "Health": 0,
+      "Attack": 0,
+      "Defense": 0
+    },
+    {
+      "Title": "见习战士",
+      "Experience": 90,
+      "Health": 10,
+      "Attack": 2,
+      "Defense": 1
+    },
+    {
+      "Title": "勇敢冒险者",
+      "Experience": 130,
+      "Health": 10,
+      "Attack": 2,
+      "Defense": 1
+    },
+    {
+      "Title": "精锐战士",
+      "Experience": 170,
+      "Health": 10,
+      "Attack": 2,
+      "Defense": 1
+    },
+    {
+      "Title": "准英雄",
+      "Experience": 210,
+      "Health": 10,
+      "Attack": 2,
+      "Defense": 1
+    },
+    {
+      "Title": "屠龙者",
+      "Experience": 250,
+      "Health": 10,
+      "Attack": 2,
+      "Defense": 1
+    },
+    {
+      "Title": "传说英雄",
+      "Experience": 290,
+      "Health": 10,
+      "Attack": 2,
+      "Defense": 1
+    },
+    {
+      "Title": "传说英雄",
+      "Experience": 330,
+      "Health": 10,
+      "Attack": 2,
+      "Defense": 1
+    },
+    {
+      "Title": "传说英雄",
+      "Experience": 370,
+      "Health": 10,
+      "Attack": 2,
+      "Defense": 1
+    },
+    {
+      "Title": "传说英雄",
+      "Experience": 410,
+      "Health": 10,
+      "Attack": 2,
+      "Defense": 1
+    },
+    {
+      "Title": "",
+      "Experience": 450,
+      "Health": 10,
+      "Attack": 2,
+      "Defense": 1
+    },
+    {
+      "Title": "",
+      "Experience": 490,
+      "Health": 10,
+      "Attack": 2,
+      "Defense": 1
+    },
+    {
+      "Title": "",
+      "Experience": 530,
+      "Health": 10,
+      "Attack": 2,
+      "Defense": 1
+    },
+    {
+      "Title": "",
+      "Experience": 570,
+      "Health": 10,
+      "Attack": 2,
+      "Defense": 1
+    },
+    {
+      "Title": "",
+      "Experience": 610,
+      "Health": 10,
+      "Attack": 2,
+      "Defense": 1
+    },
+    {
+      "Title": "",
+      "Experience": 650,
+      "Health": 10,
+      "Attack": 2,
+      "Defense": 1
+    },
+    {
+      "Title": "",
+      "Experience": 690,
+      "Health": 10,
+      "Attack": 2,
+      "Defense": 1
+    },
+    {
+      "Title": "",
+      "Experience": 730,
+      "Health": 10,
+      "Attack": 2,
+      "Defense": 1
+    },
+    {
+      "Title": "",
+      "Experience": 770,
+      "Health": 10,
+      "Attack": 2,
+      "Defense": 1
+    },
+    {
+      "Title": "",
+      "Experience": 810,
+      "Health": 10,
+      "Attack": 2,
+      "Defense": 1
+    }
+  ],
+  "Hero": {
+    "Name": "里奥",
+    "Health": 50,
+    "Attack": 5,
+    "Gold": 30,
+    "Potions": 3
+  },
+  "ForestCost": 2,
+  "InnCost": 30,
+  "PotionCost": 25,
+  "PotionLimit": 10,
+  "DefenseBonus": 4,
+  "EnergyStart": 20,
+  "EnergyCost": 10,
+  "EnergyGain": 25,
+  "DodgeBonus": 0.15,
+  "SpecialChance": 0.25,
+  "ChargeChance": 0.3,
+  "PotionChance": 0.18,
+  "GoldChance": 0.06,
+  "World": {
+    "Towns": [
+      {
+        "Key": "ashford",
+        "Name": "阿什福德村",
+        "Level": 1,
+        "Art": "Ashford",
+        "Notes": [
+          {
+            "Id": "ashford_rumor_0",
+            "Level": 1,
+            "Flags": [
+              "netharion_purified"
+            ]
+          },
+          {
+            "Id": "ashford_rumor_1",
+            "Level": 1,
+            "Flags": [
+              "obtained_hero_blade"
+            ]
+          },
+          {
+            "Id": "ashford_rumor_2",
+            "Level": 4,
+            "Flags": []
+          },
+          {
+            "Id": "ashford_rumor_3",
+            "Level": 2,
+            "Flags": []
+          },
+          {
+            "Id": "ashford_rumor_4",
+            "Level": 1,
+            "Flags": []
+          }
+        ]
+      },
+      {
+        "Key": "boulder",
+        "Name": "磐石镇",
+        "Level": 5,
+        "Art": "Boulder",
+        "Notes": [
+          {
+            "Id": "boulder_rumor_0",
+            "Level": 1,
+            "Flags": [
+              "dragon_contract"
+            ]
+          },
+          {
+            "Id": "boulder_rumor_1",
+            "Level": 1,
+            "Flags": [
+              "blade_awakened"
+            ]
+          },
+          {
+            "Id": "boulder_rumor_2",
+            "Level": 1,
+            "Flags": [
+              "met_elena",
+              "met_mordred"
+            ]
+          },
+          {
+            "Id": "boulder_rumor_3",
+            "Level": 1,
+            "Flags": []
+          }
+        ]
+      },
+      {
+        "Key": "luminara",
+        "Name": "辉石城",
+        "Level": 10,
+        "Art": "Luminara",
+        "Notes": [
+          {
+            "Id": "luminara_rumor_0",
+            "Level": 1,
+            "Flags": [
+              "edmond_sacrificed"
+            ]
+          },
+          {
+            "Id": "luminara_rumor_1",
+            "Level": 1,
+            "Flags": [
+              "dragon_contract"
+            ]
+          },
+          {
+            "Id": "luminara_rumor_2",
+            "Level": 1,
+            "Flags": [
+              "met_merlin"
+            ]
+          },
+          {
+            "Id": "luminara_rumor_3",
+            "Level": 1,
+            "Flags": []
+          }
+        ]
+      },
+      {
+        "Key": "capital",
+        "Name": "王都艾尔德兰",
+        "Level": 15,
+        "Art": "Capital",
+        "Notes": [
+          {
+            "Id": "capital_rumor_0",
+            "Level": 1,
+            "Flags": [
+              "shadow_council_exposed"
+            ]
+          },
+          {
+            "Id": "capital_rumor_1",
+            "Level": 1,
+            "Flags": [
+              "met_adrian"
+            ]
+          },
+          {
+            "Id": "capital_rumor_2",
+            "Level": 1,
+            "Flags": [
+              "met_cassandra"
+            ]
+          },
+          {
+            "Id": "capital_rumor_3",
+            "Level": 1,
+            "Flags": []
+          }
+        ]
+      }
+    ],
+    "Regions": [
+      {
+        "Key": "woods",
+        "Town": 0,
+        "Name": "低语森林",
+        "Desc": "村外的茂密森林，暗影生物开始出没",
+        "Level": 1,
+        "Art": "Whisper",
+        "Cost": 2,
+        "Secret": false,
+        "Groups": [
+          {
+            "Weight": 40,
+            "Members": [
+              0
+            ]
+          },
+          {
+            "Weight": 35,
+            "Members": [
+              1
+            ]
+          },
+          {
+            "Weight": 25,
+            "Members": [
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "Key": "cavern",
+        "Town": 0,
+        "Name": "暗影洞窟",
+        "Desc": "村北废弃矿井深处的黑暗洞窟",
+        "Level": 3,
+        "Art": "Cavern",
+        "Cost": 2,
+        "Secret": false,
+        "Groups": [
+          {
+            "Weight": 35,
+            "Members": [
+              3
+            ]
+          },
+          {
+            "Weight": 30,
+            "Members": [
+              4
+            ]
+          },
+          {
+            "Weight": 20,
+            "Members": [
+              5
+            ]
+          },
+          {
+            "Weight": 15,
+            "Members": [
+              6
+            ]
+          }
+        ]
+      },
+      {
+        "Key": "eastern_wilds",
+        "Town": 0,
+        "Name": "东部荒野",
+        "Desc": "村庄东侧未开垦的荒野，传闻中有古代遗迹",
+        "Level": 4,
+        "Art": "Wilds",
+        "Cost": 2,
+        "Secret": true,
+        "Groups": [
+          {
+            "Weight": 35,
+            "Members": [
+              7
+            ]
+          },
+          {
+            "Weight": 30,
+            "Members": [
+              8
+            ]
+          },
+          {
+            "Weight": 35,
+            "Members": [
+              27
+            ]
+          }
+        ]
+      },
+      {
+        "Key": "boulder_mines",
+        "Town": 1,
+        "Name": "北矿山道",
+        "Desc": "通往北矿脉的山道，地精与暗影生物潜伏其中",
+        "Level": 5,
+        "Art": "Mine",
+        "Cost": 2,
+        "Secret": false,
+        "Groups": [
+          {
+            "Weight": 40,
+            "Members": [
+              9
+            ]
+          },
+          {
+            "Weight": 30,
+            "Members": [
+              10
+            ]
+          },
+          {
+            "Weight": 30,
+            "Members": [
+              11
+            ]
+          }
+        ]
+      },
+      {
+        "Key": "boulder_pass",
+        "Town": 1,
+        "Name": "山麓古道",
+        "Desc": "连接磐石镇与辉石城的古老商道",
+        "Level": 7,
+        "Art": "Pass",
+        "Cost": 2,
+        "Secret": false,
+        "Groups": [
+          {
+            "Weight": 40,
+            "Members": [
+              12
+            ]
+          },
+          {
+            "Weight": 30,
+            "Members": [
+              12,
+              13
+            ]
+          },
+          {
+            "Weight": 30,
+            "Members": [
+              14
+            ]
+          }
+        ]
+      },
+      {
+        "Key": "luminara_plains",
+        "Town": 2,
+        "Name": "辉石平原",
+        "Desc": "城外的广袤平原，时有暗影议会斥候出没",
+        "Level": 10,
+        "Art": "Plains",
+        "Cost": 2,
+        "Secret": false,
+        "Groups": [
+          {
+            "Weight": 35,
+            "Members": [
+              15
+            ]
+          },
+          {
+            "Weight": 30,
+            "Members": [
+              16
+            ]
+          },
+          {
+            "Weight": 20,
+            "Members": [
+              17
+            ]
+          },
+          {
+            "Weight": 15,
+            "Members": [
+              18
+            ]
+          }
+        ]
+      },
+      {
+        "Key": "luminara_ruins",
+        "Town": 2,
+        "Name": "古代遗迹",
+        "Desc": "辉石城外的远古龙族遗迹，隐藏着龙之契约的秘密",
+        "Level": 12,
+        "Art": "Ruins",
+        "Cost": 2,
+        "Secret": false,
+        "Groups": [
+          {
+            "Weight": 40,
+            "Members": [
+              19
+            ]
+          },
+          {
+            "Weight": 30,
+            "Members": [
+              20
+            ]
+          },
+          {
+            "Weight": 30,
+            "Members": [
+              33
+            ]
+          }
+        ]
+      },
+      {
+        "Key": "dragon_shrine",
+        "Town": 2,
+        "Name": "古代龙神殿",
+        "Desc": "隐藏在遗迹深处的龙神祭坛，只有龙契者可以进入",
+        "Level": 13,
+        "Art": "Shrine",
+        "Cost": 2,
+        "Secret": true,
+        "Groups": [
+          {
+            "Weight": 25,
+            "Members": [
+              28
+            ]
+          },
+          {
+            "Weight": 20,
+            "Members": [
+              29
+            ]
+          },
+          {
+            "Weight": 20,
+            "Members": [
+              30
+            ]
+          },
+          {
+            "Weight": 20,
+            "Members": [
+              31
+            ]
+          },
+          {
+            "Weight": 15,
+            "Members": [
+              32
+            ]
+          }
+        ]
+      },
+      {
+        "Key": "capital_road",
+        "Town": 3,
+        "Name": "王都大道",
+        "Desc": "通往王都的主干道，暗影议会残党的伏击地带",
+        "Level": 15,
+        "Art": "Road",
+        "Cost": 2,
+        "Secret": false,
+        "Groups": [
+          {
+            "Weight": 35,
+            "Members": [
+              21
+            ]
+          },
+          {
+            "Weight": 35,
+            "Members": [
+              22
+            ]
+          },
+          {
+            "Weight": 30,
+            "Members": [
+              23
+            ]
+          }
+        ]
+      },
+      {
+        "Key": "capital_underground",
+        "Town": 3,
+        "Name": "王都地下",
+        "Desc": "王都地下的密道网络，暗影议会的秘密据点",
+        "Level": 17,
+        "Art": "Crypt",
+        "Cost": 2,
+        "Secret": false,
+        "Groups": [
+          {
+            "Weight": 35,
+            "Members": [
+              24
+            ]
+          },
+          {
+            "Weight": 30,
+            "Members": [
+              25
+            ]
+          },
+          {
+            "Weight": 20,
+            "Members": [
+              26
+            ]
+          },
+          {
+            "Weight": 15,
+            "Members": [
+              34
+            ]
+          }
+        ]
+      },
+      {
+        "Key": "peak",
+        "Town": 3,
+        "Name": "龙脊峰",
+        "Desc": "暗影魔龙封印之地，最终决战的舞台",
+        "Level": 18,
+        "Art": "Peak",
+        "Cost": 3,
+        "Secret": false,
+        "Groups": [
+          {
+            "Weight": 40,
+            "Members": [
+              35
+            ]
+          },
+          {
+            "Weight": 30,
+            "Members": [
+              36
+            ]
+          },
+          {
+            "Weight": 30,
+            "Members": [
+              37
+            ]
+          }
+        ]
+      }
+    ],
+    "Scenes": {
+      "forest_clear": {
+        "Title": "森林的试炼",
+        "Art": "Whisper",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "低语森林再也无法束缚你的脚步。你已经证明了自己——不再是那个只会做梦的少年。"
+          },
+          {
+            "Voice": "艾伦长老",
+            "Body": "暗影洞窟中隐藏着黑暗力量的源头。记住——真正的勇气不是不害怕，而是带着恐惧依然前行。"
+          }
+        ]
+      },
+      "elena": {
+        "Title": "林间的相遇",
+        "Art": "Elena",
+        "Lines": [
+          {
+            "Voice": "艾琳娜",
+            "Body": "你就是那个从阿什福德村来的少年？我叫艾琳娜，王都冒险者。听说你一个人就敢闯低语森林？"
+          }
+        ]
+      },
+      "polite": {
+        "Title": "艾琳娜的相遇",
+        "Art": "Elena",
+        "Lines": [
+          {
+            "Voice": "艾琳娜",
+            "Body": "看来你比我想象的更有礼貌。也许我们可以互相照应。"
+          }
+        ]
+      },
+      "challenge": {
+        "Title": "艾琳娜的相遇",
+        "Art": "Elena",
+        "Lines": [
+          {
+            "Voice": "艾琳娜",
+            "Body": "哼，口气不小。不过我喜欢你的斗志。别拖我后腿就好！"
+          }
+        ]
+      },
+      "dream": {
+        "Title": "梦境中的低语",
+        "Art": "Dream",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你躺在柔软的稻草床上，喝着玛莎特制的热炖汤。在梦中，你仿佛听到了一个遥远的声音……"
+          },
+          {
+            "Voice": "神秘的声音",
+            "Body": "你……终于来了……不要害怕……你从来都不是孤独的……"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "第二天清晨，你精神焕发地醒来。那个遥远的声音仍然在你心中回荡。你有一种奇怪的感觉——仿佛有人在某个地方等着你。"
+          }
+        ]
+      },
+      "blade": {
+        "Title": "英雄之刃的觉醒",
+        "Art": "Blade",
+        "Lines": [
+          {
+            "Voice": "铁匠汉斯",
+            "Body": "这把剑……在你手中竟然活了。看来它终于等到了真正的主人。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "当你握住这把剑的瞬间，剑身上的符文发出了金色的光芒。整个铁匠铺都被这光芒照亮了。"
+          }
+        ]
+      },
+      "zeras": {
+        "Title": "暗法师的末路",
+        "Art": "Cavern",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "暗法师的兜帽落下，露出一张被黑暗力量侵蚀得面目全非的脸。他最后的声音在洞窟中回荡：\"你以为……这就结束了？龙脊峰上的那位大人……会让你知道什么才是真正的黑暗……\""
+          },
+          {
+            "Voice": "艾琳娜",
+            "Body": "里奥……你救了我。我承认，你比我更强。但这不代表我会放弃！下次见面，我不会再输给你了。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "你从洞窟深处走出来时，天光已经斜了。风从山脊吹下来，带着火山灰干燥的气息。"
+          }
+        ]
+      },
+      "mordred_intro": {
+        "Title": "暗影骑士",
+        "Art": "Mordred",
+        "Lines": [
+          {
+            "Voice": "莫德雷德",
+            "Body": "天真的少年，你的正义在真正的力量面前毫无意义。我曾经也像你一样……直到我明白了这个世界的真相。"
+          }
+        ]
+      },
+      "mordred_win": {
+        "Title": "银发剑士的誓言",
+        "Art": "Mordred",
+        "Lines": [
+          {
+            "Voice": "莫德雷德",
+            "Body": "也许……你才是对的。真正的力量……不该来自黑暗。谢谢你，少年……让我想起了自己曾经的模样……"
+          }
+        ]
+      },
+      "dragon_intro": {
+        "Title": "封印之间",
+        "Art": "Netharion",
+        "Lines": [
+          {
+            "Voice": "奈萨里奥",
+            "Body": "又一个前来送死的'英雄'。你们人类，永远学不会教训。你的恐惧……我闻得到。它在你的血液里流淌。"
+          }
+        ]
+      },
+      "dragon_win": {
+        "Title": "三百年之战",
+        "Art": "Peak",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "传说……成真了。暗影魔龙庞大的身躯轰然倒地，暗影从它的鳞片上溃散，化作点点流光消散在空气中。三百年的诅咒——终结了。你站在龙脊峰之巅，伤痕累累，但眼中倒映着久违的阳光。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "那一刻你明白了——真正的英雄，不是屠龙的人。而是那个在每一次跌倒后，依然选择站起来的少年。"
+          }
+        ]
+      },
+      "victory_shadow_whelp": {
+        "Title": "金色的眼睛",
+        "Art": "Silver",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "暗影幼龙倒在地上，眼底那圈几乎被暗影完全覆盖的金色——在你收回剑背的瞬间——终于完整地亮了。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "它不是敌人。它是一条被暗影污染的亚龙——一条还保留着本性、但在黑暗中困了太久的生命。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "在远处的云层之上，一条银白色的巨龙看到了这一切。她看到了一个在能杀时选择不杀的人。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "银翼——她已经等了三百年。"
+          }
+        ]
+      },
+      "victory_wild_guardian": {
+        "Title": "石巨人的军礼",
+        "Art": "Wilds",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "石巨人的左眼里——那块暗晶——在你最后一击时碎了。但暗晶碎裂后露出的不是空洞——是一块还在发光的、纯蓝色的辉光石核心。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "三百年前，辉石匠人在守护者体内嵌入了两块核心——一块辉光，一块暗晶——让它永续运转。但当暗影议会用外力激活暗晶时，辉光核心被压制了。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "你拔出了暗晶。辉光核心重新接管了石巨人的身体。它缓缓站起——这次不再攻击你，而是面向东方行了一个古老的军礼。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "然后散成一地碎石。只留下那块纯净的辉光石核心——在荒野的暮色中微微发光。"
+          }
+        ]
+      },
+      "victory_ancient_dragon_golem": {
+        "Title": "辉光核心",
+        "Art": "Shrine",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "守护龙像胸腔里的辉光核心——那块拳头大的、还在发光的纯净辉光石——在你击碎暗晶外壳后完整地露了出来。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "它没有爆炸。它只是静静地悬浮在空中——像一个等待了三百年的答案。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "龙像是守护者，不是敌人。那些暗影议会留下的禁术只是暂时夺走了它的自由意志。你听到了——在核心深处——一声极淡的龙鸣。不是痛苦，是感谢。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "辉光石核心缓缓落入你的手中。它和英雄之刃上的符文——产生了共鸣。"
+          }
+        ]
+      },
+      "victory_memory_of_selvator": {
+        "Title": "初代勇者的认可",
+        "Art": "Shrine",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "塞尔瓦托的幻影收起了剑。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"你握剑的方式和我不同——这很好。\"他在消散前最后看了你一眼——然后看了一眼你腰间的英雄之刃。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"那把剑在你手里比在我手里更亮。因为你不是在复仇——你是在拯救。这比复仇更难。也更重要。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "他伸出手。你碰了一下——是实的。不只是幻影。是初代勇者把最后一点真实的力量留在了这里，留给了三百年后那个会用这把剑完成他未竟之事的人。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"帮我告诉艾伦——他很勇敢。我在另一边等他。\"然后他消失了。"
+          }
+        ]
+      },
+      "victory_void_voice": {
+        "Title": "深渊徽章",
+        "Art": "Peak",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "深渊徽章——碎了。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "虚空之声的面容在一瞬间老去了三百年。他没有诅咒，没有咒骂——只是看了一眼山顶上空的方向。那是他姐姐卡珊德拉所在的地方。然后闭上了眼睛。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "虚空之声消逝。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "暗影领域崩溃了。所有困住山顶的暗晶在同一时刻全部碎成粉末。月光重新照了下来。"
+          }
+        ]
+      },
+      "tear": {
+        "Title": "女神之泪",
+        "Art": "Shrine",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "塞尔瓦托的幻影微笑着消散了。在他消失的位置——祭坛的正中央——一滴悬浮在空中的液体正在发出金色的微光。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"这是女神艾瑟琳的眼泪——三百年前，她把它托付给了初代勇者。现在，轮到你把它带回去了。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "你伸出手。那滴眼泪落在你的掌心——不凉，反而带有体温。像是一个迟到了三百年的拥抱。"
+          }
+        ]
+      },
+      "scale": {
+        "Title": "银白色的鳞片",
+        "Art": "Wilds",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "在荒野的石缝中，一块泛着银白色光泽的鳞片引起了你的注意。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "这不是普通龙族的鳞片——鳞片边缘有一圈极淡的金色光晕，摸上去微微发暖。你知道这属于谁。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "银翼——她在很久很久以前，也曾在这片天空下翱翔。"
+          }
+        ]
+      },
+      "cave_elena": {
+        "Title": "洞窟里的银发少女",
+        "Art": "CaveElena",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "在暗影洞窟的深处，你遇到了一个银发的年轻女性。她的法杖顶端镶嵌着一枚辉光石——不是普通的辉光石，是经过附魔工坊精炼过的共鸣水晶。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"你就是那个从阿什福德村来的少年？\"她打量着你，\"我叫艾琳娜——辉石学院见习法师。这个洞窟里的暗影生物最近忽然变多了——你注意到了吗？\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "她顿了顿，然后伸出手：\"组队调查一下？我一个人忙不过来。\""
+          }
+        ]
+      },
+      "revival": {
+        "Title": "女神的眷顾",
+        "Art": "Ashford",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你倒在了战场上，眼前一片黑暗……"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "当你再次睁开眼时，发现自己躺在女神像下。柔和的光芒从石像中散发出来，温暖地包裹着你。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"女神艾瑟琳又一次眷顾了你，\"一个声音从身后传来，\"但她的恩赐并非没有代价……你在战斗中获得的一切都已经消散了。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "但你的力量与经验——那些真正属于你的东西——永远不会被夺走。"
+          }
+        ]
+      },
+      "decision": {
+        "Title": "深渊裂隙",
+        "Art": "Peak",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "奈萨里奥倒下了……但真正的选择才刚刚开始。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "深渊裂隙在他身后缓缓旋转——那是三百年前留下的伤口，至今仍在扩张。此刻，它就在你掌心之前。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "你握紧了英雄之刃。"
+          }
+        ]
+      },
+      "end_corruption": {
+        "Title": "暗影龙王",
+        "Art": "DarkEnd",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "奈萨里奥的暗影之力涌入你的身体——不是侵蚀，是臣服。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "裂隙没有关闭。但它不再扩张——因为现在，它听从你的意志。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "在艾尔德兰的每一个村庄里，人们抬头看到的不再是日光——是永恒的金色暮光。他们不知道发生了什么。只知道暗影龙不再来了。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "在深渊的王座上，你睁开了眼睛——一只金色，一只暗红。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "传说没有结束。它只是换了一个名字。"
+          }
+        ]
+      },
+      "end_sacrifice": {
+        "Title": "传承之光",
+        "Art": "LightEnd",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "裂隙在你面前崩塌——连同你自己。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "但在最后一瞬间，英雄之刃碎成了十二道辉光——射向艾尔德兰的十二个方向。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "在阿什福德村，一个孩子捡起了落在地上的辉光碎片——它还在发着金黄色的光。和三百年前塞尔瓦托的那把剑——一模一样的光。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "艾伦长老在最后一刻看到了天空中的十二道光芒。他笑了——然后永远闭上了眼睛。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "你不是第一个勇者。但你是最后一个——因为从现在起，每一个人都是勇者。"
+          }
+        ]
+      },
+      "end_purification": {
+        "Title": "龙之契约",
+        "Art": "GoldEnd",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "奈萨里奥低下头——那头曾经不可一世的暗影魔龙——在你面前屈膝了。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "不是臣服于力量——是臣服于一个人在看到全部黑暗后仍选择不放弃他的仁慈。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"我的真名——奈萨里奥·辉翼——我已经三百年没有说起过了。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "龙背上——暗晶全部碎裂。新的鳞片生长出来——不是暗红，是金辉色。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "裂隙没有关闭——但在奈萨里奥的守护下，它永远不会再扩张。他将在山巅值守——直到世界不再需要守护者。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "传说成真了。但不是以任何人预料的方式。"
+          }
+        ]
+      },
+      "afterlight": {
+        "Title": "守夜人的归途",
+        "Art": "GoldEnd",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "奈萨里奥在金色裂隙中睁开了那双恢复清澈的龙睛。三百年了。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"我不会离开裂隙，\"他说，\"我将在这里值守——不是作为囚徒，而是作为守护者。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "在阿什福德村，新的女神像已经被修缮。艾伦长老的石碑立在女神像旁，上面只有一行字——"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"艾伦——阿什福德村长老，守护了这个村子与他能守护的一切。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "而你。你还差最后一件事要完成——回家。石屋密室里最后一个暗格，等了三百年的东西。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "黎明守夜——传说永存。"
+          }
+        ]
+      },
+      "home": {
+        "Title": "终章  ·  英雄归来",
+        "Art": "Home",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "里奥带着魔龙的鳞片回到了村庄。天空中的暗影终于消散，阳光温暖地洒在大地上——三百年来第一次。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "阿什福德村的钟声回荡在山谷间。村民们涌到村口，看着那个浑身是伤却面带微笑的少年——不，是英雄——缓缓走来。"
+          },
+          {
+            "Voice": "艾琳娜",
+            "Body": "里奥……你变了。不再是那个只会做梦的少年了。下次见面，我不会再输给你。"
+          },
+          {
+            "Voice": "艾伦留下的信",
+            "Body": "里奥，这是你父母的遗物。你是英雄的后裔。你从来都不是被抛弃的——你是被寄予希望的。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "故事结束了。但里奥知道，这只是另一个开始。世界上还有很多需要守护的东西，还有更多的冒险在等着他。但他不再害怕。因为他终于明白——英雄不是天生的，而是选择成为的。"
+          }
+        ]
+      },
+      "evermore": {
+        "Title": "黎明守夜",
+        "Art": "Home",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "英雄里奥站在阿什福德村的最高处，望着远方的龙脊峰。那道金色的裂隙在晚霞中微微明灭——奈萨里奥在那里守护着世界的裂隙。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "银翼在天际划过一道淡淡的航迹。而在他身旁，艾琳娜的银发被晚风吹起。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"故事还没有结束，\"他微笑着说，\"世界上还有很多需要守护的东西。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "黎明守夜——传说永存。"
+          }
+        ]
+      },
+      "level_3": {
+        "Title": "旋风斩",
+        "Art": "Whisper",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你的剑法越来越纯熟。在战斗中，你领悟了 【旋风斩】——回旋的剑刃能撕裂敌人的防御。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "低语森林已经无法满足你了。暗影洞窟的入口就在前方……"
+          }
+        ]
+      },
+      "level_4": {
+        "Title": "英雄之刃",
+        "Art": "Blade",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你的气势发生了翻天覆地的变化。现在，仅仅是你的 【战斗怒吼】 就足以震慑敌人。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "艾伦长老将一把残破但隐隐发光的古剑放在你手中。英雄之刃——初代勇者塞尔瓦托的佩剑。"
+          },
+          {
+            "Voice": "铁匠汉斯",
+            "Body": "天哪小子，你简直脱胎换骨了！要不要看看我最好的装备？"
+          }
+        ]
+      },
+      "level_5": {
+        "Title": "公会的请柬",
+        "Art": "Boulder",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你触碰到了力量的边缘。在最危急的时刻，你感觉到内心深处沉睡的力量——绝地反击。这是一种只有在生命垂危时才能发动的终极技艺。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "磐石镇的商队已经抵达村口。伊莎贝尔派人送来了冒险者公会的入会邀请。新的世界在等着你。"
+          }
+        ]
+      },
+      "level_6": {
+        "Title": "北矿山道的委托",
+        "Art": "Boulder",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "伊莎贝尔在冒险者公会为你晋升了等级。\"E级冒险者，里奥。从现在起你可以接取跨区域任务了。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "艾琳娜在公会门口等你，手里拿着一张北矿脉的调查委托书。\"组队吗？\""
+          }
+        ]
+      },
+      "level_7": {
+        "Title": "银发的挑战者",
+        "Art": "Pass",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "在暗影洞窟的深处，你遭遇了暗影议会的第一个真正成员。莫德雷德——骄傲的银发剑士——向你发起了一场单挑。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "这场战斗的结果将决定很多东西。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "你学会了 【龙气斩】！"
+          }
+        ]
+      },
+      "level_8": {
+        "Title": "剑骨微光",
+        "Art": "Blade",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "英雄之刃在你手中发出了第一缕微光——不是反射的阳光，而是它自己从剑骨深处渗出来的光。剑开始觉醒了。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "伊莎贝尔看着你的剑，摘下眼镜擦了擦：\"有意思。这把剑上一次亮——是三百年前。\""
+          }
+        ]
+      },
+      "level_9": {
+        "Title": "回忆  ·  云端的银翼",
+        "Art": "Silver",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "在磐石镇北矿脉的尽头，一头暗影幼龙在黑暗中睁开了眼睛。它不是敌人——它是一条被暗影污染的亚龙。你放下了剑，用剑背把它体内的暗影逼了出来。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "远处，云层之上——一条银白色的巨龙看到了这一切。她是银翼，奈萨里奥的妻子。她已经等了三百年。"
+          }
+        ]
+      },
+      "level_10": {
+        "Title": "辉石学院",
+        "Art": "Luminara",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "辉石城的大门在你面前打开。辉石的光芒照着你的脸——温暖、古老、带着某种说不清的熟悉。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "在辉石学院门口，梅林院长已经在等着了。\"你父亲——曾经是我最好的学生。\""
+          }
+        ]
+      },
+      "level_11": {
+        "Title": "第一道契印",
+        "Art": "Silver",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "龙之契约的第一道契印烙在了你的心口。银翼的生命力开始与你的命印共鸣。你学会了 【龙息斩】！"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "但在辉石城的阴影里——克劳德的密探正在观察你的一举一动。暗影议会已经注意到了你的存在。"
+          }
+        ]
+      },
+      "level_12": {
+        "Title": "龙鳞古书",
+        "Art": "Ruins",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "在辉石学院的古籍室，你翻开了一本龙鳞装订的古书。书页上记载着三百年前那场战争的真相——"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "暗影魔龙奈萨里奥，原本是世界的守护者。他为了涵容世界裂隙中的暗影，主动将黑暗吸入体内。他不是恶龙——他是被暗影吞噬的英雄。"
+          }
+        ]
+      },
+      "level_13": {
+        "Title": "城墙上的约定",
+        "Art": "Plains",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "艾德蒙团长在城墙上将手放在你肩上。\"小子，这个世界上有一些仗——不是靠一个人打的。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "辉石城保卫战即将打响。暗影议会的军队已经开始在城外集结。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "你学会了 【剑阵·守护】！"
+          }
+        ]
+      },
+      "level_14": {
+        "Title": "守誓剑",
+        "Art": "Luminara",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "辉石城保卫战——胜利了。但代价是艾德蒙团长的牺牲。他把守誓剑和辉石城的未来交给了莫德雷德。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"接替我的不是军衔最高的人，是该站出来的那个人。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "辉石城教堂的钟声在为英雄送行。而你——必须继续前进。王都在等着你。"
+          }
+        ]
+      },
+      "level_15": {
+        "Title": "白垩王城",
+        "Art": "Capital",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "王都艾尔德兰。白垩色的皇宫尖塔在你眼前展开。但在这座千年古都的华美外表下，腐败的气味已经渗透了每一块石砖。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "艾德里安王子在偏殿等着你。而他说的第一句话是——\"我父王被架空了。\""
+          }
+        ]
+      },
+      "level_16": {
+        "Title": "金色预言",
+        "Art": "Capital",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "在神殿区的最深处，卡珊德拉先知为你打开了预言。她看到了一道金色的光——还有在光芒前面，一个没有武器的老人替你挡住了整片黑暗。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "你知道那个老人是谁。你的眼眶在发烫。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "你学会了 【黎明剑光】！"
+          }
+        ]
+      },
+      "level_17": {
+        "Title": "议会的真面目",
+        "Art": "Crypt",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "暗影议会的真面目终于暴露——宰相克劳德叛国，财务大臣奥托私通暗影议会，国库被掏空。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "而在王都地下，虚空之声的真身正在等待着你。他是卡珊德拉的孪生弟弟——三百年前把自己的心脏变成了暗影容器的人。"
+          }
+        ]
+      },
+      "level_18": {
+        "Title": "封印崩塌",
+        "Art": "Peak",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "封印崩塌的倒计时归零了。龙脊峰顶的黑色裂隙开始扩张，天穹被撕开了一道口子。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "联军分三路向龙脊峰进发。莫德雷德带领骑士团从山腰突破。艾德里安坐镇后方调度。而你——必须独自登上山顶。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "只有被龙之契约选中的人，才能进入封印之间。"
+          }
+        ]
+      },
+      "level_19": {
+        "Title": "最后的守护",
+        "Art": "Peak",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "龙脊峰顶。虚空之声在你面前化为灰烬。深渊徽章碎裂的声音像是三百年的噩梦终于醒来。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "但就在此时——山底，艾伦长老倒在了暗晶潮涌中。他用尽最后一缕生命，为你的最后一剑清出了道路。他在闭眼前的最后一句话是对三百年前的祖先说的——"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"塞尔瓦托——你看到了吗。那孩子做到了。\""
+          }
+        ]
+      },
+      "ashford_rumor_0": {
+        "Title": "阿什福德村  ·  见闻",
+        "Art": "Ashford",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "艾伦长老已经不在了。但石屋地下密室里的英雄之刃仍然安静地躺在石台上，等待下一个命定之人。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "你站在古井旁，看着阿什福德村的炊烟在暮色中升起。米娅的面包房炉火正旺，老伊森依然坐在井边给村童们讲故事。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"你知道吗——最后那一战，那道金色的光，不是剑自己发的。\"老伊森对孩子们说，\"是持剑的人，把他自己的心打开了一道口子。\""
+          }
+        ]
+      },
+      "ashford_rumor_1": {
+        "Title": "阿什福德村  ·  见闻",
+        "Art": "Ashford",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "艾伦长老将手放在你的肩上，眼中闪过复杂的光芒。\"里奥，这把剑……曾经属于初代勇者塞尔瓦托。它选择了你——不是因为血统，而是因为你值得。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "剑身微微发光，仿佛在回应长老的话语。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"暗影魔龙的封印正在崩塌。去吧，去磐石镇——那里有冒险者公会，有你的伙伴，有你必须面对的真相。\""
+          }
+        ]
+      },
+      "ashford_rumor_2": {
+        "Title": "阿什福德村  ·  见闻",
+        "Art": "Ashford",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你的名声已经传遍了整个村庄。村民们用敬畏的目光看着你——那个曾经只会做梦的少年，如今已是真正的战士。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "艾伦长老的表情依然严肃：\"低语森林的暗影生物只是开始。更深的黑暗在暗影洞窟中蠢动。准备好面对它，里奥。\""
+          }
+        ]
+      },
+      "ashford_rumor_3": {
+        "Title": "阿什福德村  ·  见闻",
+        "Art": "Ashford",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "初战告捷！你带着战利品回到村庄。艾伦长老看着你手中的剑，满意地点了点头：\"看来你已经不再是那个只会挥舞木棍的少年了。但记住——真正的勇气不是不害怕，而是带着恐惧依然前行。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "铁匠汉斯远远朝你喊道：\"小子！要不要看看我新打造的装备？\""
+          }
+        ]
+      },
+      "ashford_rumor_4": {
+        "Title": "阿什福德村  ·  见闻",
+        "Art": "Ashford",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你是里奥，阿什福德村的一个普通少年。你从小就梦想着成为传说中的英雄。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "如今，暗影魔龙的封印正在崩塌，黑暗生物开始出现在森林边缘。艾伦长老将一把训练剑交到你手中：\"去吧，里奥。去成为你想成为的人——英雄不在于力量的大小，"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "而在于面对恐惧时是否依然选择前进。\""
+          }
+        ]
+      },
+      "visit_cavern": {
+        "Title": "暗影洞窟  ·  初探",
+        "Art": "Cavern",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "洞窟的入口如同巨兽的咽喉，吞噬着一切光明。阴冷的风从深处吹来，带着腐朽与硫磺的气息。你点燃了火把，昏暗的光线下，洞壁上隐约可见古老的符文——那是上一次封印魔龙时留下的痕迹。"
+          },
+          {
+            "Voice": "艾琳娜",
+            "Body": "就是这里了。失踪的村民们……一定在里面。里奥，你准备好了吗？"
+          }
+        ]
+      },
+      "visit_eastern_wilds": {
+        "Title": "东部荒野  ·  初探",
+        "Art": "Wilds",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你翻过阿什福德村东侧最后一道山丘——这里的土地从未被开垦过。古老的风吹过荒野，卷起暗紫色的沙尘。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "在前方的乱石阵中，一尊半埋在地下的石巨人雕像——只有一只眼睛还在发光。那不是辉光石的蓝色——而是暗晶的紫色。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "有人比你先一步到过这里。"
+          }
+        ]
+      },
+      "travel_boulder": {
+        "Title": "抵达磐石镇",
+        "Art": "Boulder",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你沿着低语森林边缘的商道向东行走了两天。路面从泥土变成了碎石，然后是石板。第三天清晨，磐石镇的矿石烟囱出现在了地平线上。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "空气中混合着焦煤和打铁的味道——还有冒险者身上那种说不清的风尘气息。一个戴着银框眼镜的女性坐在公会大厅的柜台后，头也不抬。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"新来的？去填表。\""
+          }
+        ]
+      },
+      "boulder_rumor_0": {
+        "Title": "磐石镇  ·  见闻",
+        "Art": "Boulder",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你站在磐石镇的广场上，心口的龙纹微微发烫。银翼——那条银白色的远古巨龙——在云层之上盘旋。她选择了你作为龙之契约的继承者。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "艾琳娜站在你身边，她的共鸣器在掌心微微发光。\"磐石镇北矿脉的调查还差最后一份报告，\"她笑着说，\"然后我们就可以去辉石城了。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "冒险者公会的大厅里，伊莎贝尔正在为新一批冒险者登记。她抬头看了你一眼，意味深长地笑了笑。"
+          }
+        ]
+      },
+      "boulder_rumor_1": {
+        "Title": "磐石镇  ·  见闻",
+        "Art": "Boulder",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "英雄之刃在你手中发出温热的光芒。剑身上的符文不再是死寂的刻痕——它们在流动，在呼吸，在回应你的心跳。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"剑醒了，\"伊莎贝尔在柜台后放下手中的账本，难得地露出了认真的表情，\"这意味着你已经被它认可。但也意味着——暗影议会已经知道了你的存在。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "她推过来一份悬赏令：磐石镇北矿脉——暗影幼龙出没。"
+          }
+        ]
+      },
+      "boulder_rumor_2": {
+        "Title": "磐石镇  ·  见闻",
+        "Art": "Boulder",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "伊莎贝尔坐在冒险者公会柜台后，修长的手指翻着一本羊皮纸账本。她抬了抬银框眼镜，将三份悬赏令推到你面前。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"北矿山道的暗影狼群、山麓古道的土匪营地、还有一份——\"她顿了顿，\"D级冒险者艾琳娜正在招募队友前往辉石城。她说想见见那个从阿什福德村来的少年。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "而在铁匠铺门口，一个背着巨剑的银发剑士——莫德雷德——正冷冷地看着你。"
+          }
+        ]
+      },
+      "boulder_rumor_3": {
+        "Title": "磐石镇  ·  见闻",
+        "Art": "Boulder",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你沿着山道抵达了磐石镇。这里的规模远超阿什福德村——石砌的街道、叮当作响的铁匠铺、人来人往的冒险者公会大厅。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "空气中混合着矿石的焦味和马匹的汗味。一个戴着银框眼镜的女性坐在公会柜台后，头也不抬地说：\"新来的？去填表。E级冒险者从北矿山道的清剿任务开始。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "她叫伊莎贝尔——冒险者公会磐石镇分部的负责人。"
+          }
+        ]
+      },
+      "visit_boulder_mines": {
+        "Title": "北矿山道  ·  初探",
+        "Art": "Mine",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "北矿山道的入口处立着一块旧木牌——\"E级冒险者以下禁止入内。\"你跨过木牌，矿道里的空气瞬间变冷。墙壁上残留着暗影腐蚀过的痕迹——黑色的晶体在矿脉缝隙里微微反光。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "有人在深处。"
+          }
+        ]
+      },
+      "visit_boulder_pass": {
+        "Title": "山麓古道  ·  初探",
+        "Art": "Pass",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "山麓古道盘绕着古老的岩石山体。这里曾经是连接东西境的商贸要道——但现在，路面上长满了泛着暗紫色荧光的苔藓。暗影议会的斥候在此出没。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "风中传来一个声音——不是人的声音。是龙鸣。"
+          }
+        ]
+      },
+      "travel_luminara": {
+        "Title": "抵达辉石城",
+        "Art": "Luminara",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "从磐石镇到辉石城——这段路走了五天。山麓古道两旁的古树遮天蔽日，偶尔能在林间瞥见银白色的龙影在云层之上一闪而过。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "当辉石城的第一道辉光出现在地平线上时，你感觉到了腰间英雄之刃的轻微震动——它在回应。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "这是你父亲曾经生活过的城市。"
+          }
+        ]
+      },
+      "luminara_rumor_0": {
+        "Title": "辉石城  ·  见闻",
+        "Art": "Luminara",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "辉石城保卫战的硝烟已经散去。城墙上还残留着暗影生物腐蚀过的痕迹，但辉石的光芒重新照亮了整座城市。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "艾德蒙团长已经不在了。他把守誓剑留给了莫德雷德，把辉石城的未来留给了你。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"他不是军衔最高的人，但他是在所有人都犹豫时，第一个站出来的人。\"莫德雷德握着守誓剑说。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "在辉石学院的高塔上，梅林院长正在等待你的到来。关于龙之契约——他有话要说。"
+          }
+        ]
+      },
+      "luminara_rumor_1": {
+        "Title": "辉石城  ·  见闻",
+        "Art": "Luminara",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "龙之契约在你心口烙下了三道完整的契印。你感受得到——银翼就在云层之上，她的生命力与你的命印交织在一起。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "梅林院长从古籍中抬起头：\"龙之契约已经三百年没有出现在大陆上了。你是继初代勇者塞尔瓦托之后，第一个完整缔结契约的人。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "他顿了顿，目光变得深邃：\"这意味着——你有资格知道暗影魔龙奈萨里奥的真相。\""
+          }
+        ]
+      },
+      "luminara_rumor_2": {
+        "Title": "辉石城  ·  见闻",
+        "Art": "Luminara",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "辉石城——王国的军事重镇，辉光石的开采与加工中心。城墙上镶嵌的辉石永夜不熄，将整座城市笼罩在温暖的琥珀色光芒中。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "辉石学院的高塔直入云霄。学院图书馆里收藏着整个大陆最完整的龙族古籍。梅林院长——一位须发皆白的老学者——正在等你去上课。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"关于你的父亲，\"他在你进门时说，\"我有一些事情必须告诉你。\""
+          }
+        ]
+      },
+      "luminara_rumor_3": {
+        "Title": "辉石城  ·  见闻",
+        "Art": "Luminara",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你踏入了辉石城的大门。城墙高耸入云，镶嵌在城垛上的辉光石将整座城市照亮如同白昼。这座军事重镇承载着王国东境的防线——也承载着你父亲的下落。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "在城门口，一个穿着辉石学院法袍的年轻学者拦住了你：\"你就是里奥？梅林院长让我来接你。他说——你父亲当年的研究室，至今还保留着原样。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "你攥紧了手中的剑。父亲。这个你从小就在问的词。"
+          }
+        ]
+      },
+      "visit_luminara_plains": {
+        "Title": "辉石平原  ·  初探",
+        "Art": "Plains",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "辉石城外的广袤平原被辉光石的光芒染成了温暖的琥珀色。但这片美丽的平原并不安全——暗影议会的斥候在草丛中潜伏，黑色的雾气在地面上贴着草尖飘移。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "在平原尽头，你隐约能看到古代遗迹的轮廓。"
+          }
+        ]
+      },
+      "visit_luminara_ruins": {
+        "Title": "古代遗迹  ·  初探",
+        "Art": "Ruins",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "远古龙族的遗迹——巨大的龙形石柱倒塌在荒草丛中。石壁上刻着已经快要风化殆尽的龙语文字。但在遗迹最深处——一座完整的龙形祭坛还保存着。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "祭坛上有一个凹槽——形状和你腰间的英雄之刃一模一样。"
+          }
+        ]
+      },
+      "visit_dragon_shrine": {
+        "Title": "古代龙神殿  ·  初探",
+        "Art": "Shrine",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "穿过古代遗迹最深处的龙形祭坛，一道隐藏在石壁后的暗门无声地滑开。你踏入了一座完整的远古龙族神殿——三百年未被惊扰。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "殿内的空气带着龙息残留的温度。墙上的浮雕在辉光石的照耀下栩栩如生——七条龙盘旋在七座山峰之上。中央的祭坛上躺着一块发光的辉光石——纯净得像是刚刚从地脉中取出。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "一道半透明的人影站在祭坛前。他转过身——腰间挂着一把和你一模一样的剑。"
+          }
+        ]
+      },
+      "travel_capital": {
+        "Title": "抵达王都艾尔德兰",
+        "Art": "Capital",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "辉石城到王都的旅途——马车走了七天。沿途经过三个郡、十一个哨站。越是接近王都，空气中那股暗流涌动的气息就越浓。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "当白垩色的皇宫尖塔终于刺破云层出现在视野里时，一个年轻人——没有穿朝服——已经在城门口等着了。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"艾德里安，\"他伸出手，\"我等你很久了。\""
+          }
+        ]
+      },
+      "capital_rumor_0": {
+        "Title": "王都艾尔德兰  ·  见闻",
+        "Art": "Capital",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "暗影议会的阴谋已经暴露在阳光之下。财务大臣奥托被收押，宰相克劳德叛国案正在最高审判所审理。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "艾德里安王子站在你身边，望着王座厅中重新拿起权杖的老国王：\"父王说等你忙完了，王都有一场晚宴。不是什么授爵典礼——就请几个人的晚饭。厨师是从辉石城雇来的，听说你会来。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "但龙脊峰的方向，那道黑色的裂隙正在扩张。时间不多了。"
+          }
+        ]
+      },
+      "capital_rumor_1": {
+        "Title": "王都艾尔德兰  ·  见闻",
+        "Art": "Capital",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "王都艾尔德兰——王国的心脏，千年王权的所在地。白垩色的皇宫尖塔刺破云层，神殿区的钟声整点敲响，贵族区的花园里盛开着永不凋谢的魔法玫瑰。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "但在这辉煌的外表下，暗流涌动。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "艾德里安王子在偏殿接见了你：\"父王最近……不太对劲。政务全部交给了宰相克劳德和财务大臣奥托。我需要一个我能信任的人。\"他直视着你的眼睛，\"一个不属于王都任何派系的人。\""
+          }
+        ]
+      },
+      "capital_rumor_2": {
+        "Title": "王都艾尔德兰  ·  见闻",
+        "Art": "Capital",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "在神殿区的深处，卡珊德拉先知的白缎蒙眼布在你进门时微微发光。她是虚空之声的孪生姐姐——也是整个王国唯一能窥见命运之线的人。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "\"我在预言中看到了一道金色的光，\"她说，声音像从很远的地方传来，\"那道光来自一把剑。剑的名字只被看到了前半截——黎明。后半截在黑暗中。但我知道——那后半截名字只有你能找到。\""
+          },
+          {
+            "Voice": "旁白",
+            "Body": "然后她的声音忽然碎了：\"但是……在你和光之间——有一个老人。他背对着你，手里没有武器。他在为你挡住一整片黑暗。\""
+          }
+        ]
+      },
+      "capital_rumor_3": {
+        "Title": "王都艾尔德兰  ·  见闻",
+        "Art": "Capital",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "你穿过了王都艾尔德兰的城门。这是你见过的最宏伟的城市——宽阔的白石大道、高耸的尖塔、川流不息的人群。但不知为何，每个人脸上都带着一种小心翼翼的表情。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "在城门公告栏上，一张通缉令引起了你的注意。被通缉的人名叫赛德——原辉石城骑士团副团长，被指控叛国。悬赏金额是你从未见过的数字。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "但你知道这个名字。艾德蒙团长在牺牲前提到过——赛德是被陷害的。"
+          }
+        ]
+      },
+      "visit_capital_road": {
+        "Title": "王都大道  ·  初探",
+        "Art": "Road",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "通往王都的主干道——白石铺就，宽阔平整。但道路两侧的树林里，暗影议会的残党在暗中潜伏。空气中弥漫着一种说不清的紧张气息——仿佛整个王国都在屏息等待。"
+          }
+        ]
+      },
+      "visit_capital_underground": {
+        "Title": "王都地下  ·  初探",
+        "Art": "Crypt",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "王都地下的密道网络——比你想象的更加庞大。这是暗影议会在王国心脏地带的秘密据点。墙壁上镶嵌着暗紫色的水晶——不是辉光石，是暗晶。它们在吸收周围的光。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "深处传来了心跳的声音——不，不是心跳。是徽章。深渊徽章。"
+          }
+        ]
+      },
+      "visit_peak": {
+        "Title": "龙脊峰  ·  初探",
+        "Art": "Peak",
+        "Lines": [
+          {
+            "Voice": "旁白",
+            "Body": "穿过磐石镇的喧嚣、辉石城的钟声，还有无数双打量你的眼睛之后，龙脊峰就在那里了——暗影魔龙沉睡的地方。"
+          },
+          {
+            "Voice": "旁白",
+            "Body": "龙脊峰——这个名字让无数冒险者望而却步。火山灰遮蔽了天空，滚烫的岩石在你脚下发出暗红色的光芒。抬头望去，山顶被永不消散的暗影笼罩。在那阴影之中，有什么东西正在注视着你。"
+          },
+          {
+            "Voice": "艾伦长老",
+            "Body": "里奥……无论山顶上等待你的是什么，记住——我已经为你骄傲了。"
+          }
+        ]
+      }
+    },
+    "Endings": [
+      {
+        "Key": "corruption",
+        "Title": "暗影龙王",
+        "Tag": "你成为了自己曾想毁灭的存在",
+        "Art": "DarkEnd"
+      },
+      {
+        "Key": "sacrifice",
+        "Title": "传承之光",
+        "Tag": "一人之死，换一界之生",
+        "Art": "LightEnd"
+      },
+      {
+        "Key": "purification",
+        "Title": "龙之契约",
+        "Tag": "三百年的暗影——终结于理解而非毁灭",
+        "Art": "GoldEnd"
+      }
+    ],
+    "Quests": [
+      {
+        "Key": "quest_prologue",
+        "Name": "踏上冒险之旅",
+        "Brief": "踏上冒险之旅，成为足以对抗魔龙的英雄"
+      },
+      {
+        "Key": "quest_forest_start",
+        "Name": "探索低语森林",
+        "Brief": "在低语森林中开始你的第一次冒险"
+      },
+      {
+        "Key": "quest_forest_continue",
+        "Name": "继续历练",
+        "Brief": "继续在低语森林中历练，积累力量和经验"
+      },
+      {
+        "Key": "quest_forest_cleared",
+        "Name": "森林的试炼",
+        "Brief": "你已征服低语森林，准备迎接更严峻的挑战"
+      },
+      {
+        "Key": "quest_cavern_start",
+        "Name": "深入暗影洞窟",
+        "Brief": "深入暗影洞窟，调查村民失踪的真相"
+      },
+      {
+        "Key": "quest_cavern_deeper",
+        "Name": "黑暗中的追击",
+        "Brief": "深入洞窟，追踪暗法师泽拉斯的踪迹"
+      },
+      {
+        "Key": "quest_cavern_boss",
+        "Name": "对决暗法师",
+        "Brief": "击败暗法师泽拉斯，终结洞窟的黑暗"
+      },
+      {
+        "Key": "quest_cavern_cleared",
+        "Name": "洞窟的真相",
+        "Brief": "暗影洞窟的黑暗已被驱散，但更大的威胁仍在龙脊峰上"
+      },
+      {
+        "Key": "quest_peak_start",
+        "Name": "登上龙脊峰",
+        "Brief": "登上龙脊峰，面对最终的试炼"
+      },
+      {
+        "Key": "quest_peak_final",
+        "Name": "最终决战",
+        "Brief": "击败暗影魔龙奈萨里奥，拯救王国！"
+      },
+      {
+        "Key": "quest_game_completed",
+        "Name": "传说诞生",
+        "Brief": "你击败了暗影魔龙，拯救了王国"
+      }
+    ],
+    "Armor": [
+      {
+        "Name": "皮革背心",
+        "Price": 35,
+        "Bonus": 2
+      },
+      {
+        "Name": "铁锁甲",
+        "Price": 150,
+        "Bonus": 5
+      },
+      {
+        "Name": "钢板甲",
+        "Price": 350,
+        "Bonus": 8
+      },
+      {
+        "Name": "龙鳞铠甲",
+        "Price": 800,
+        "Bonus": 14
+      }
+    ],
+    "Blade": {
+      "Name": "英雄之刃",
+      "Price": 800,
+      "Bonus": 18
+    },
+    "Replies": [
+      "你好，我是里奥。很高兴认识你。",
+      "我一个人也没问题。你确定你能跟得上吗？"
+    ]
+  }
+}

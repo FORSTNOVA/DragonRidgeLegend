@@ -1,0 +1,182 @@
+using System;
+using System.IO;
+using System.Linq;
+
+namespace DragonRidge;
+
+/// <summary>One independent campaign. A committed command is always a resumable state.</summary>
+public sealed partial class Adventure
+{
+    public Chapter Data { get; }
+    public Journey S { get; }
+    public Rank Rank => Data.Levels[S.Level - 1];
+    public string Title => Data.Levels.Take(S.Level).Last(r => r.Title.Length > 0).Title;
+    public int MaxHealth => Data.Hero.Health + (int)(S.Constitution * 1.5) + 8 * (S.Level - 1)
+        + Data.Levels.Take(S.Level).Sum(r => r.Health);
+    public int Attack => Data.Hero.Attack + (int)(S.Strength * .7) + Data.Levels.Take(S.Level).Sum(r => r.Attack)
+        + (P.HasBlade ? Map.Blade.Bonus : 0);
+    public int Defense => (int)(S.Constitution * .3) + Data.Levels.Take(S.Level).Sum(r => r.Defense)
+        + (P.Armor > 0 ? Map.Armor[P.Armor - 1].Bonus : 0);
+    public int PotionHeal => (int)(MaxHealth * .4);
+    public int Month => (S.Week / 4 + 2) % 12 + 1;
+    public int Year => (S.Week / 4 + 2) / 12 + 1;
+    public string Season => Month switch { >= 3 and <= 5 => "春", >= 6 and <= 8 => "夏", >= 9 and <= 11 => "秋", _ => "冬" };
+    public string Date => $"第 {Year} 年   {Season}  ·  {Month} 月   第 {S.Week % 4 + 1} 周";
+    public Dialogue[] Pages => S.Stage switch
+    {
+        Stage.Opening => Data.Opening, Stage.Forest => Data.Forest, Stage.Growth => Data.Growth, Stage.Story => Scene.Lines,
+        _ => throw new InvalidOperationException($"No dialogue for {S.Stage}.")
+    };
+
+    private Adventure(Chapter chapter, Journey state) => (Data, S) = (chapter, state);
+
+    public static Adventure Begin(Chapter chapter, uint seed) => new(chapter, new Journey
+    {
+        Seed = seed, Health = chapter.Hero.Health, Gold = chapter.Hero.Gold, Potions = chapter.Hero.Potions
+    });
+
+    private string? _legacySource;
+    public void Save(string path)
+    {
+        bool upgrade = _legacySource != null &&
+            string.Equals(_legacySource, Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase);
+        Documents.Commit(path, S, upgrade);
+        if (upgrade) _legacySource = null;
+    }
+
+    public static Adventure Load(Chapter chapter, string path)
+    {
+        var s = Documents.ReadSave(File.ReadAllText(path), out int version);
+        var game = new Adventure(chapter, s);
+        if (version == 1) game._legacySource = Path.GetFullPath(path);
+        game.ValidateTrail(path);
+        if (s.Level < 1 || s.Level > chapter.Levels.Length ||
+            s.Experience < 0 || s.Experience >= game.Rank.Experience || s.Health < 1 || s.Health > game.MaxHealth ||
+            s.Gold < 0 || s.Potions < 0 || s.Potions > chapter.PotionLimit || s.Actions < 0 || s.Actions > s.Budget ||
+            s.Budget is < 3 or > 12 || s.Week < 0 || s.Mood is < 0 or > 100 || s.Fatigue is < 0 or > 100 ||
+            s.Strength < 5 || s.Constitution < 5 || s.Visits < 0 || s.Wins < 0 || s.Wins > s.Visits ||
+            (s.Stage == Stage.Battle) != (s.Fight != null) || (s.Stage == Stage.Report) != (s.Report != null) ||
+            s.Page < 0 || s.Page >= (s.Stage is Stage.Opening or Stage.Forest or Stage.Growth or Stage.Story ? game.Pages.Length : 1))
+            throw new InvalidDataException($"Invalid campaign or version in {path}.");
+
+        if (s.Fight is { } b && (b.Monster < 0 || b.Monster >= chapter.Foes.Length || b.Round < 1 ||
+            b.Health < 1 || b.Health > chapter.Foes[b.Monster].Hp || b.Energy is < 0 or > 100 ||
+            b.Combo is < 0 or > 10 || b.Poison < 0 || b.Cooldown is < 0 or > 1 || b.Power < 0 ||
+            b.Intent == Intent.Prepare && b.Power != 0))
+            throw new InvalidDataException($"Invalid encounter in {path}.");
+        if (s.Report is { } r && (r.Monster < 0 || r.Monster >= chapter.Foes.Length || r.Rounds < 1))
+            throw new InvalidDataException($"Invalid battle report in {path}.");
+        return game;
+    }
+
+    // The saved generator state also covers dodges and loot, so loading cannot reroll an intent.
+    private double Roll()
+    {
+        S.Seed = unchecked(1664525u * S.Seed + 1013904223u);
+        return S.Seed / 4294967296d;
+    }
+    private int Draw(int count) => (int)(Roll() * count);
+
+    public void ReadPage(bool skip = false)
+    {
+        int count = Pages.Length;
+        if (!skip && S.Page + 1 < count) S.Page++;
+        else
+        {
+            S.Page = 0;
+            switch (S.Stage)
+            {
+                case Stage.Forest: ChooseGroup(); StartBattle(); break;
+                case Stage.Story: EndScene(); break;
+                case Stage.Growth: PlayQueue(Stage.Village); break;
+                case Stage.Opening: S.Stage = Stage.Village; break;
+                default: throw new InvalidOperationException("Unexpected dialogue stage.");
+            }
+        }
+    }
+
+    private double TrainingFactor =>
+        (S.Fatigue switch { >= 80 => .3, >= 60 => .5, >= 40 => .8, >= 20 => 1, _ => 1.2 }) *
+        (S.Mood switch { >= 80 => 1.2, >= 60 => 1.1, >= 40 => 1, >= 20 => .8, _ => .6 });
+
+    public bool Can(Errand task) => S.Stage == Stage.Village && task switch
+    {
+        Errand.Smith or Errand.Study => S.Actions >= 2 && S.Fatigue < 80,
+        Errand.Inn => S.Actions >= 1 && S.Gold >= Data.InnCost,
+        Errand.Shop => S.Gold >= Data.PotionCost && S.Potions < Data.PotionLimit,
+        Errand.NextWeek => true,
+        _ => throw new ArgumentOutOfRangeException(nameof(task))
+    };
+
+    private void RestAndMood(int fatigue, int mood)
+    {
+        S.Fatigue = Math.Clamp(S.Fatigue + fatigue, 0, 100);
+        S.Mood = Math.Clamp(S.Mood + mood, 0, 100);
+    }
+
+    public void Do(Errand task)
+    {
+        if (!Can(task)) throw new InvalidOperationException($"Unavailable activity: {task}.");
+        double factor = TrainingFactor;
+        switch (task)
+        {
+            case Errand.Smith:
+                S.Actions -= 2;
+                S.Gold += 30;
+                S.Strength += factor * .5;
+                RestAndMood(4, -3);
+                S.Message = $"汉斯递来一袋工钱。金币 +30，力量 +{factor * .5:0.##}，疲劳 +4，心情 -3。";
+                break;
+            case Errand.Study:
+                S.Actions -= 2;
+                S.Strength += factor;
+                S.Constitution += factor * .5;
+                RestAndMood(3, 0);
+                S.Message = $"练习了劈砍与格挡。力量 +{factor:0.##}，体魄 +{factor * .5:0.##}，疲劳 +3。";
+                break;
+            case Errand.Inn:
+                S.Actions--;
+                S.Gold -= Data.InnCost;
+                S.Health = MaxHealth;
+                RestAndMood(-20, 5);
+                S.Message = "在旅店睡了个好觉。生命已回满，疲劳降低，心情好转。";
+                if (P.Entered.Contains("woods") && !Known("dream") && Roll() < .4)
+                {
+                    Schedule("dream");
+                    PlayQueue(Stage.Village);
+                }
+                break;
+            case Errand.Shop:
+                S.Gold -= Data.PotionCost;
+                S.Potions++;
+                S.Message = $"购入一瓶治疗药水。战斗中使用可恢复 {PotionHeal} 点生命。";
+                break;
+            case Errand.NextWeek:
+                S.Week++;
+                RestAndMood(-5, Math.Clamp(50 - S.Mood, -2, 2));
+                int bonus = S.Mood >= 80 ? 2 : S.Mood >= 50 ? 0 : -2;
+                S.Actions = S.Budget = Math.Max(3, 10 + bonus - S.Fatigue / 30);
+                S.Message = $"新的一周开始了。疲劳有所缓解，本周有 {S.Actions} 点行动力。";
+                break;
+        }
+    }
+
+    public void ReturnHome()
+    {
+        var report = S.Report ?? throw new InvalidOperationException("No battle to settle.");
+        S.Message = report.Outcome switch
+        {
+            Outcome.Victory => $"击败了{Data.Foes[report.Monster].Name}。经验 +{report.Experience}，金币 +{report.Gold}。",
+            Outcome.Defeat => "你在女神像下醒来。生命已恢复，随身金币全部遗失。",
+            Outcome.Escape => "你安全撤退了。可以去旅店恢复生命，再做准备。",
+            _ => throw new InvalidDataException("Unknown outcome.")
+        };
+        S.Report = null;
+        if (report.Outcome == Outcome.Victory) AfterVictory(report);
+        else
+        {
+            if (report.Outcome == Outcome.Defeat) Schedule("revival");
+            PlayQueue(Stage.Village);
+        }
+    }
+}

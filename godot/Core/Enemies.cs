@@ -1,0 +1,159 @@
+using System;
+using System.Collections.Generic;
+
+namespace DragonRidge;
+
+public sealed partial class Adventure
+{
+    private sealed record Ability(string Name, int Percent, int Add = 0, int Defense = 100, int Poison = 0, bool Stuns = false);
+
+    // Names and effects follow the enemy special keys in the source battle system.
+    private static readonly Dictionary<string, Ability> Specials = new()
+    {
+        ["charge"] = new("獠牙冲锋", 130, 2),
+        ["poisonDart"] = new("淬毒吹箭", 100, Poison: 2),
+        ["rage"] = new("狂暴", 150),
+        ["boneArmor"] = new("骨甲护体", 0),
+        ["darkBolt"] = new("暗影箭", 140, 3),
+        ["shadowCurse"] = new("暗影诅咒", 130),
+        ["venomBite"] = new("暗影毒素", 130, Poison: 3),
+        ["natureRage"] = new("自然之怒", 180),
+        ["packTactics"] = new("群狼战术", 180),
+        ["boulderThrow"] = new("投掷巨岩", 160, 5, Stuns: true),
+        ["shadowFlame"] = new("暗影吐息", 200),
+        ["shadowStep"] = new("暗影步", 200, Defense: 50),
+        ["ambush"] = new("伏击", 200, Defense: 50),
+        ["shieldBash"] = new("盾击", 120, Stuns: true),
+        ["shadowAmbush"] = new("暗影伏击", 220),
+        ["darkStorm"] = new("暗影风暴", 180, Poison: 2),
+        ["devourShadow"] = new("吞噬暗影", 170),
+        ["crystalShard"] = new("辉石晶片", 150, 6),
+        ["ancientWrath"] = new("古龙之怒", 200, 10),
+        ["dragonEcho"] = new("龙魂回响", 150, Stuns: true),
+        ["deathCharge"] = new("死亡冲锋", 200),
+        ["formationStrike"] = new("军阵合击", 160, 3),
+        ["assassinate"] = new("致命刺杀", 300, Defense: 30),
+        ["shadowBlade"] = new("暗影刀锋", 230),
+        ["voidBolt"] = new("虚空之箭", 250),
+        ["profaneLight"] = new("亵渎之光", 220),
+        ["earthShatter"] = new("震裂大地", 220, 8, Stuns: true),
+        ["boneLance"] = new("龙牙骨矛", 200, Poison: 1),
+        ["riftSlash"] = new("裂隙斩", 240, Defense: 60),
+        ["bloodFrenzy"] = new("龙血沸腾", 260),
+        ["dragonJudgment"] = new("龙神审判", 300, 15),
+        ["heroicBlade"] = new("英雄剑技", 250),
+        ["windGust"] = new("狂风", 160, Stuns: true),
+        ["fleshMend"] = new("血肉缝合", 0),
+        ["voidSlash"] = new("虚空斩", 280),
+        ["voidAnnihilate"] = new("虚空湮灭", 350, Defense: 30),
+        ["dragonCataclysm"] = new("灭世龙息", 400)
+    };
+
+    public static bool KnownAbility(string key) => key == "0" || Specials.ContainsKey(key);
+    public static string AbilityName(Monster foe) => foe.Special == "0" ? "普通攻击" : Specials[foe.Special].Name;
+    public string Telegraph => Battle.Intent switch
+    {
+        Intent.Special => AbilityName(Foe),
+        Intent.Frenzy => Effects.Frenzy == 5 ? "诅咒反噬" : Effects.Frenzy % 2 == 1 ? "暗影爆发" : "狂乱斩",
+        Intent.Claws => "龙爪撕裂", Intent.Barrage => "暗焰连射", Intent.Roar => "灭世龙息",
+        Intent.Rush => "獠牙冲锋", Intent.Poison => "淬毒吹箭", Intent.Attack => "普通攻击",
+        Intent.Prepare => "蓄力", Intent.Heavy => "蓄力重击", Intent.Critical => "暴击",
+        _ => throw new ArgumentOutOfRangeException(nameof(Battle.Intent))
+    };
+
+    public int Incoming(bool guarding)
+    {
+        if (Battle.Power == 0) return 0;
+        int defense = DefenseNow + (guarding ? GuardBonus : 0);
+        int percent = Battle.Intent switch
+        {
+            Intent.Special => Specials[Foe.Special].Defense,
+            Intent.Claws => 80, Intent.Barrage => 70, Intent.Roar => 50,
+            _ => 100
+        };
+        int value = Math.Max(1, Battle.Power - defense * percent / 100);
+        return Battle.Intent == Intent.Critical ? value * 18 / 10 : value;
+    }
+
+    private void Plan(bool charged)
+    {
+        var b = Battle;
+        int atk = Foe.Attack + Effects.EnrageAttack;
+        if (Foe.Key == "netharion")
+        {
+            if (Effects.Phase == 3) atk = atk * 13 / 10;
+            (b.Intent, b.Power) = Effects.Phase switch
+            {
+                1 when b.Round % 3 == 0 => (Intent.Barrage, atk * 15 / 10 + Draw(3)),
+                1 => (Intent.Claws, atk * 2 + Draw(4)),
+                2 => (Intent.Barrage, atk * 2 + Draw(5)),
+                3 => (Intent.Roar, atk * 4 + Draw(8)),
+                _ => throw new InvalidOperationException("Invalid dragon phase.")
+            };
+        }
+        else if (Foe.Key == "shadow_knight" && Effects.Phase == 2)
+        {
+            int n = ++Effects.Frenzy;
+            atk = atk * 11 / 10;
+            Effects.EnrageAttack = atk - Foe.Attack;
+            Effects.Armor -= Foe.Defense / 5;
+            (b.Intent, b.Power) = (Intent.Frenzy, n == 5 ? 0 : atk * (n % 2 == 0 ? 18 : 13) / 10);
+        }
+        else if (charged) (b.Intent, b.Power) = (Intent.Heavy, (int)((atk + 1.5) * 1.8));
+        else if (b.Health <= Foe.Hp * .4 && Roll() < Data.ChargeChance)
+            (b.Intent, b.Power) = (Intent.Prepare, 0);
+        else if (Foe.Special != "0" && Roll() < Data.SpecialChance)
+        {
+            var special = Specials[Foe.Special];
+            b.Intent = Foe.Special switch { "charge" => Intent.Rush, "poisonDart" => Intent.Poison, _ => Intent.Special };
+            b.Power = atk * special.Percent / 100 + special.Add;
+        }
+        else
+        {
+            b.Intent = Roll() < .08 ? Intent.Critical : Intent.Attack;
+            b.Power = atk + Draw(4);
+        }
+    }
+
+    private string OnHit(int damage)
+    {
+        var b = Battle;
+        if (b.Intent == Intent.Frenzy)
+        {
+            if (Effects.Frenzy == 5) b.Health = 0;
+            else if (Effects.Frenzy % 2 != 0) b.Health = Math.Max(0, b.Health - Foe.Hp * 3 / 100);
+        }
+        if (b.Intent is not (Intent.Special or Intent.Poison)) return "";
+        var ability = Specials[Foe.Special];
+        if (ability.Poison > 0)
+        {
+            b.Poison += ability.Poison;
+            return "，你中毒了";
+        }
+        if (ability.Stuns)
+        {
+            Effects.Stun = 1;
+            return "，眩晕一回合";
+        }
+        switch (Foe.Special)
+        {
+            case "rage":
+                Effects.Armor = Math.Max(1 - Foe.Defense, Effects.Armor - 2);
+                return "，敌防御下降";
+            case "boneArmor":
+                Effects.Armor += 3;
+                return "，敌防御 +3";
+            case "shadowCurse" or "voidBolt" or "profaneLight" when Effects.Cry > 0:
+                Effects.Cry = Math.Max(0, Effects.Cry - (Foe.Special == "shadowCurse" ? 1 : 2));
+                return "，怒吼削弱";
+            case "devourShadow" or "fleshMend":
+                int hp = Math.Min(Foe.Hp - b.Health, Foe.Special == "fleshMend" ? Foe.Hp / 4 : damage / 2);
+                b.Health += hp;
+                return $"，敌回复 {hp}";
+            case "bloodFrenzy":
+                Effects.EnrageAttack = (Foe.Attack + Effects.EnrageAttack) * 115 / 100 - Foe.Attack;
+                return "，敌攻击提升";
+        }
+        return "";
+    }
+}

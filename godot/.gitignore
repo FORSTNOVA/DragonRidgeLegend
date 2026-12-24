@@ -1,0 +1,17 @@
+.godot/
+.local/
+.vs/
+.idea/
+bin/
+obj/
+playtest/*
+!playtest/.gdignore
+*.user
+*.tmp
+*.csproj.old
+Docs/DragonRidge-Win64.zip
+Docs/Preview/
+Docs/*.mp4
+export_credentials.cfg
+*.pfx
+*.p12

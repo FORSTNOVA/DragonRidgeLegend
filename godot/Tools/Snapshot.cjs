@@ -1,0 +1,40 @@
+const fs=require("fs");
+const path=require("node:path");
+const project=path.resolve(__dirname,"..");
+const root=path.resolve(project,"../DragonRidgeLegend_Data/StreamingAssets");
+const read=n=>JSON.parse(fs.readFileSync(path.join(root,n+'.json'),'utf8').replace(/^\uFEFF/,''));
+const d=n=>read('GeneratedData/'+n);
+const loc=read('GeneratedData_Loc/LocalText_zh-CN');
+const text=k=>loc[k]['zh-CN'];
+
+function paragraph(k){
+    const body=text(k);
+    if(k==="narrative_departure_village") return body.replace("——「","——\n「").replace("。钟楼","。\n钟楼");
+    if(k==="narrative_forest_first_entry") return body.replace("，空气中","，\n空气中");
+    return body;
+}
+const story=(keys)=>keys.split(' ').map(k=>({Voice:k.startsWith("dialogue_elder")?"艾伦长老":"旁白",Body:paragraph(k)}));
+const frames={shadow_slime:3,forest_boar:1,goblin_scout:2};
+const parameters=Object.fromEntries(Object.values(d("GameParams")).map(t=>[t.key,+t.value]));
+const hero=Object.fromEntries(Object.values(d("HeroConfig")).map(t=>[t.key,t.value]));
+const moves=Object.values(d("ActivityConfig"));
+const activity=(id)=>moves.find(t=>t.key===id);
+const chapter={
+    Opening:story("cinematic_intro_01 cinematic_intro_02 cinematic_intro_03 cinematic_intro_04 dialogue_elder_gives_sword_text dialogue_elder_quote_start_text dialogue_elder_forest_advice_text narrative_departure_village"),
+    Forest:story("narrative_forest_first_entry narrative_forest_first_hint"),
+    Growth:story("narrative_level2_growth dialogue_elder_level2_text dialogue_elder_forest_continue_text"),
+    Foes:d("EnemyPoolConfig").woods.formations.map(f=>{
+        if(f.front.length!==1||!Object.hasOwn(frames,f.front[0]))throw new Error("Unknown formation "+f.formationId);
+        const key=f.front[0],t=d("EnemyTemplateConfig")[key];
+        return {Key:key,Weight:f.weight,Name:t.name,Hp:t.hp,Attack:t.atk,Defense:t.def,Experience:t.xp,GoldMin:t.gold[0],GoldMax:t.gold[1],Special:t.special,Story:t.story,Frame:frames[key]};
+    }),
+    Levels:Object.values(d('LevelCurve')).map(t=>({Title:t.titleKey?text(t.titleKey):"",Experience:+t.xpRequired,Health:+t.hpGain,Attack:+t.atkGain,Defense:+t.defGain})),
+    Hero:{Name:hero.heroName,Health:+hero.heroBaseHp,Attack:+hero.heroBaseAtk,Gold:+hero.heroStartGold,Potions:+hero.heroStartPotions},
+    ForestCost:+activity("act_explore_woods").costAP,InnCost:+activity("act_rest_inn").costGold,
+    PotionCost:parameters.potionCost,PotionLimit:parameters.maxPotions,DefenseBonus:parameters.defendExtraDef,
+    EnergyStart:parameters.energyStart, EnergyCost:parameters.energyCostActive, EnergyGain:parameters.energyGainOnAttack,
+    DodgeBonus:parameters.goblinScoutDodgeBonus,SpecialChance:parameters.enemySpecialChance, ChargeChance:parameters.enemyChargeChance,
+    PotionChance:parameters.dropPotionChance,GoldChance:parameters.dropGoldChance,
+};
+chapter.World=require("./World.cjs")({read,d,text,chapter,project});
+fs.writeFileSync(path.join(project,"Data/Chapter.json"),JSON.stringify(chapter,null,2)+"\n");

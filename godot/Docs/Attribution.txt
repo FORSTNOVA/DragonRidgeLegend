@@ -1,0 +1,36 @@
+龙脊传说 · 龙之契约     Dragon Ridge Legend    0.2.0
+
+原项目 https://github.com/huang1huang/DragonRidgeLegend
+快照 79907236f44f0f2c309e9e80a44cf35a7af241a3
+原项目 package.json 标注作者为 DragonRidge Studio，授权为 MIT。
+本地重构沿用该项目的中文剧情、城镇与区域、敌人和成长数据。Godot 运行时逻辑及画面独立制作。
+
+Original Dragon Ridge Legend game data and narrative
+Copyright (c) DragonRidge Studio
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Godot Engine 4.8 .NET and bundled components — see Godot.txt
+.NET runtime — see DotNet-License.txt and DotNet-Notices.txt
+RidgeSerif and RidgeSans — weight instances and subsets of Noto Serif SC
+and Noto Sans SC under the SIL Open Font License. See OFL-Serif.txt and OFL-Sans.txt.
+New illustrations were made with OpenAI image generation. Sound effects were
+generated with the Sound plugin. No original game recordings are included.

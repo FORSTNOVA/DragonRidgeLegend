@@ -1,0 +1,134 @@
+using Godot;
+using System;
+using System.Linq;
+using H = Godot.HorizontalAlignment;
+
+namespace DragonRidge;
+
+public partial class Main
+{
+    private void Village()
+    {
+        Refresh("Village", _game.Town.Art, .81f, .94f, .35f);
+        Type(_game.Town.Name, 55, 32, 515, 65, 43, Cream, H.Left, true);
+        Type(_game.Date, 59, 102, 540, 37, 21, Amber);
+        Box(799, 41, 434, 66, .89f);
+        ArtDraw(c =>
+        {
+            Sigils.Paint(c, "gold", new(837, 74), 16, Amber);
+            Sigils.Paint(c, "potion", new(968, 74), 15, Mint);
+        });
+        Type($"{Hero.Gold}", 865, 54, 88, 40, 24, Amber);
+        Type($"{Hero.Potions}", 995, 54, 65, 40, 24, Mint);
+        Type($"行动  {Hero.Actions} / {Hero.Budget}", 1056, 54, 165, 40, 21, Cream, H.Center);
+        Btn("Pause", "菜单", 1250, 41, 136, 66, () => Options(true), false, 21, true, Key.Escape);
+
+        Box(55, 169, 349, 360, .9f);
+        Corners(62, 176, 335, 346, 24);
+        Type(_data.Hero.Name, 86, 192, 115, 52, 34, Cream, H.Left, true);
+        Type($"{_game.Title}   Lv. {Hero.Level}", 191, 202, 182, 39, 19, Amber, H.Right);
+        Line(87, 254, 286);
+        Row("生命", $"{Hero.Health} / {_game.MaxHealth}", 266, Mint);
+        Gauge(88, 306, 284, 10, Hero.Health, _game.MaxHealth, new Color("52c4a1"));
+        Row("经验", Hero.Level == _data.Levels.Length ? "已满级" : $"{Hero.Experience} / {_game.Rank.Experience}", 325, Amber);
+        Gauge(88, 365, 284, 8, Hero.Level == _data.Levels.Length ? 1 : Hero.Experience,
+            Hero.Level == _data.Levels.Length ? 1 : _game.Rank.Experience, new Color("d5a252"));
+        Type($"攻击   {_game.Attack}", 87, 393, 140, 42, 20, Cream);
+        Type($"防御   {_game.Defense}", 233, 393, 140, 42, 20, Cream, H.Right);
+        Line(87, 446, 286);
+        Type($"心情   {Hero.Mood}", 87, 459, 145, 44, 19, Fog);
+        Type($"疲劳   {Hero.Fatigue}", 236, 459, 137, 44, 19, Fog, H.Right);
+        void Row(string name, string value, float y, Color color)
+        {
+            Type(name, 87, y, 105, 34, 18, Fog);
+            Type(value, 178, y, 195, 34, 19, color, H.Right);
+        }
+
+        Box(435, 456, 950, 73, .86f);
+        Type("主线", 461, 473, 70, 38, 19, Amber, H.Left, true);
+        Type(_game.Guide, 534, 473, 657, 38, 19, Cream);
+        Btn("Journal", "旅途手记", 1201, 466, 165, 53, Journal, false, 19, true, Key.J);
+        Btn("ShopGear", "武器防具", 1201, 160, 184, 54, Armory, false, 20, true, Key.B);
+        Btn("Notes", "城镇见闻", 1201, 226, 184, 54, Rumors, false, 20, true, Key.T);
+        if (Hero.Visits > 0)
+            Btn("Again", $"再探{_game.Area.Name}", 1175, 375, 210, 57,
+                () => Destination(_game.Area, Village), false, 18, true, Key.R);
+        else Btn("World", "远行地图", 1201, 292, 184, 54, () => World(Hero.Path.Town), false, 20, true, Key.M);
+        Box(55, 568, 1330, 198, .92f);
+        Type("本周安排", 84, 584, 184, 45, 27, Amber, H.Left, true);
+        Type(Hero.Message, 249, 589, 893, 37, 19, Cream);
+        Btn("Week", "结束本周", 1184, 583, 169, 46,
+            () => Confirm("结束本周", $"本周还剩 {Hero.Actions} 点行动力，用不完的点数不会保留。\n下一周将恢复行动力并减少疲劳。", "进入下周",
+                () => Advance(() => _game.Do(Errand.NextWeek)), Village), false, 17, true, Key.W);
+        Line(84, 643, 1269);
+        void Job(Errand id, string name, string icon, string help, float x, Key key) =>
+            Inlay(id.ToString(), name, x, 661, 219, 82, icon, help, () => Advance(() => _game.Do(id)), false, _game.Can(id), key);
+        Job(Errand.Smith, "铁匠铺", "smith", "行动 2  ·  赚 30 金", 84, Key.Key1);
+        Job(Errand.Study, "战斗课程", "study", "行动 2  ·  练体魄", 317, Key.Key2);
+        Job(Errand.Inn, "旅店休息", "inn", $"行动 1  ·  {_data.InnCost} 金", 550, Key.Key3);
+        Job(Errand.Shop, "购买药水", "potion", $"每瓶 {_data.PotionCost} 金", 783, Key.Key4);
+        if (Hero.Visits == 0)
+            Inlay("Explore", "前往低语森林", 1016, 661, 337, 82, "trees", _game.TravelNote(_game.Area),
+                () => Destination(_game.Area, Village), true, true, Key.Enter);
+        else
+            Inlay("Explore", "远行地图", 1016, 661, 337, 82, "trees", "探索区域  ·  前往城镇",
+                () => World(Hero.Path.Town), true, true, Key.Enter);
+    }
+
+    private void Destination(Region region, Action back)
+    {
+        Refresh("Destination", region.Art, .85f, .91f, .5f);
+        Type($"{_game.Map.Towns[region.Town].Name}     /     {(region.Secret ? "秘境" : "野外探索")}     /     Lv. {region.Level}",
+            70, 50, 785, 36, 18, Amber);
+        Type(region.Name, 67, 95, 640, 78, 52, Cream, H.Left, true);
+        Type(region.Desc, 71, 187, 675, 96, 22, Cream, H.Left, false, true);
+        string target = _game.Hunt(region);
+        if (target != "")
+        {
+            var foe = _data.Foes.Single(m => m.Key == target);
+            Type($"追踪目标    {foe.Name}    ·    最多再探 {_game.HuntsLeft(region)} 次必定遇到", 71, 251, 837, 48, 19, Amber);
+        }
+        Box(70, 314, 1300, 355, .91f);
+        Type("可能遭遇", 107, 328, 310, 50, 27, Amber, H.Left, true);
+        var tip = region.Key == "boulder_pass" ? "山贼会和斥候连续出战" :
+            target == "void_voice" ? "先击败虚空之声，再挑战魔龙" : "点击敌人查看情报";
+        Type(tip, 616, 334, 709, 41, 18, Fog, H.Right);
+        Line(107, 389, 1218);
+        var roster = region.Roster();
+        float w = 1240f / roster.Length;
+        for (int i = 0; i < roster.Length; i++)
+        {
+            int index = roster[i];
+            var monster = _data.Foes[index];
+            float x = 100 + w * i;
+            var card = Btn("File" + index, "", x + 6, 403, w - 12, 239,
+                () => Dossier(monster, () => Destination(region, back)));
+            var inner = Surface(card, 0, 0, w - 12, 239);
+            float center = (w - 12) / 2;
+            Enemy(inner, monster, center, 150, 188, 139);
+            Type(monster.Name, 0, 152, w - 12, 39, 21, Cream, H.Center, true, false, inner);
+            string description = Hero.Path.Defeated.Contains(index) ? "已击败" : monster.Boss ? "首领" : "未击败";
+            Type($"{description}  ·  生命 {monster.Hp}  攻击 {monster.Attack}", 0, 196, w - 12, 30,
+                15, Hero.Path.Defeated.Contains(index) ? Mint : Amber, H.Center, false, false, inner);
+        }
+        Type($"行动  {Hero.Actions} / {Hero.Budget}      生命  {Hero.Health} / {_game.MaxHealth}      药水  {Hero.Potions}", 74, 702, 780, 64, 22, Cream);
+        Btn("Cancel", "返 回", 861, 705, 187, 62, back, false, 21, true, Key.Escape);
+        bool can = _game.CanGo(region);
+        Btn("Depart", can ? $"出 发    ·    行动 -{region.Cost}" : _game.TravelNote(region),
+            1066, 705, 304, 62, () => Advance(() => _game.Depart(region.Key)), true, 21, can, Key.Enter);
+    }
+
+    private void Dossier(Monster monster, Action back)
+    {
+        Modal("Dossier", 990, 524);
+        Enemy(_page, monster, 451, 564, 340, 328);
+        Type(monster.Boss ? "首 领" : "敌 情", 665, 188, 463, 40, 18, Amber);
+        Type(monster.Name, 663, 228, 473, 60, 34, Cream, H.Left, true);
+        Type($"生命 {monster.Hp}     攻击 {monster.Attack}     防御 {monster.Defense}     经验 {monster.Experience}",
+            665, 300, 478, 38, 18, Mint);
+        Type($"招式   {Adventure.AbilityName(monster)}", 665, 340, 463, 36, 18, Amber);
+        string story = monster.Story.Replace("\n\n", "\n");
+        Type(story, 665, 390, 499, 170, story.Length > 102 ? 17 : 18, Cream, H.Left, false, true);
+        Btn("Back", "返 回", 907, 579, 228, 56, back, true, 20, true, Key.Escape, Key.Enter);
+    }
+}

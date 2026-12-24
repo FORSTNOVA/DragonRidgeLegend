@@ -1,0 +1,188 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+using static DragonRidge.FantasySkin;
+using H = Godot.HorizontalAlignment;
+using V = Godot.VerticalAlignment;
+
+namespace DragonRidge;
+
+public partial class Main
+{
+    private static readonly Color Cream = new("fff2d6"), Amber = new("f4d28c"), Mint = new("8be5c7"),
+        Fog = new("bdceca"), Ink = new("07191e"), Coral = new("ffab8d"), Lilac = new("d9bdff");
+
+    private static T Put<T>(Control owner, T child, float x, float y, float width, float height) where T : Control
+    {
+        child.Position = new(x, y);
+        child.Size = new(width, height);
+        child.MouseFilter = MouseFilterEnum.Ignore;
+        owner.AddChild(child);
+        return child;
+    }
+
+    private static Control Surface(Control owner, float x, float y, float w, float h) =>
+        Put(owner, new Control(), x, y, w, h);
+
+    private static TextureRect Image(Control owner, Texture2D img, float x, float y, float w, float h) =>
+        Put(owner, new TextureRect { Texture = img, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.Scale }, x, y, w, h);
+
+    private void Fade(float x, float y, float w, float h, float a, float b, bool across = false)
+    {
+        var shade = new GradientTexture2D
+        {
+            Width = across ? 256 : 1, Height = across ? 1 : 256,
+            Gradient = new Gradient { Colors = [new Color(new Color("04121e"), a), new Color(new Color("04121e"), b)] },
+            FillTo = across ? Vector2.Right : Vector2.Down
+        };
+        Image(_page, shade, x, y, w, h);
+    }
+
+    private ColorRect Rect(float x, float y, float width, float height, Color color) =>
+        Put(_page, new ColorRect { Color = color }, x, y, width, height);
+
+    private Label Type(string value, float x, float y, float w, float h, int size, Color color,
+        H align = H.Left, bool heading = false, bool wrap = false, Control? parent = null)
+    {
+        var settings = new LabelSettings
+        {
+            Font = heading ? _serif : _sans, FontSize = size, FontColor = color,
+            LineSpacing = 5, ShadowColor = new Color(.01f, .04f, .07f, heading ? .8f : .54f),
+            ShadowSize = heading ? 4 : 2, ShadowOffset = new Vector2(0, heading ? 2 : 1)
+        };
+        var label = new Label
+        {
+            Text = value, LabelSettings = settings, HorizontalAlignment = align,
+            VerticalAlignment = wrap ? V.Top : V.Center,
+            AutowrapMode = wrap ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off
+        };
+        return Put(parent ?? _page, label, x, y, w, h);
+    }
+
+    private Label Center(string value, float x, float y, float w, float h, int size, Color color, bool heading = false) =>
+        Type(value, x, y, w, h, size, color, H.Center, heading);
+
+    private void ArtDraw(Action<Control> draw)
+    {
+        var layer = Surface(_page, 0, 0, 1440, 810);
+        layer.Draw += () => draw(layer);
+    }
+
+    private void Line(float x, float y, float w) =>
+        Rect(x, y, w, 1, new Color(GoldLeaf, .5f));
+    private void Divider(float x, float y, float w) =>
+        ArtDraw(c => Rule(c, new(x, y), new(x + w, y), GoldLeaf));
+    private void Emblem(float x, float y, float size) =>
+        ArtDraw(c => Crest(c, new(x, y), size, Amber));
+
+    private void Box(float x, float y, float w, float h, float alpha = .93f, bool strong = false)
+    {
+        var style = Plate(strong);
+        style.BgColor = new Color(new Color("0a2128"), alpha);
+        var panel = Put(_page, new Panel(), x, y, w, h);
+        panel.AddThemeStyleboxOverride("panel", style);
+    }
+
+    private void Corners(float x, float y, float w, float h, float length = 32)
+    {
+        ArtDraw(c =>
+        {
+            foreach (int sx in new[] { 1, -1 })
+            foreach (int sy in new[] { 1, -1 })
+            {
+                Vector2 p = new(sx == 1 ? x : x + w, sy == 1 ? y : y + h);
+                Vector2 a = Vector2.Right * sx, b = Vector2.Down * sy;
+                c.DrawPolyline([p + a * length, p, p + b * length], GoldLeaf, 1.6f, true);
+                c.DrawPolyline([p + a * 8, p + (a + b) * 8, p + b * 8], Amber, 1, true);
+                c.DrawColoredPolygon([p + a * 12, p + a * 18 + b * 3, p + a * 22], Amber);
+                c.DrawColoredPolygon([p + b * 12, p + b * 18 + a * 3, p + b * 22], Amber);
+            }
+        });
+    }
+
+    private Button Btn(string id, string title, float x, float y, float width, float height, Action onClick,
+        bool main = false, int size = 21, bool enabled = true, params Key[] shortcuts)
+    {
+        var b = new Button
+        {
+            Name = id, Text = title, Disabled = !enabled, FocusMode = FocusModeEnum.None
+        };
+        Dress(b, main);
+        b.AddThemeFontOverride("font", _sans);
+        b.AddThemeFontSizeOverride("font_size", size);
+        b.AddThemeColorOverride("font_color", main ? Cream : IvoryWarm);
+        b.AddThemeColorOverride("font_disabled_color", new Color("92a5a6"));
+        b.Pressed += () =>
+        {
+            if (_locked || b.Disabled || !b.IsVisibleInTree()) return;
+            Play("Click");
+            onClick();
+        };
+        Put(_page, b, x, y, width, height);
+        b.MouseFilter = MouseFilterEnum.Stop;
+        if (!enabled) b.MouseDefaultCursorShape = CursorShape.Arrow;
+        _buttons.Add(id, b);
+        foreach (var key in shortcuts) _keys.Add(key, b);
+        return b;
+    }
+
+    private ColorRect Gauge(float x, float y, float w, float h, int value, int max, Color color)
+    {
+        Rect(x - 1, y - 1, w + 2, h + 2, new Color("53615c"));
+        Rect(x, y, w, h, new Color("061419"));
+        float fill = w * value / max;
+        var bar = Rect(x, y, fill, h, color);
+        var edge = Put(bar, new ColorRect { Color = new Color(Colors.White, .21f) }, 0, 0, 0, 2);
+        edge.AnchorRight = 1;
+        edge.OffsetRight = 0;
+        return bar;
+    }
+
+    private void Inlay(string id, string label, float x, float y, float w, float h, string icon,
+        string note, Action onClick, bool primary, bool enabled, Key key, string hot = "")
+    {
+        var b = Btn(id, "", x, y, w, h, onClick, primary, 20, enabled, key);
+        var inner = Surface(b, 0, 0, w, h);
+        if (!enabled) inner.Modulate = new Color(.71f, .76f, .77f, .85f);
+        float left = icon == "" ? 0 : 43;
+        if (icon != "") inner.Draw += () => Sigils.Paint(inner, icon, new(35, h / 2), 16, primary ? Amber : GoldBright);
+        Type(label, left, h / 2 - 34, w - left, 37, 23, Cream, H.Center, true, false, inner);
+        Type(note, left, h / 2 + 5, w - left, 29, 16, primary ? Mint : Fog, H.Center, false, false, inner);
+        if (hot != "") Type(hot, w - 26, 4, 22, 19, 13, GoldBright, H.Center, false, false, inner);
+    }
+
+    // Atlas regions follow each silhouette. The dragon spans a wider cell than the two flanking sprites.
+    private static readonly Dictionary<string, Rect2[]> Atlases = new()
+    {
+        ["Fighters"] = [new(5,48,598,566), new(627,84,623,488), new(18,712,605,489), new(639,716,609,477)],
+        ["Foes1"] = [new(23,64,465,412), new(491,51,491,432), new(1048,30,475,457), new(12,564,485,426), new(528,624,490,367), new(1028,527,498,473)],
+        ["Foes2"] = [new(28,112,468,338), new(514,38,497,415), new(1057,114,448,322), new(52,570,439,423), new(496,553,486,438), new(1002,541,527,451)],
+        ["Foes3"] = [new(5,82,506,393), new(530,7,477,480), new(1021,48,512,431), new(8,545,497,451), new(516,527,502,468), new(1033,532,502,478)],
+        ["Foes4"] = [new(8,36,505,441), new(513,8,510,469), new(1052,41,475,437), new(5,517,504,470), new(524,521,497,463), new(1058,555,474,425)],
+        ["Foes5"] = [new(30,18,471,454), new(509,45,506,427), new(1045,25,463,444), new(5,526,510,446), new(522,540,491,425), new(1028,539,508,430)],
+        ["Foes6"] = [new(32,61,482,372), new(528,74,459,358), new(1016,46,502,389), new(17,495,408,492), new(431,487,622,485), new(1061,639,460,256)]
+    };
+
+    private void Enemy(Control parent, Monster foe, float center, float feet, float width, float height) =>
+        Fighter(parent, foe.Atlas, foe.Frame, center, feet, width, height);
+
+    private void Fighter(Control parent, string atlas, int frame, float center, float feet, float width, float maxHeight)
+    {
+        var region = Atlases[atlas][frame];
+        width = Math.Min(width, maxHeight * region.Size.X / region.Size.Y);
+        float height = width * region.Size.Y / region.Size.X;
+        var ground = Surface(parent, center, feet - 7, 1, 1);
+        ground.Draw += () =>
+        {
+            ground.DrawSetTransform(Vector2.Zero, 0, new(1, .13f));
+            for (int i = 1; i <= 6; i++)
+                ground.DrawCircle(Vector2.Zero, width * (.27f + .038f * i), new Color(.02f, .05f, .08f, .14f));
+        };
+        var sheet = ReadAsset<Texture2D>($"res://Art/{atlas}.png");
+        var sprite = Image(parent, new AtlasTexture { Atlas = sheet, Region = region, FilterClip = true },
+            center - width / 2, feet - height, width, height);
+        sprite.TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+        if (atlas is "Foes3" or "Foes5") sprite.Material = _silhouette;
+    }
+}

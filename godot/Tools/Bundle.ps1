@@ -1,0 +1,39 @@
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
+$game = Join-Path $root 'playtest'
+$runtime = Join-Path $game 'data_DragonRidge_windows_x86_64'
+$cfg = Get-Content -LiteralPath (Join-Path $runtime 'DragonRidge.runtimeconfig.json') -Raw | ConvertFrom-Json
+$version = $cfg.runtimeOptions.includedFrameworks[0].version
+$packages = dotnet nuget locals global-packages --list --force-english-output
+if ($LASTEXITCODE -ne 0 -or $packages -notmatch '^global-packages:\s*(.+)$') {
+    throw "Cannot resolve NuGet global package directory from: $packages"
+}
+$nuget = Join-Path $Matches[1] "microsoft.netcore.app.runtime.win-x64\$version"
+$licenses = Join-Path $game 'Licenses'
+[System.IO.Directory]::CreateDirectory($licenses) | Out-Null
+foreach ($name in @('Attribution.txt','Godot.txt','OFL-Sans.txt','OFL-Serif.txt')) {
+    Copy-Item -LiteralPath (Join-Path $root "Docs\$name") -Destination $licenses
+}
+Copy-Item -LiteralPath (Join-Path $nuget 'LICENSE.TXT') -Destination (Join-Path $licenses 'DotNet-License.txt')
+Copy-Item -LiteralPath (Join-Path $nuget 'THIRD-PARTY-NOTICES.TXT') -Destination (Join-Path $licenses 'DotNet-Notices.txt')
+Copy-Item -LiteralPath (Join-Path $root 'Docs\试玩说明.txt') -Destination $game
+$inputs = @('DragonRidge.exe','DragonRidge.pck','data_DragonRidge_windows_x86_64','Licenses','试玩说明.txt') |
+    ForEach-Object { (Resolve-Path -LiteralPath (Join-Path $game $_)).Path }
+$zip = Join-Path $root 'Docs\DragonRidge-Win64.zip'
+Compress-Archive -LiteralPath $inputs -DestinationPath $zip -CompressionLevel Optimal -Force
+$archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
+try {
+    $expected = Get-ChildItem -LiteralPath $inputs -File -Recurse
+    if ($archive.Entries.Count -ne $expected.Count) { throw 'File count mismatch in the portable release.' }
+    foreach ($item in $archive.Entries) {
+        $path = Join-Path $game $item.FullName
+        $sourceHash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+        $stream = $item.Open()
+        try { $packagedHash = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
+        finally { $stream.Dispose() }
+        if ($sourceHash -ne $packagedHash) { throw "Archive mismatch for $path" }
+    }
+    "Verified $($archive.Entries.Count) files in $zip"
+}
+finally { $archive.Dispose() }
+Get-FileHash -Algorithm SHA256 -LiteralPath $zip
