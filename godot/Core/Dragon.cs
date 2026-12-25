@@ -20,6 +20,7 @@ public sealed class DragonState
 public sealed partial class Adventure
 {
     public DragonState Dragon => L.Dragon;
+    public double FearChance => Math.Max(0,1-Stat(5)*.008);
     public bool MustRecover => Dragon.Afraid || Effects.Stun > 0;
     public bool Exhausted => S.Stage == Stage.Battle && Battle.Intent == Intent.Exhaust;
     public int MarksOn(string id) => Dragon.Marks.TryGetValue(id,out var mark) ? mark.Stacks : 0;
@@ -92,7 +93,9 @@ public sealed partial class Adventure
         {
             case Intent.Breath:
                 int layers = Math.Min(3,MarksOn(target)+1);
-                Dragon.Marks[target] = new(layers, target=="hero" ? AilmentLength() : 3);
+                int duration = target == "hero" ? AilmentLength() : 3;
+                if (Dragon.Marks.TryGetValue(target,out var active)) duration = Math.Max(duration,active.Remaining);
+                Dragon.Marks[target] = new(layers,duration);
                 log += $"，侵蚀 {layers} 层";
                 break;
             case Intent.FallingFire when target == "hero":
@@ -100,7 +103,7 @@ public sealed partial class Adventure
                 log += $"，灼烧 {Dragon.Burn} 回合";
                 break;
             case Intent.Chaos when target == "hero":
-                Dragon.Afraid = DiscoveryRoll() < 1-Stat(5)*.008;
+                Dragon.Afraid = DiscoveryRoll() < FearChance;
                 log += Dragon.Afraid ? "，下回合陷入恐惧" : "，抵抗了恐惧";
                 break;
         }

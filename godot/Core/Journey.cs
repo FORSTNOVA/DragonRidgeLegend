@@ -4,7 +4,7 @@ public enum Stage { Opening, Village, Forest, Battle, Report, Growth, Story, Ans
 public enum Move { Strike, Guard, Potion, Skill, Escape, Wheel, Cry, Counter, Break, Awaken, Vital, Legend, Rally, Recover, Assist }
 public enum Intent { Attack, Critical, Rush, Poison, Prepare, Heavy, Special, Frenzy, Claws, Barrage, Roar, Breath, FallingFire, Exhaust, Chaos, Hesitate }
 public enum Outcome { Victory, Defeat, Escape }
-public enum Errand { Smith, Study, Inn, Shop, NextWeek }
+public enum Errand { Smith, Study, Inn, Lodge, Shop, NextWeek }
 
 public sealed class Journey
 {
@@ -53,8 +53,24 @@ public record Report(Outcome Outcome, int Monster, int Rounds, int Experience, i
     int NewLevel, string LastMove);
 public record Exchange(Move Move, int Damage, bool Critical, int Heal, Intent Response,
     int Received, int Poison, bool Dodged, bool Countered, int EnergyAfterMove, string ActionText, string Summary,
-    string Target, int Splash, RearBlow? Support, int Burn, int Victims);
-public record RearBlow(string Target, string Action, int Damage, bool Dodged, RearBlow? Next = null)
+    string Target, int Splash, RearBlow? Support, int Burn, int Victims, TurnEvents Events);
+
+// These facts describe a single resolved exchange, even after the encounter has
+// been replaced on victory or a phase transition. They are never saved.
+public sealed record TurnEvents
+{
+    public bool Interrupted { get; internal set; }
+    public bool Missed { get; internal set; }
+    public bool FirstHit { get; internal set; }
+    public bool ComboLost { get; internal set; }
+    public bool BleedTick { get; internal set; }
+    public bool Stunned { get; internal set; }
+    public bool Poisoned { get; internal set; }
+    public bool ShieldBroken { get; internal set; }
+    public bool EnergyFull { get; internal set; }
+    public bool EnemyFell { get; internal set; }
+}
+public record RearBlow(string Target, string Action, int Damage, bool Dodged, RearBlow? Next = null, int Slot = 0)
 {
     public RearBlow Append(RearBlow blow) => this with { Next = Next == null ? blow : Next.Append(blow) };
 }

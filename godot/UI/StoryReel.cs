@@ -14,8 +14,10 @@ public partial class Main
         while (!reached())
         {
             Require(++commands <= 1200 && Hero.Stage != Stage.Choice, $"Missed reel cue {cue}, {_view}");
+            if (Hero.Stage == Stage.Crossroad) GD.Print($"DRL_CHOICE {_game.WeekNumber} {_game.CurrentScene} during {cue}");
             ChapterRoute.Step(_game, 0);
         }
+        GD.Print($"DRL_CUE {_game.WeekNumber} {cue}");
         SaveAndShow();
         await Frame();
         await Frame();
@@ -41,6 +43,7 @@ public partial class Main
 
     private async Task StoryReel()
     {
+        _testSeed = 705; // Encounter the mine and ruins bosses before the capital.
         await Frame();
         await Frame();
         await Press("New", "TrialRules");

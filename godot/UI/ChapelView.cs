@@ -56,7 +56,12 @@ public partial class Main
                 : "当前金币不足或祝福场数已达上限。",
             668, 376, 464, 44, 17, _game.CanPray ? Fog : Coral, H.Left, false, true);
         Btn("Pray", "祈祷  ·  10 金币", 1148, 356, 220, 54,
-            () => VisitTown(_game.Pray, Chapel), _game.CanPray, 19, _game.CanPray);
+            () => VisitTown(_game.Pray, () =>
+            {
+                Chapel();
+                Play("sfx_heal");
+                if (!_still) Flare(FlareKind.Blessing,new Vector2(401,212));
+            }), _game.CanPray, 19, _game.CanPray);
         Rect(668, 424, 700, 1, new Color(Amber, .2f));
 
         // 2. 净化暗蚀

@@ -39,9 +39,10 @@ public partial class Main
         int bottom = saved ? 642 : 616;
         Btn("Options", "设置", 159, bottom, 148, extraH, () => Options(false), false, 19, true, Key.O);
         Btn("Exit", "退出", 323, bottom, 148, extraH, QuitGame, false, 19, true, Key.Escape);
-        Type("归途篇    /    0.4.0", 57, 735, 410, 30, 17, new Color("d7cdb9"));
+        Type("四季篇    /    " + ProjectSettings.GetSetting("application/config/version").AsString(), 57, 735, 410, 30, 17, new Color("d7cdb9"));
         if (_variant != "") Type("模组进度    /    " + _variant, 460, 735, 520, 30, 16, Mint, H.Center);
         if (_safeMode) Type("安全模式", 460, 735, 520, 30, 16, Amber, H.Center);
+        if (_devtools) Type("开发档   ·   城镇和战斗按 ` 打开控制台", 914, 735, 342, 30, 16, Amber, H.Right);
         Type("F11   全屏", 1180, 735, 200, 30, 16, FantasySkin.IvoryWarm, H.Right);
     }
 
@@ -57,6 +58,7 @@ public partial class Main
 
     private void Confirm(string heading, string question, string accept, Action yes, Action no, string cancel = "取消")
     {
+        Play("sfx_ui_warning");
         Modal("Confirm", 638, 340);
         Center(heading, 431, 268, 578, 57, 36, Amber, true);
         Divider(545, 339, 350);

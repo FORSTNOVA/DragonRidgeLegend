@@ -24,7 +24,7 @@ public record Town(string Key, string Name, int Level, string Art, Note[] Notes)
 public record Episode(string Title, string Art, Dialogue[] Lines);
 public record Ending(string Key, string Title, string Tag, string Art, string Hint);
 public record Award(string Key, string Name, string Description, string Condition, string Parameter);
-public record Equipment(string Name, int Price, int Bonus);
+public record Equipment(string Id, string Name, string Description, int Price, int Bonus);
 public record Quest(string Key, string Name, string Brief);
 public record WorldMap(Town[] Towns, Region[] Regions, Dictionary<string, Episode> Scenes,
     Ending[] Endings, Quest[] Quests, Equipment[] Armor, Equipment[] Weapons, string[] Replies)
@@ -39,12 +39,13 @@ public record Balance(int EnergyMax, double EnergyGainOnHitRatio, int EnergyGain
 public record Rank(string Title, int Experience, int Health, int Attack, int Defense);
 public record Origin(string Name, int Health, int Attack, int Gold, int Potions);
 
+public record Cinematic(string Key, string Color, float Opacity, int Flash, int Shake, int Freeze);
 public sealed record Chapter(Dialogue[] Opening, Dialogue[] Forest, Dialogue[] Growth, Monster[] Foes,
     Rank[] Levels, Origin Hero, int ForestCost, int InnCost, int InnStep, int InnCap, int PotionCost, int PotionLimit, int DefenseBonus,
     int EnergyStart, int EnergyCost, int EnergyGain, double DodgeBonus, double SpecialChance, double ChargeChance,
     double PotionChance, double GoldChance, WorldMap World, Community Guild, Award[] Awards, double PotionRatio,
     Dictionary<Move,SkillStep[]> Skills, Balance Tuning, Prize[] Prizes, Conversation[] Conversations, string[] Frenzy,
-    Schedule Schedule)
+    Schedule Schedule, Dictionary<Move,Cinematic> Cinematics)
 {
     public static Chapter Read(string json)
     {
@@ -86,7 +87,12 @@ public sealed record Chapter(Dialogue[] Opening, Dialogue[] Forest, Dialogue[] G
             }) || data.Conversations.Length != 4 || data.Conversations.Any(c =>
                 !data.Guild.Residents.Any(n => n.Key == c.Key) || !c.Lines.ContainsKey("default")))
             throw new InvalidDataException("Invalid reward amount, title or resident dialogue.");
-        data.Schedule.Validate();
+        if (!data.Cinematics.Keys.ToHashSet().SetEquals([Move.Awaken, Move.Counter, Move.Legend]) ||
+            data.Cinematics.Any(p => p.Value.Key != data.Skills[p.Key][0].Key || p.Value.Color.Length != 6 ||
+                !p.Value.Color.All(Uri.IsHexDigit) || p.Value.Opacity is < 0 or > 1 || p.Value.Flash is < 0 or > 1500 ||
+                p.Value.Shake is < 0 or > 12 || p.Value.Freeze is < 0 or > 800))
+            throw new InvalidDataException("Invalid skill cinematic or flash limits in Chapter.json.");
+        data.Schedule.Validate(map);
         data.Guild.Validate(map);
         foreach (var (key, scene) in map.Scenes.Concat(data.Guild.Scenes))
             if (scene.Lines.Length == 0 || scene.Lines.Any(p => p.Body.Length is 0 or > 88))

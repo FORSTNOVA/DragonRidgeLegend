@@ -60,7 +60,7 @@ public partial class Main
         for (int n=0; n<250 && (_game.Stat(0)<64 || _game.Stat(3)<60); n++)
         {
             if (Hero.Actions > 0) _game.Train(Hero.Fatigue >= 28 ? "home" : _game.Stat(0)<64 ? "strength" : "books");
-            else if (Hero.Week == 9)
+            else if (_game.WeekNumber == 9)
             {
                 SaveAndShow();
                 await Frame();
@@ -79,6 +79,7 @@ public partial class Main
 
     private async Task LegacyReel()
     {
+        _testSeed = 949; // Wolf patrol, dragon and goddess dreams, three guards.
         await Frame();
         await Frame();
         await Capture("00-Title");
@@ -117,6 +118,10 @@ public partial class Main
         await Seek(() => Hero.Stage == Stage.Crossroad && _game.CurrentScene == "way_warning","warning");
         await Shot("09-Warning",2.5);
         await Press("Path1","Village");
+        await Seek(() => Hero.Stage == Stage.Crossroad && _game.CurrentScene == "way_second","second temptation");
+        Require(_game.WeekNumber == 16, "second temptation week");
+        await Shot("09a-Temptation",2.1);
+        await Press("Path0","Village");
         await Seek(() => Hero.Stage == Stage.Story && _game.CurrentScene == "awaken_blade", "awaken the blade");
         await Shot("09b-Blade",2.2);
         await Seek(() => Hero.Stage == Stage.Crossroad && _game.CurrentScene == "way_village","rescue");
@@ -125,16 +130,16 @@ public partial class Main
         await Seek(() => Hero.Stage == Stage.Story && _game.CurrentScene == "contract", "dragon pact");
         Require(_game.Known("awaken_blade") && _game.Contact, "dragon pact before awakening");
         await Shot("10a-Contract",2.3);
-        await Seek(() => Hero.Stage == Stage.Crossroad && _game.CurrentScene == "way_second","second temptation");
-        await Capture("10b-Temptation");
-        await Press("Path0","Village");
+        await Seek(() => Hero.Stage == Stage.Story && _game.CurrentScene == "dream_dragon","dragon dream");
+        await Shot("10b-DragonDream",2.2);
         await Seek(() => Hero.Stage == Stage.Village && _game.Contact && Hero.Level >= 15,"shrine");
         await TravelClick(_game.Zone("dragon_shrine"));
         await Seek(() => Hero.Stage == Stage.Story && _game.CurrentScene == "tear","goddess tear");
         await Shot("11-Tear",2.5);
         await Seek(() => Hero.Stage == Stage.Village,"shrine completed");
-        await Press("Inn","Story");
-        Require(_game.HasTear && _game.CurrentScene == "dream_dragon","inn dream");
+        await Press("Inn","Lodge");
+        await Press("RestDay","Story");
+        Require(_game.HasTear && _game.Known("dream_dragon") && _game.CurrentScene == "dream_goddess", "goddess dream after the dragon");
         await Shot("12-Dream",2.4);
         await FinishScenes();
         await NextWeek("Village");

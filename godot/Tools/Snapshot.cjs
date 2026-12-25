@@ -37,7 +37,8 @@ const chapter={
     DodgeBonus:parameters.goblinScoutDodgeBonus,SpecialChance:parameters.enemySpecialChance, ChargeChance:parameters.enemyChargeChance,
     PotionChance:parameters.dropPotionChance,GoldChance:parameters.dropGoldChance,
 };
-chapter.World=require("./World.cjs")({read,d,text,chapter,project});
+const pageSources=new WeakMap();
+chapter.World=require("./World.cjs")({read,d,text,chapter,project,pageSources});
 chapter.Guild=require("./Guild.cjs")({read,text,chapter,project});
 chapter.Awards=Object.values(read("GeneratedData_Achievement/AchievementConfig")).map(a=>({
     Key:a.key,Name:text(a.nameKey),Description:text(a.descKey),Condition:a.conditionType,Parameter:a.conditionParam
@@ -66,4 +67,4 @@ chapter.Schedule=require("./Schedule.cjs")({d,text});
 chapter.PotionRatio=+d("ConsumableConfig").consumable_potion.healPercent;
 Object.assign(chapter,require("./Rules.cjs")({d,text,parameters}));
 fs.writeFileSync(path.join(project,"Data/Chapter.json"),JSON.stringify(chapter,null,2)+"\n");
-require("./Bindings.cjs")({chapter,read,d,project});
+require("./Bindings.cjs")({chapter,read,d,project,pageSources});

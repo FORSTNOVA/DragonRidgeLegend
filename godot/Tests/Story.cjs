@@ -1,4 +1,5 @@
 // Cross-check the generated, playable text against the original game in the parent directory.
+require("./Original.cjs");
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
@@ -216,13 +217,44 @@ const music = [...script("audio_system").matchAll(/case '(bgm_\w+)':/g)].map(m=>
 const ambience = [...script("audio_ambience").matchAll(/^\s+(\w+):\s*\{\s*drone:/gm)].map(m=>m[1]).sort();
 assert.deepEqual(keys("MusicKeys"),music);
 assert.deepEqual(keys("AmbienceKeys"),ambience);
+const effectNames = [...script("audio_system").matchAll(/name === '(sfx_\w+)'/g),
+    ...script("status_effects").matchAll(/playSfx\('(sfx_status_\w+)'\)/g)].map(m=>m[1]).sort();
+assert.deepEqual(keys("EffectKeys"), effectNames);
+const specialCues = Object.fromEntries([...audio.matchAll(/\["(\w+)"\] = "(sfx_\w+)"/g)].map(m=>[m[1],m[2]]));
+const jsCues = Object.fromEntries([...script("battle_system").match(/const sfxMap = \{([^}]+)}/)[1]
+    .matchAll(/(\w+):'(sfx_\w+)'/g)].map(m=>[m[1],m[2]]));
+// fireBreath is absent from the playable roster. The fleshMend ability has a dedicated heal sound.
+delete jsCues.fireBreath;
+jsCues.fleshMend = "sfx_special_heal";
+assert.deepEqual(specialCues, jsCues);
+const ui = path.join(project, "UI");
+const soundUses = fs.readdirSync(ui).filter(file=>file.endsWith(".cs") && !/Walk|Reel/.test(file))
+    .flatMap(file=>[...fs.readFileSync(path.join(ui,file),"utf8").matchAll(/sfx_\w+/g)].map(m=>m[0]));
+assert.deepEqual([...new Set([...soundUses,...Object.values(specialCues)])].sort(), effectNames);
+console.log("PASS",effectNames.length,"effect names and",Object.keys(specialCues).length,"enemy special cues");
 const extensionGuide = fs.readFileSync(path.join(project,"Docs/Extensions.md"),"utf8");
 const mapping = json(path.join(project,"Data/Bindings.json"));
 const mentioned = new Set(extensionGuide.match(/[A-Za-z0-9_]+(?:-CN)?/g));
-for (const item of [...music,...ambience,...Object.keys(mapping.Tables)])
+for (const item of [...music,...ambience,...effectNames,...Object.keys(mapping.Tables)])
     assert.ok(mentioned.has(item), "missing from extension guide: " + item);
-assert.equal(Object.keys(mapping.Tables).length,20);
-assert.equal(Object.values(mapping.Tables).reduce((n,t)=>n+Object.keys(t).length,0),455);
+assert.equal(Object.keys(mapping.Tables).length,25);
+assert.equal(Object.values(mapping.Tables).reduce((n,t)=>n+Object.keys(t).length,0),530);
+assert.equal(Object.keys(mapping.Tables["LocalText_zh-CN"]).length,260);
+const addressedPages=new Set();
+for(const table of Object.values(mapping.Tables))for(const row of Object.values(table))
+for(const rule of Object.values(row.Fields)){
+    if(rule.Kind!=="passage")continue;
+    const [_,__,scene,field,start]=rule.Paths[0].split(".");
+    assert.equal(field,"Lines");
+    const pages=world.Scenes[scene].Lines;
+    for (const [i,where] of rule.Paths.entries()){
+        assert.equal(where,"World.Scenes."+scene+".Lines."+(Number(start)+i)+".Body");
+        assert.equal(pages[Number(start)+i].Voice,pages[Number(start)].Voice);
+        assert.ok(!addressedPages.has(where),where);
+        addressedPages.add(where);
+    }
+}
+console.log("PASS 25 mod tables, 530 rows,",addressedPages.size,"narrative pages");
 assert.deepEqual(mapping.Art["Dawn.png"],[1672,941]);
 console.log("PASS 6 endings, 4 inn stories, 42 enemies, 12 encounter pools, 9 skills + 4 upgrades, 13 awards, 7 rewards, 15 local conversations,",music.length,"music and",ambience.length,"ambience keys");
 
@@ -249,6 +281,17 @@ for (const [key,tiers] of [["Fatigue",rules.fatigueTiers],["Mood",rules.moodTier
 assert.equal(plan.FatigueDecay,rules.weeklyDecay.fatigueDecay);
 assert.equal(plan.MoodRegression,rules.weeklyDecay.moodRegression);
 assert.equal(plan.Neutral,rules.weeklyDecay.moodNeutral);
+assert.equal(plan.Jobs.inn.Gold,+activities.act_rest_inn.costGold);
+assert.equal(plan.InnName,names(generated("InnConfig").inn_boar_rest.nameKey));
+assert.equal(plan.PotionName,names(generated("ConsumableConfig").consumable_potion.nameKey));
+assert.equal(plan.PotionDescription,names(generated("ConsumableConfig").consumable_potion.descKey));
+assert.equal(plan.WeaponPool,shop.weaponPool);
+assert.equal(plan.ArmorPool,shop.armorPool);
+for(const [inventory,source,attr] of [[world.Weapons,generated("WeaponConfig"),"atkBonus"],[world.Armor,generated("ArmorConfig"),"defBonus"]]){
+    assert.deepEqual(inventory, Object.entries(source).map(([Id,v])=>({
+        Id,Name:names(v.nameKey), Description:names(v.descKey), Price:+v.cost,Bonus:+v[attr]
+    })));
+}
 assert.equal(plan.Merchant,names(shop.nameKey));
 assert.equal(plan.Greeting,names(shop.greetingKey));
 const townSource=clean(script("../ui/town_ui"));

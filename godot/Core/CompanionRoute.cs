@@ -7,7 +7,7 @@ namespace DragonRidge;
 // available in town and in combat. In particular no invitations or exams are granted.
 public static class CompanionRoute
 {
-    public const uint AmbushSeed = 707;
+    public const uint AmbushSeed = 702;
 
     public static Adventure Prepare(Chapter data, uint seed)
     {

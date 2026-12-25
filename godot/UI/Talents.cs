@@ -20,7 +20,7 @@ public partial class Main
         // 顶部徽章、标题与总览
         Emblem(72, 52, 15);
         Type("学院天赋树", 104, 22, 280, 50, 38, Cream, H.Left, true);
-        Type($"已点亮 {_game.G.Talents.Count} / {tree.Length}   ·   等级 Lv. {Hero.Level}   ·   金币 {Hero.Gold}   ·   第 {Hero.Week} 周",
+        Type($"已点亮 {_game.G.Talents.Count} / {tree.Length}   ·   等级 Lv. {Hero.Level}   ·   金币 {Hero.Gold}   ·   第 {_game.WeekNumber} 周",
             104, 74, 760, 28, 17, Amber);
 
         // 左侧星图底板（半透明衬托金线与 19 个天赋节点）

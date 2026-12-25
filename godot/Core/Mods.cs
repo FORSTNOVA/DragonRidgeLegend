@@ -7,6 +7,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace DragonRidge;
 
@@ -15,10 +16,10 @@ public sealed record ModPack(Chapter Chapter, string Variant, Dictionary<string,
 public static class Mods
 {
     private sealed record Field(string[] Paths, string Kind, double Min, double Max);
-    private sealed record Row(JsonObject Source, Dictionary<string, Field> Fields);
+    private sealed record Row(JsonNode Source, Dictionary<string, Field> Fields);
     private sealed record Bindings(Dictionary<string, int[]> Art, Dictionary<string, Dictionary<string, Row>> Tables);
     private sealed record Package(string Directory, string Name, string Version, int Priority, string[] Files);
-    private sealed record Change(string Source, string Row, string Target, JsonNode Value);
+    private sealed record Change(string Source, string Row, string Target, JsonNode Value, int Replaced = 0);
 
     private static Package ReadManifest(string root, string name)
     {
@@ -80,7 +81,7 @@ public static class Mods
                 foreach (var (id, patch) in contents)
                 {
                     string key = table + "/" + id;
-                    if (!rows.TryGetValue(id, out var row) || patch is not JsonObject {Count:>0})
+                    if (!rows.TryGetValue(id, out var row) || patch is null or JsonObject {Count:0} or JsonArray {Count:0})
                         throw new InvalidDataException($"Unknown row or empty record {key} in {path}.");
                     Register(key, package.Name);
                     var changes = new List<Change>();
@@ -123,10 +124,31 @@ public static class Mods
             targets[change.Target] = change;
         }
         string baseline = data.ToJsonString();
+        var passages = new List<(JsonArray Lines, int Start, Change Edit)>();
         foreach (var change in targets.Values)
         {
             var (parent, field) = Target(data, change.Target);
-            parent[field] = change.Value.DeepClone();
+            if (change.Replaced == 0)
+            {
+                var value = change.Value.DeepClone();
+                if (parent is JsonArray items) items[int.Parse(field,CultureInfo.InvariantCulture)] = value;
+                else parent[field] = value;
+            }
+            else
+            {
+                var lines = parent.Parent!.AsArray();
+                passages.Add((lines,lines.IndexOf(parent),change));
+            }
+        }
+        // Apply later passages first. Growing or shrinking one cannot shift
+        // the original index of an earlier speaker in the same episode.
+        foreach (var (lines, start, edit) in passages.OrderByDescending(p => p.Start))
+        {
+            string speaker = (string)lines[start]!["Voice"]!;
+            for (int i=0; i<edit.Replaced; i++) lines.RemoveAt(start);
+            int at = start;
+            foreach (var page in edit.Value.AsArray())
+                lines.Insert(at++,new JsonObject { ["Voice"]=speaker, ["Body"]=(string)page! });
         }
         string json = data.ToJsonString();
         string variant = json == baseline ? "" : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json)))[..16];
@@ -167,16 +189,25 @@ public static class Mods
         else if (input is JsonArray items && original is JsonArray values && items.Count == values.Count)
         {
             for (int i=0; i<items.Count; i++)
-                ReadFields(row, values[i], items[i], field+"."+i, file, key, data, changes);
+                ReadFields(row, values[i], items[i], field.Length==0 ? i.ToString(CultureInfo.InvariantCulture) : field+"."+i, file, key, data, changes);
         }
         else if (row.Fields.TryGetValue(field, out var rule))
         {
-            // Unedited source strings may contain HTML or be split over several pages in Godot.
-            // Keep the canonical value for each target, even when this row overrides another pack.
-            foreach (string target in rule.Paths)
+            if (rule.Kind == "passage")
+            {
+                // The original includes markup and edits made during story adaptation.
+                // An unchanged row must leave the exact native pages intact.
+                if (!JsonNode.DeepEquals(input, original))
+                {
+                    var pages = Paginate(input,rule,origin);
+                    changes.Add(new(file,key,rule.Paths[0],pages,rule.Paths.Length));
+                }
+            }
+            else foreach (string target in rule.Paths)
             {
                 var (parent, name) = Target(data, target);
-                var value = JsonNode.DeepEquals(input, original) ? parent[name]! : ConvertField(input, rule, origin, data);
+                var current = parent is JsonArray entries ? entries[int.Parse(name,CultureInfo.InvariantCulture)]! : parent[name]!;
+                var value = JsonNode.DeepEquals(input, original) ? current : ConvertField(input, rule, origin, data);
                 changes.Add(new(file, key, target, value));
             }
         }
@@ -184,8 +215,41 @@ public static class Mods
             throw new InvalidDataException($"Structural field cannot be changed: {origin}.");
     }
 
+    private static JsonArray Paginate(JsonNode? input, Field rule, string origin)
+    {
+        string text = ExtensionFiles.Text(input,origin).ReplaceLineEndings("\n");
+        if (text.Length > rule.Max || text.Any(c => char.IsControl(c) && c != '\n'))
+            throw new InvalidDataException($"Invalid passage or exceeds {rule.Max} characters: {origin}.");
+        text = Regex.Replace(text, @"<br\s*/?>", "\n", RegexOptions.IgnoreCase | RegexOptions.NonBacktracking);
+        text = Regex.Replace(text, "<[^>]+>", "", RegexOptions.NonBacktracking);
+        text = text.Replace("{townName}", "阿什福德村",StringComparison.Ordinal);
+        var pages = new JsonArray();
+        foreach (var line in text.Split('\n',StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            string rest = line;
+            while (rest.Length > 88)
+            {
+                int stop = rest.LastIndexOfAny(['。','？','！','；','，','、','…'],84,85);
+                int end = stop < 0 ? 82 : stop+1;
+                if (rest[end] is '”' or '」' or '"') end++;
+                if (char.IsHighSurrogate(rest[end-1])) end--;
+                pages.Add(rest[..end]);
+                rest = rest[end..];
+            }
+            pages.Add(rest);
+        }
+        if (pages.Count==0) throw new InvalidDataException($"Empty narrative: {origin}.");
+        return pages;
+    }
+
     private static JsonNode ConvertField(JsonNode? input, Field rule, string origin, JsonObject data)
     {
+        if (rule.Kind == "season")
+            return ExtensionFiles.Text(input, origin) switch
+            {
+                "spring" => 3, "summer" => 6, "autumn" => 9, "winter" => 12,
+                _ => throw new InvalidDataException($"Unknown calendar season in {origin}.")
+            };
         if (rule.Kind is "text" or "town")
         {
             var text = ExtensionFiles.Text(input, origin);

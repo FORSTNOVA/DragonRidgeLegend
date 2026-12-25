@@ -17,7 +17,7 @@ public partial class Main
         await Frame();
         if (_safeMode)
         {
-            Require(_variant == "" && _layers.Count == 0 && _art.Count == 0 && _data.Foes[1].Hp == 25 &&
+            Require(_variant == "" && _layers.Count == 0 && _sounds.Count == 4 && _customEffects == 0 && _art.Count == 0 && _data.Foes[1].Hp == 25 &&
                 Path.GetFileName(_mainSave) == "journey.json", "external content active in safe mode");
             GD.Print("DRL_SAFE_PASS original data, graphics, audio and save path");
             return;
@@ -36,12 +36,19 @@ public partial class Main
         Require(title.Gain == 1 && title.Player.Playing && !air.Player.Playing, "title fade-in or loop failed");
         await Press("New","TrialRules");
         await Press("Standard","Story");
+        var start = _sounds["sfx_title_start"];
+        var click = _sounds["sfx_ui_confirm"];
+        var opening = _sounds["sfx_ui_menu_open"];
+        Require(_sounds.Count == 11 && _customEffects == 8 && start.Playing && click.Playing &&
+            start.Stream != air.Player.Stream && click.Stream != town.Player.Stream && opening.Stream != street.Player.Stream &&
+            start.Stream == _sounds["sfx_ui_achievement"].Stream, "one-shot cache, replacement or title event");
         await Press("Skip","Village");
         Require(_cue == new SoundCue("bgm_town_ashford","ashford_village") && town.Selected && air.Selected &&
             !title.Selected && town.Player.Playing && air.Player.Playing && !battle.Player.Playing, "town audio layers");
         await WaitFor(1);
         Require(title.Gain == 0 && !title.Player.Playing && town.Gain == 1 && air.Gain == 1, "crossfade incomplete");
         await Press("ShopGear","Armory");
+        Require(opening.Playing && _airBus!.Space.CutoffHz == 5000, "shop event or room filter");
         await WaitFor(1);
         Require(street.Selected && street.Player.Playing && street.Gain == 1 && !air.Player.Playing && town.Gain == 1,
             "street ambience or retained village theme");
@@ -50,13 +57,25 @@ public partial class Main
         Require(!street.Player.Playing && air.Gain == 1 && town.Gain == 1, "village ambience did not resume");
         float ambience = air.Player.VolumeDb;
         float initial = town.Player.VolumeDb;
+        Require(!opening.Playing && !start.Playing && !click.Playing, "one-shot unexpectedly looped");
+        Play("sfx_ui_achievement");
+        await WaitFor(.2);
+        Require(_sounds["sfx_ui_achievement"].Playing && Mathf.IsEqualApprox(town.Player.VolumeDb, initial - 6.0206f)
+            && air.Player.VolumeDb == ambience, "achievement did not duck only the music channel");
+        await WaitFor(1.6);
+        Require(Mathf.IsEqualApprox(town.Player.VolumeDb, initial), "music did not recover after ducking");
         await Press("Pause","Options");
+        float effects = click.VolumeDb;
+        await Press("Less0","Options");
+        Require(click.VolumeDb < effects && town.Player.VolumeDb == initial && air.Player.VolumeDb == ambience,
+            "effect volume affected underlying loops");
+        await Press("More0","Options");
         await Press("More1","Options");
         Require(town.Player.VolumeDb > initial && air.Player.VolumeDb == ambience, "music affected ambience");
         await Press("Less2","Options");
         Require(air.Player.VolumeDb < ambience && town.Player.VolumeDb > initial, "ambience affected music");
         await Press("Mute","Options");
-        Require(town.Player.StreamPaused && air.Player.StreamPaused, "mute failed");
+        Require(town.Player.StreamPaused && air.Player.StreamPaused && !click.Playing, "mute failed");
         await Press("Mute","Options");
         Require(!town.Player.StreamPaused && !air.Player.StreamPaused, "unmute failed");
         await Press("Addons","Addons");
@@ -81,16 +100,50 @@ public partial class Main
         ReadPreferences();
         Require(_volumes.SequenceEqual(new[]{70,40,20}) && !_quiet && _width == width, "setting round trip");
         await Press("Back","Village");
+        await Press("Notes","Rumors");
+        int note = Array.FindIndex(_game.Notes,n => n.Id == "ashford_rumor_4");
+        Require(note >= 0, "opening note unavailable");
+        await Press("Note"+note,"Story");
+        Require(_game.Pages.Length == 2 && _game.Pages[0].Body == "春天。", "missing modded pages");
+        await Press("Next","Story");
+        await Reload("Story");
+        Require(Hero.Page == 1 && _game.Pages[1].Body == "雨停了。", "town page did not resume");
+        await Press("Next","Village");
+        Require(_game.Known("ashford_rumor_4"), "town journal not updated");
+        GD.Print("DRL_NARRATIVE_PASS modified town pages, resume and journal");
         await Press("Explore","Destination");
         await WaitFor(1);
         Require(!_layers.Values.Any(l => l.Selected || l.Player.Playing), "unassigned area did not stay silent");
         await Press("Depart","Story");
         await Press("Skip","Battle");
+        var encounter = _sounds["sfx_encounter"];
+        Require(encounter.Playing, "encounter never started");
         await WaitFor(1);
         Require(battle.Selected && battle.Player.Playing && battle.Gain == 1 && _game.Foe.Hp == 36 &&
             _game.Foe.GoldMin == 22 && _game.Foe.GoldMax == 28 && _game.Battle.Health == 36, "modded encounter");
         Require(File.Exists(_mainSave) && Path.GetFileName(_mainSave) == $"journey.{_variant}.json" &&
             !File.Exists(Path.Combine(Path.GetDirectoryName(_mainSave)!, "journey.json")), "mod save isolation");
-        GD.Print("DRL_PACK_PASS art,modded encounter,isolated save,5 audio cues,loop,crossfade,mixer,settings");
+        await WaitFor(.3);
+        Require(!encounter.Playing, "non-looping battle cue kept playing");
+        await Press("Pause","Options");
+        await Press("Still","Options");
+        await Press("Back","Battle");
+        await Press("Guard","Battle");
+        Require(_sounds["sfx_defend"].Playing && !encounter.Playing, "guard event or encounter retrigger");
+        var pulse = _sounds["heartbeat"];
+        var alarm = _sounds["critical_alarm"];
+        Require(_musicBus != null && !AudioServer.IsBusEffectEnabled(_musicBus.Index,1) &&
+            !pulse.Playing && !alarm.Playing && _airBus!.Space.CutoffHz == 3000, "battle ambience or initial alerts");
+        for (int step=1;step<10;step++) await Press("Guard","Battle");
+        Require(Hero.Health==15 && pulse.Playing && !alarm.Playing && AudioServer.IsBusEffectEnabled(_musicBus!.Index,1) &&
+            Mathf.IsEqualApprox(_musicBus.State.CutoffHz,600+600f*15/57), "low-health filter and pulse");
+        for (int step=0;step<3;step++) await Press("Guard","Battle");
+        Require(Hero.Health==8 && alarm.Playing && _alarmIn>0 && _pulseIn>0, "critical health alarm");
+        await Capture("Critical");
+        await Press("Potion","Battle");
+        Require(Hero.Health*10>_game.MaxHealth*3 && !pulse.Playing && !alarm.Playing &&
+            !AudioServer.IsBusEffectEnabled(_musicBus!.Index,1), "alerts and music filter after healing");
+        GD.Print("DRL_ALERT_PASS HP=15 pulse,HP=8 alarm,potion recovery,ambient filters");
+        GD.Print("DRL_PACK_PASS art,modded encounter,isolated save,5 loops,8 effects,one-shot,ducking,crossfade,mixer,settings");
     }
 }

@@ -132,10 +132,16 @@ public partial class Main
         b.AddThemeFontSizeOverride("font_size", size);
         b.AddThemeColorOverride("font_color", main ? Cream : IvoryWarm);
         b.AddThemeColorOverride("font_disabled_color", new Color("92a5a6"));
+        if (enabled) b.MouseEntered += () =>
+        {
+            if (!_locked && b.IsVisibleInTree()) Play("sfx_ui_hover");
+        };
         b.Pressed += () =>
         {
             if (_locked || b.Disabled || !b.IsVisibleInTree()) return;
-            Play("Click");
+            Play("sfx_ui_confirm");
+            if (id == "Cancel") Play("sfx_ui_cancel");
+            if (id == "Back") Play("sfx_ui_menu_close");
             onClick();
         };
         Put(_page, b, x, y, width, height);
@@ -189,7 +195,7 @@ public partial class Main
     private void Enemy(Control parent, Monster foe, float center, float feet, float width, float height) =>
         Fighter(parent, foe.Atlas, foe.Frame, center, feet, width, height);
 
-    private void Fighter(Control parent, string atlas, int frame, float center, float feet, float width, float maxHeight)
+    private TextureRect Fighter(Control parent, string atlas, int frame, float center, float feet, float width, float maxHeight)
     {
         var region = Atlases[atlas][frame];
         width = Math.Min(width, maxHeight * region.Size.X / region.Size.Y);
@@ -206,5 +212,6 @@ public partial class Main
             center - width / 2, feet - height, width, height);
         sprite.TextureFilter = TextureFilterEnum.LinearWithMipmaps;
         if (atlas is "Foes3" or "Foes5" or "Allies") sprite.Material = _silhouette;
+        return sprite;
     }
 }

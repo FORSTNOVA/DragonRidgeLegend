@@ -204,7 +204,7 @@ static class Company
         wheel.Effects.Rally = 3;
         var spin = wheel.Act(Move.Wheel);
         check(spin.Splash >= 65 && spin.Damage >= 75 && spin.Support == null && !spin.Countered &&
-            wheel.Effects.Rally == 2 && wheel.S.Report!.Experience == 155, "whirlwind hits both, consumes one rally, stops both attacks");
+            wheel.Effects.Rally == 1 && wheel.S.Report!.Experience == 155, "whirlwind hits both, consumes one rally per target, stops both attacks");
         foreach (string key in run.G.Lineup.Keys)
         {
             var separate = Adventure.Load(data,path);
@@ -247,7 +247,8 @@ static class Company
 
     private static void TestAmbush(Chapter data, string path, Action<bool,string> check)
     {
-        var run = Adventure.Begin(data,700);
+        // Reach the pass before the level-nine upgrade so both enemies survive the opening AoE.
+        var run = Adventure.Begin(data,699);
         for (int i = 0; i < 600 && !(run.S.Stage == Stage.Battle && run.HasRear); i++)
             ChapterRoute.Step(run,0);
         check(run.S.Stage == Stage.Battle && run.HasRear && run.G.Lineup.Count == 0, "solo ambush");
@@ -283,6 +284,8 @@ static class Company
         for (uint seed = 700; seed < 712; seed++)
         {
             var run = CompanionRoute.Prepare(data,seed);
+            int rapport = run.Relation("elena").Closeness;
+            check(rapport >= 30, $"Elena ready to join for seed {seed}");
             foreach (var member in run.Companions)
             {
                 run.ChangeParty(member.Key);
@@ -324,7 +327,7 @@ static class Company
             run.Save(path);
             var home = Adventure.Load(data,path);
             check(home.G.Lineup.Count == 6 && home.Team.Allies.Count == 0 && home.HasMedallion &&
-                home.P.Endings.Count == 6 && home.Relation("elena").Closeness == 30, "all endings and party at home");
+                home.P.Endings.Count == 6 && home.Relation("elena").Closeness == rapport, $"all endings and party at home, seed {seed}, rapport {rapport}");
         }
         Console.WriteLine($"PASS 12 full squads at the summit, {reloads} combat reloads, six endings each");
     }

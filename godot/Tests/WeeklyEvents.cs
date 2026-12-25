@@ -19,7 +19,7 @@ static class WeeklyEvents
 
         // Play to the same encounter one week apart. Weekly draws do not change
         // combat RNG, so the difference is attributable to the weather modifier.
-        var surge = Adventure.Begin(data,747);
+        var surge = Adventure.Begin(data,7838);
         for (int step=0; step<256 && !(surge.S.Stage==Stage.Village && ChapterRoute.Route(surge)=="eastern_wilds"); step++)
             ChapterRoute.Step(surge,0);
         while (surge.S.Week < 8) ChapterRoute.PassWeek(surge);
@@ -34,7 +34,7 @@ static class WeeklyEvents
             surge.Battle.Power-normal.Battle.Power == surge.Foe.Attack/5, "20 percent stronger wild guardian");
         Win(normal);
         Win(surge);
-        check(surge.S.Level==6 && surge.S.Report!.Experience == normal.S.Report!.Experience*3/2 &&
+        check(surge.S.Seed == normal.S.Seed && surge.S.Level==6 && surge.S.Report!.Experience == normal.S.Report!.Experience*3/2 &&
             surge.S.Report.Gold==normal.S.Report.Gold*3/2, "surge multiplies both rewards once");
         surge.Save(path);
         surge = Adventure.Load(data,path);
@@ -43,7 +43,7 @@ static class WeeklyEvents
         check(surge.P.Read.IndexOf("level_5")>=0 && surge.P.Read.IndexOf("level_5")<surge.P.Read.IndexOf("level_6") &&
             !surge.GrowthRecaps().Any(),"intermediate level survives report reload");
 
-        var volcano = CompanionRoute.Prepare(data,752);
+        var volcano = CompanionRoute.Prepare(data,738);
         volcano.Save(path);
         normal = Adventure.Load(data,path);
         ChapterRoute.PassWeek(volcano);
@@ -66,8 +66,43 @@ static class WeeklyEvents
         Console.WriteLine("PASS matched combat with and without surge and volcano, level 4 to 6 via report reload");
     }
 
+    private static void SavedReports(Chapter data, string path, Action<bool,string> check)
+    {
+        foreach (var (elapsed, key, wrong) in new[] {
+            (4, "hidden_chest", "volcano_eruption"), (12, "rainy_week", "hidden_chest") })
+        {
+            var run = Adventure.Begin(data,700);
+            run.ReadPage(true);
+            while (run.S.Week < elapsed-1) ChapterRoute.PassWeek(run);
+            run.Do(Errand.NextWeek);
+            // v3 and early v4 used elapsed weeks to pick the pool. These reports
+            // have already been paid, so opening the file must never reroll them.
+            run.G.Weekly = run.Bulletin with { EventKey = key, Choice = -1, Outcome = "已结算" };
+            run.Save(path);
+            var loaded = Adventure.Load(data,path);
+            check(loaded.Bulletin == run.Bulletin && loaded.WeekNumber == elapsed+1 &&
+                loaded.G.EventSeed == run.G.EventSeed && loaded.S.Gold == run.S.Gold, "old pool at " + elapsed);
+            var invalid = JsonNode.Parse(File.ReadAllBytes(path))!;
+            loaded.LeaveWeek();
+            loaded.Save(path);
+            check(Adventure.Load(data,path).Known("week_" + key), "old report kept in journal");
+            invalid["Guild"]!["Weekly"]!["EventKey"] = wrong;
+            File.WriteAllText(path,invalid.ToJsonString());
+            try
+            {
+                Adventure.Load(data,path);
+                throw new Exception("Read an event outside both weekly pools");
+            }
+            catch (InvalidDataException e)
+            {
+                check(e.Message.Contains("Invalid weekly choice") && e.Message.Contains(path), "bad pool at " + elapsed);
+            }
+        }
+    }
+
     public static void Verify(Chapter data, string path, Action<bool,string> check)
     {
+        SavedReports(data, path, check);
         Weather(data, path, check);
         var events = new HashSet<string>();
         var choices = new HashSet<string>();
@@ -90,7 +125,7 @@ static class WeeklyEvents
             var item = a.EventOfWeek;
             if (item != null)
             {
-                check(item.Tier == (a.S.Week <= 4 ? 1 : a.S.Week <= 12 ? 2 : 3), "correct weekly pool");
+                check(item.Tier == (a.WeekNumber <= 4 ? 1 : a.WeekNumber <= 12 ? 2 : 3), "correct weekly pool");
                 bool first = events.Add(item.Key);
                 if (first)
                 {

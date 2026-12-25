@@ -33,7 +33,12 @@ public partial class Main
     {
         if (_game.ShowArts && _data.Skills.ContainsKey(move))
             await Press("Arts", "Arts");
-        await Press(move.ToString(), "Report", "Battle");
+        if (_game.ChooseGuard(move, "hero", false))
+        {
+            await Press(move.ToString(), "Targets");
+            await Press("Guard0", "Report", "Battle");
+        }
+        else await Press(move.ToString(), "Report", "Battle");
     }
 
     private async Task NextWeek(string destination)
@@ -107,12 +112,16 @@ public partial class Main
                             Require(_game.BladeEquipped, "blade not equipped");
                             break;
                         case "Armor":
-                            int tier = Hero.Path.Armor + 1;
+                            int tier = ChapterRoute.ArmorUpgrade(_game);
                             await Press("ShopGear", "Armory");
                             await Press("Armor" + tier, "Village");
                             Require(Hero.Path.Armor == tier, "armor not equipped");
                             break;
-                        case "Inn" or "Smith": await Press(job, "Village", "Story"); break;
+                        case "Inn":
+                            await Press("Inn","Lodge");
+                            await Press("RestDay","Village","Story");
+                            break;
+                        case "Smith": await Press(job, "Village"); break;
                         default: throw new InvalidOperationException("Unexpected pilot job: " + job);
                     }
                     break;
@@ -283,6 +292,12 @@ public partial class Main
         await Issue(Move.Skill);
         Require(_game.Airborne && _game.Dragon.Guards.Count == 3, "showdown did not start dragon flight");
         var airborne = File.ReadAllBytes(_trialSave);
+        int round = _game.Round;
+        await Shortcut(Key.Key1,"Targets");
+        await Capture("PickTarget");
+        await Shortcut(Key.Escape,"Battle");
+        Require(round == _game.Round && airborne.SequenceEqual(File.ReadAllBytes(_trialSave)),
+            "opening and cancelling target selection consumed a turn or saved");
         await Press("Pause","Options");
         await Press("Home","Title");
         await Shortcut(Key.C,"Chapters");

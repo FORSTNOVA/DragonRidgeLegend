@@ -51,6 +51,34 @@ static class DragonCases
         foreach (var guard in tough.Dragon.Guards) guard.Health = 600;
         tough.Battle.Health = tough.Foe.Hp/2;
         tough.Effects.Excess = 0;
+        tough.Save(path);
+        Adventure Repeat() => Adventure.Load(tough.Data, path);
+        check(tough.ChooseGuard(Move.Break,"hero",false) && tough.ChooseGuard(Move.Assist,"elena",false) &&
+            !tough.ChooseGuard(Move.Assist,"elena",true) && !tough.ChooseGuard(Move.Wheel,"hero",false) &&
+            !tough.ChooseGuard(Move.Assist,"lina",false), "only single attacks that reach the front need a target");
+        var second = Repeat();
+        var once = second.Act(Move.Break,guard:1);
+        check(once == Repeat().Act(Move.Break,guard:1) &&
+            second.Dragon.Guards[0].Health == 600 && second.Dragon.Guards[0].Shatter == 0 &&
+            second.Dragon.Guards[1].Health < 600 && second.Dragon.Guards[1].Shatter > 0 &&
+            second.GuardDefense(1) < second.GuardDefense(0), "aimed shatter and target defense survive replay");
+        var ally = Repeat();
+        var aimed = ally.Assist("elena",guard:1);
+        check(aimed.Damage == 0 && aimed.Splash > 0 && ally.Dragon.Guards[0].Health == 600 &&
+            ally.Dragon.Guards[1].Health == 600 - aimed.Splash, "ally hits the selected lizard only");
+        foreach (var (action, index) in new[] { (Move.Strike,-1), (Move.Break,guardCount), (Move.Guard,1) })
+        {
+            var invalid = Repeat();
+            try
+            {
+                invalid.Act(action,guard:index);
+                throw new Exception($"Accepted invalid target {index} for {action}.");
+            }
+            catch (ArgumentOutOfRangeException ex) when (ex.ParamName == "guard")
+            {
+                check(invalid.Act(Move.Break,guard:1) == once, "invalid target consumed no resources or random draws");
+            }
+        }
         tough.Act(Move.Break);
         check(tough.Dragon.Guards[0].Shatter > 0 && tough.Dragon.Guards[1].Shatter==0 && tough.Effects.Shatter==0,
             "front shatter does not affect the dragon");
@@ -105,8 +133,9 @@ static class DragonCases
         var tick=solo.Act(Move.Guard);
         check(tick.Burn == solo.MaxHealth/20 && tick == copy.Act(Move.Guard) && solo.Dragon.Burn == 2,
             "burn and back-rank barrage after reloading");
-        solo.Act(Move.Strike);
-        check(solo.Battle.Intent==Intent.Roar,"final roar");
+        solo.S.Seed = 700; // Land the transition hit instead of rolling a dodge.
+        var landing = solo.Act(Move.Strike);
+        check(landing.Damage > 0 && solo.Battle.Intent==Intent.Roar,"final roar");
         solo.Act(Move.Guard);
         check(solo.Exhausted && solo.EnemyDefense == solo.Foe.Defense/2 &&
             solo.StrikePreview(0) >= (solo.AttackNow-solo.EnemyDefense)*3/2,"exhaustion vulnerability");

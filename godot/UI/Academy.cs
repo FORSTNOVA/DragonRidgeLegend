@@ -142,7 +142,7 @@ public partial class Main
                 float y = 202 + i * 96;
                 bool passed = _game.G.Passed.Contains(exam.Grade);
                 bool canResit = _game.CanResit(exam);
-                bool thisWeek = exam.Week == Hero.Week;
+                bool thisWeek = exam.Week == _game.WeekNumber;
 
                 Box(468, y, 900, 86, thisWeek ? .86f : .74f, thisWeek || passed);
 

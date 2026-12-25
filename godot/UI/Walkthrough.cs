@@ -9,8 +9,10 @@ namespace DragonRidge;
 // Uses an isolated temporary save and the same viewport event dispatch as a real playthrough.
 public partial class Main
 {
+    private uint _testSeed = 700;
     private string? _shots;
     private bool _record;
+    private readonly System.Collections.Generic.HashSet<FlareKind> _capturedFlares = [];
     private async void RunWalkthrough()
     {
         try
@@ -24,6 +26,9 @@ public partial class Main
             }
             _record = OS.GetCmdlineUserArgs().Contains("--record-route");
             if (_testPack) await CheckExtensions();
+            else if (OS.GetCmdlineUserArgs().Contains("--status-test")) await CheckStatusTurns();
+            else if (OS.GetCmdlineUserArgs().Contains("--console-test")) await CheckConsole();
+            else if (OS.GetCmdlineUserArgs().Contains("--parity-reel")) await ParityReel();
             else if (OS.GetCmdlineUserArgs().Contains("--legacy-reel")) await LegacyReel();
             else if (OS.GetCmdlineUserArgs().Contains("--party-reel")) await PartyReel();
             else if (OS.GetCmdlineUserArgs().Contains("--story-reel")) await StoryReel();
@@ -87,6 +92,7 @@ public partial class Main
 
     private async Task Press(string name, params string[] destinations)
     {
+        bool selecting = _view == "Targets" && name != "Back";
         var button = _buttons[name];
         Require(!button.Disabled && button.IsVisibleInTree(), $"Unavailable {name}");
         var center = button.GetGlobalRect().GetCenter();
@@ -103,26 +109,55 @@ public partial class Main
             viewport.PushInput(click, true);
         }
         await Frame();
-        if (name == "Strike" && !_still) Require(_locked, "no animation on strike");
+        if (!_still && (selecting || name == "Strike" && _view != "Targets"))
+            Require(_locked, $"no attack animation after {name}");
         if (_locked)
         {
             var round = Hero.Fight?.Round;
             using (var input = new InputEventKey { Keycode = Key.Key1, Pressed = true })
                 viewport.PushInput(input, true);
             Require(round == Hero.Fight?.Round, "accepted input during animation");
-            if (_shots != null && name is "LegendRear" or "Awaken" or "Counter")
-            {
-                await WaitFor(.34);
-                await Capture("Burst-" + name);
-            }
             if (name == "Strike" && round == 4 && _shots != null && Hero.Visits == 1)
             {
                 await WaitFor(.32);
                 await Capture("10-Strike");
             }
         }
+        bool observedClip = false;
         ulong end = Time.GetTicksMsec() + 5000;
-        while (_locked && Time.GetTicksMsec() < end) await Frame();
+        while (_locked && Time.GetTicksMsec() < end)
+        {
+            // A turn can start with damage ticks before the skill cinematic begins.
+            if (!observedClip && _playing != null)
+            {
+                observedClip = true;
+                end = Time.GetTicksMsec() + 16000;
+                if (_skipNextCinematic)
+                {
+                    _skipNextCinematic = false;
+                    var round = Hero.Fight?.Round;
+                    using var skip = new InputEventKey { Keycode = Key.Space, Pressed = true };
+                    viewport.PushInput(skip, true);
+                    Require(_skipClip && Hero.Fight?.Round == round, "skip event leaked into combat");
+                }
+                else if (_shots != null)
+                {
+                    await WaitFor(1.65);
+                    Require(_playing != null && _playing.StreamPosition > 1, "skill video failed to advance");
+                    await Capture("Cinematic-" + name);
+                }
+            }
+            if (_shots != null && !_record)
+            {
+                foreach (var node in _page.GetChildren().OfType<AbilityFlare>())
+                    if (_capturedFlares.Add(node.Kind))
+                    {
+                        await WaitFor(.07);
+                        await Capture("Impact-"+node.Kind);
+                    }
+            }
+            await Frame();
+        }
         Require(!_locked && destinations.Contains(_view), $"{name} at {center} expected {string.Join('/', destinations)}, got {_view}, locked={_locked}");
         await Frame();
     }
@@ -223,7 +258,8 @@ public partial class Main
         if (_record) GD.Print("DRL_REEL_END ", Engine.GetProcessFrames());
         await Press("Smith", "Village");
         await Press("Study", "Village");
-        await Press("Inn", "Village", "Story");
+        await Press("Inn", "Lodge");
+        await Press("RestDay", "Village", "Story");
         await FinishScenes();
         await Press("Shop", "Village");
         Require(Hero.Health == _game.MaxHealth && Hero.Potions >= 3 && Hero.Actions == 3, "village activities");

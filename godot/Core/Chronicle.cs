@@ -106,6 +106,11 @@ public sealed partial class Adventure
         _ => true
     };
 
+    public string Risk(Region zone) => (S.Level-zone.Level) switch
+    {
+        < 1 => "危险", < 3 => "挑战", _ => "轻松"
+    };
+
     public bool CanGo(Region zone) => S.Stage == Stage.Village && Unlock(zone) &&
         S.Actions >= zone.Cost && S.Fatigue < 60;
 
@@ -149,6 +154,8 @@ public sealed partial class Adventure
 
     private bool Flag(string key) => key switch
     {
+        "woods_entered" => P.Entered.Contains("woods"),
+        "cavern_entered" => P.Entered.Contains("cavern"),
         "met_elena" => MetElena,
         "elena_joined" => Joined("elena"),
         "met_edmond" => Relation("edmond").Affection > 0,
@@ -259,11 +266,15 @@ public sealed partial class Adventure
 
     public string WeaponName => BladeEquipped ? Map.Blade.Name : G.Weapon > 0 ? Map.Weapons[G.Weapon - 1].Name : "练习剑";
     public int WeaponTier => BladeEquipped ? Map.Weapons.Length : G.Weapon;
+    public string ArmorName => P.Armor == 0 ? "无防具" : Map.Armor[P.Armor - 1].Name;
+    public int WeaponBonus => WeaponTier == 0 ? 0 : Map.Weapons[WeaponTier - 1].Bonus;
+    public int ArmorBonus => P.Armor == 0 ? 0 : Map.Armor[P.Armor - 1].Bonus;
     public int GearPrice(Equipment gear) => G.Bargain ? ShopPrice(gear.Price) * 9 / 10 : ShopPrice(gear.Price);
 
     public void BuyArmor(int tier)
     {
-        if (S.Stage != Stage.Village || tier <= P.Armor || tier > Map.Armor.Length || S.Gold < GearPrice(Map.Armor[tier-1]))
+        if (S.Stage != Stage.Village || !ArmorStock.Contains(tier) ||
+            Map.Armor[tier-1].Bonus <= ArmorBonus || S.Gold < GearPrice(Map.Armor[tier-1]))
             throw new InvalidOperationException("Cannot buy armor.");
         var armor = Map.Armor[tier-1];
         P.Armor = tier;
@@ -274,7 +285,8 @@ public sealed partial class Adventure
 
     public void BuyWeapon(int tier)
     {
-        if (S.Stage != Stage.Village || tier <= WeaponTier || tier > Map.Weapons.Length || S.Gold < GearPrice(Map.Weapons[tier-1]))
+        if (S.Stage != Stage.Village || !WeaponStock.Contains(tier) ||
+            Map.Weapons[tier-1].Bonus <= WeaponBonus || S.Gold < GearPrice(Map.Weapons[tier-1]))
             throw new InvalidOperationException("Cannot buy weapon.");
         var weapon = Map.Weapons[tier-1];
         S.Gold -= GearPrice(weapon);

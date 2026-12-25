@@ -1,9 +1,9 @@
 param([ValidateSet('1280x720','1440x810','960x540','1600x900')][string]$Resolution='1280x720',
-    [switch]$Party,[switch]$Legacy,[string]$Ffmpeg='ffmpeg.exe')
+    [switch]$Party,[switch]$Legacy,[switch]$Parity,[string]$Ffmpeg='ffmpeg.exe')
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
-if ($Legacy -and $Party) { throw 'Choose one route per recording.' }
-$chapter = if ($Party) { 'Party' } elseif ($Legacy) { 'Legacy' } else { 'Story' }
+if ([int]$Legacy.IsPresent + [int]$Party.IsPresent + [int]$Parity.IsPresent -gt 1) { throw 'Choose one route per recording.' }
+$chapter = if ($Party) { 'Party' } elseif ($Legacy) { 'Legacy' } elseif ($Parity) { 'Parity' } else { 'Story' }
 $encoder = (Get-Command -Name $Ffmpeg -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 $log = Get-Content -Raw -LiteralPath (Join-Path $root ".local\preview-$chapter-$Resolution.log")
 $video = (Resolve-Path -LiteralPath (Join-Path $root ".local\$chapter-$Resolution.avi")).Path

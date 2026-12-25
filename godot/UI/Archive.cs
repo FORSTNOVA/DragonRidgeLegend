@@ -43,8 +43,9 @@ public partial class Main
         _badgeTime = 3.5;
         _badge.Modulate = Colors.White;
         _badge.Show();
+        Play("sfx_ui_achievement");
     }
-    private uint FreshSeed() => _smoke ? 700u : (uint)Random.Shared.NextInt64(0, 1L << 32);
+    private uint FreshSeed() => _smoke ? _testSeed : (uint)Random.Shared.NextInt64(0, 1L << 32);
 
     private void CycleCabinet(bool gallery)
     {
@@ -60,6 +61,7 @@ public partial class Main
         _save = destination;
         if (!ReadCollection(TitleScreen)) return;
         _game = game;
+        Play("sfx_title_start");
         _preserve = true;
         SaveAndShow();
     }
@@ -78,6 +80,7 @@ public partial class Main
         }
         if (!ReadCollection(back)) return;
         _game = loaded;
+        Play("sfx_ui_load");
         _preserve = slot != 0;
         if (_preserve) SaveAndShow();
         else if (Remember()) ShowStage();
@@ -88,6 +91,7 @@ public partial class Main
 
     private void FileProblem(string path, Exception error, Action back)
     {
+        Play("sfx_error");
         GD.PushError($"Cannot access {path}: {error}");
         Confirm("档案操作失败", $"请检查文件内容与读写权限。\n{Path.GetFileName(path)}", "打开目录", () =>
         {
@@ -206,6 +210,7 @@ public partial class Main
                 FileProblem(path, error, Back);
                 return;
             }
+            Play("sfx_ui_save");
             Back();
         }, Back);
     }

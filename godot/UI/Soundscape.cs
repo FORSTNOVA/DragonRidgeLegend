@@ -17,15 +17,18 @@ public partial class Main
     }
 
     private readonly Dictionary<string, Layer> _layers = [];
+    private int _customEffects;
+    private double _duckTime;
+    private float _musicGain = 1;
     private SoundCue _cue = new("", "");
     private readonly List<string> _extensions = [];
     private string[] _extensionLines => _extensions.SelectMany(text =>
         Enumerable.Range(0,(text.Length+51)/52).Select(i => text.Substring(i*52, Math.Min(52, text.Length-i*52)))).ToArray();
     private string _trackStatus => _safeMode ? "安全模式 · 外部音轨已关闭" :
-        _layers.Count == 0 ? "未安装音轨 · 可在 Soundtrack 自行配置" :
-        $"已载入 {_layers.Count} 条音轨 · 未配置的场景保持安静";
+        _layers.Count + _customEffects == 0 ? "未安装音轨 · 可在 Soundtrack 自行配置" :
+        $"已载入 {_layers.Count} 条循环音轨 · {_customEffects} 种自定义音效";
 
-    private static AudioStream ExternalStream(string path)
+    private static AudioStream ExternalStream(string path, bool loop)
     {
         AudioStream? stream = Path.GetExtension(path).ToLowerInvariant() switch
         {
@@ -37,12 +40,12 @@ public partial class Main
         if (stream == null || stream.GetLength() <= 0) throw new InvalidDataException($"Cannot decode audio file {path}.");
         switch (stream)
         {
-            case AudioStreamOggVorbis vorbis: vorbis.Loop = true; break;
-            case AudioStreamMP3 mp3: mp3.Loop = true; break;
+            case AudioStreamOggVorbis vorbis: vorbis.Loop = loop; break;
+            case AudioStreamMP3 mp3: mp3.Loop = loop; break;
             case AudioStreamWav wav:
                 wav.LoopBegin = 0;
                 wav.LoopEnd = (int)Math.Round(wav.GetLength() * wav.MixRate);
-                wav.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
+                wav.LoopMode = loop ? AudioStreamWav.LoopModeEnum.Forward : AudioStreamWav.LoopModeEnum.Disabled;
                 break;
         }
         return stream;
@@ -51,25 +54,48 @@ public partial class Main
     private void LoadPack(string root)
     {
         var cues = SoundCue.ReadPack(root);
-        var cache = new Dictionary<string, AudioStream>(StringComparer.OrdinalIgnoreCase);
+        // Looping belongs to the stream resource. The same file can be assigned to both roles.
+        var cache = new Dictionary<(string Path, bool Loop), AudioStream>();
         foreach (var (name, path) in cues)
         {
-            if (!cache.ContainsKey(path)) cache.Add(path, ExternalStream(path));
-            var player = new AudioStreamPlayer { Name = name, Stream = cache[path], VolumeDb = -80 };
-            AddChild(player);
-            int channel = SoundCue.MusicKeys.Contains(name) ? 1 : 2;
-            _layers.Add(name, new Layer(player, channel));
-            _extensions.Add($"{(channel == 1 ? "音乐" : "环境声")}    {name}    /    {Path.GetFileName(path)}");
+            bool loop = !SoundCue.EffectKeys.Contains(name) && !SoundCue.AlertKeys.Contains(name);
+            var key = (path,loop);
+            if (!cache.TryGetValue(key, out var stream))
+            {
+                stream = ExternalStream(path, loop);
+                cache.Add(key, stream);
+            }
+            int channel = loop ? SoundCue.MusicKeys.Contains(name) ? 1 : 2 : 0;
+            if (loop)
+            {
+                var player = new AudioStreamPlayer { Name = name, Stream = stream, VolumeDb = -80 };
+                AddChild(player);
+                _layers.Add(name, new Layer(player, channel));
+            }
+            else
+            {
+                if (_sounds.TryGetValue(name, out var stock)) stock.Stream = stream;
+                else
+                {
+                    var player = new AudioStreamPlayer { Name = name, Stream = stream, MaxPolyphony = 3 };
+                    AddChild(player);
+                    _sounds.Add(name, player);
+                }
+                _customEffects++;
+            }
+            string type = channel switch { 1 => "音乐", 2 => "环境声", _ => "音效" };
+            _extensions.Add($"{type}    {name}    /    {Path.GetFileName(path)}");
         }
     }
 
     private void SelectSound(string view, string art)
     {
+        StopAlerts(view=="Battle" ? (float)Hero.Health / _game.MaxHealth : 1);
         switch (view)
         {
             case "Title": PlayCue(new("bgm_title","")); break;
             case "Village" or "Map" or "Destination" or "Chapel": PlayCue(_game.SoundFor(art)); break;
-            case "Armory" or "Facility": PlayCue(_game.SoundFor(_game.Town.Art) with { Ambience = "city" }); break;
+            case "Armory" or "Lodge" or "Facility": PlayCue(_game.SoundFor(_game.Town.Art) with { Ambience = "city" }); break;
             case "Relics": PlayCue(_game.SoundFor("Sanctuary")); break;
             case "Battle":
                 var battle = _game.Foe.Key is "netharion" or "fire_lizard" ? "bgm_battle_final" :
@@ -102,6 +128,7 @@ public partial class Main
 
     private void PlayCue(SoundCue cue)
     {
+        TuneScene(_view,_backdrop);
         if (_cue == cue) return;
         _cue = cue;
         foreach (var (key, layer) in _layers)
@@ -118,10 +145,19 @@ public partial class Main
 
     private void FadeChannels(double delta)
     {
+        if (_view=="Battle" && !_locked && !_quiet && _volumes[0]>0) BattleAlerts(delta);
+        float previous = _musicGain * _intensity;
+        _intensity = Mathf.MoveToward(_intensity,_wantedIntensity,(float)delta * .6f);
+        if (_duckTime > 0)
+        {
+            _duckTime = Math.Max(0, _duckTime - delta);
+            _musicGain = _duckTime > 1.65 ? (float)(1 - (1.7 - _duckTime) * 10) :
+                _duckTime > .8 ? .5f : (float)(1 - _duckTime * .625);
+        }
         foreach (var layer in _layers.Values)
         {
             float next = Mathf.MoveToward(layer.Gain, layer.Selected ? 1 : 0, (float)delta / .8f);
-            if (next == layer.Gain) continue;
+            if (next == layer.Gain && (layer.Channel != 1 || previous == _musicGain * _intensity)) continue;
             layer.Gain = next;
             if (next == 0) layer.Player.Stop();
             else ApplyGain(layer);
@@ -131,7 +167,8 @@ public partial class Main
     private void ApplyGain(Layer layer)
     {
         layer.Player.StreamPaused = _quiet || _volumes[layer.Channel] == 0;
-        layer.Player.VolumeDb = Mathf.LinearToDb(Math.Max(.0001f, layer.Gain * _volumes[layer.Channel] / 100f));
+        float gain = layer.Channel == 1 ? layer.Gain * _musicGain * _intensity : layer.Gain;
+        layer.Player.VolumeDb = Mathf.LinearToDb(Math.Max(.0001f, gain * _volumes[layer.Channel] / 100f));
     }
 
     private void ApplyMixer()
@@ -139,7 +176,7 @@ public partial class Main
         foreach (var (key, player) in _sounds)
         {
             if (_quiet || _volumes[0] == 0) player.Stop();
-            else player.VolumeDb = (key == "Click" ? -14 : -9) + Mathf.LinearToDb(_volumes[0] / 100f);
+            else player.VolumeDb = (key == "sfx_ui_confirm" ? -14 : -9) + Mathf.LinearToDb(_volumes[0] / 100f);
         }
         foreach (var layer in _layers.Values) ApplyGain(layer);
     }

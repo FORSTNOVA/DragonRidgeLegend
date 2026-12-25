@@ -29,9 +29,9 @@ game.Do(Errand.Smith);
 game.Do(Errand.Study);
 Check(Math.Abs(game.S.Strength - 7.16) < .001 && game.S.Gold == 60 && game.S.Actions == 6, "mood multiplier");
 game.Do(Errand.Inn);
-Check(game.S.Health == game.MaxHealth && game.InnPrice == 31 && game.S.Gold == 29 && game.S.Actions == 5, "inn");
+Check(game.S.Health == game.MaxHealth && game.InnPrice == 31 && game.InnRest.Gold == 30 && game.S.Gold == 30 && game.S.Actions == 5, "day rest");
 game.Do(Errand.Shop);
-Check(game.PotionPrice == 24 && game.S.Gold == 5 && game.S.Potions == 4 && !game.Can(Errand.Shop), "shop");
+Check(game.PotionPrice == 24 && game.S.Gold == 6 && game.S.Potions == 4 && !game.Can(Errand.Shop), "shop");
 game.Depart();
 Check(game.S.Actions == 3 && game.S.Stage == Stage.Forest && !game.CanGo(game.Area), "one AP charge");
 game.ReadPage();
@@ -133,6 +133,18 @@ try
     throw new Exception("Invalid save accepted");
 }
 catch (JsonException ex) when (ex.Message.Contains("required")) { Check(ex.Message.Contains("Seed"), "reports missing fields"); }
+var night = Adventure.Begin(chapter,700);
+night.ReadPage(true);
+night.Do(Errand.Smith);
+night.S.Health=night.MaxHealth;
+Check(!night.Can(Errand.Lodge) && night.Can(Errand.Inn),"full health may rest on schedule but cannot pay for healing");
+night.S.Health=1;
+night.S.Actions=0;
+Check(!night.Can(Errand.Inn) && night.Can(Errand.Lodge) && night.Greeting("martha").Contains("伤口"),"overnight at zero AP");
+night.Do(Errand.Lodge);
+Check(night.S.Health==night.MaxHealth && night.S.Gold==29 && night.S.Actions==0 && night.S.Fatigue==4 && night.S.Mood==97 &&
+    !night.Can(Errand.Lodge),"overnight heals without schedule rewards");
+OriginalCases.Verify(chapter,path,Check);
 SaveBoundary.Verify(chapter,path,Check);
 ExtensionCases.Verify(path, Check);
 Tactics.Verify(chapter, path, Check);

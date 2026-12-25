@@ -36,6 +36,10 @@ static class ExtensionCases
             check(SoundCue.MusicKeys.Contains(cue.Music) && SoundCue.AmbienceKeys.Contains(cue.Ambience),
                 "unmapped destination audio " + art);
         }
+        check(SoundCue.SpecialCues.Count == 38 && SoundCue.SpecialCues.All(p =>
+            Adventure.KnownAbility(p.Key) && SoundCue.EffectKeys.Contains(p.Value)) &&
+            normal.Chapter.Foes.Where(m => m.Special != "0").All(m => SoundCue.SpecialCues.ContainsKey(m.Special)),
+            "all enemy special sound cues");
         var nights = new Dictionary<string,string>
         {
             ["Ashford"]="ashford_village", ["Boulder"]="boulder_town", ["Luminara"]="luminara_city",
@@ -69,9 +73,50 @@ static class ExtensionCases
         }
         Write(a+manifest, new JsonObject { ["version"]="1", ["priority"]=20, ["files"]=files }.ToJsonString());
         var catalog = Load();
-        check(tables.Count == 20 && catalog.Variant == "" && catalog.Chapter.World.Scenes["level_4"].Lines
+        check(tables.Count == 25 && catalog.Variant == "" && catalog.Chapter.World.Scenes["level_4"].Lines
             .SequenceEqual(normal.Chapter.World.Scenes["level_4"].Lines), "unchanged rows keep the original campaign and text");
-        Write(a+manifest,"""{"version":"1","priority":20,"files":["config/EnemyTemplateConfig.json","config/WeaponConfig.json","config/LocalText_zh-CN.json","config/HeroConfig.json","config/SkillConfig.json","config/SkillEffects.json","config/InnConfig.json","config/GameParams.json","config/ActivityConfig.json","config/FatigueMoodConfig.json"]}""");
+        Write(a+manifest,"""{"version":"1","priority":20,"files":["config/LevelNarrative.json","config/TownNarrative.json","config/LocalText_zh-CN.json"]}""");
+        Write(a+"config/LevelNarrative.json","""{"4":{"text":"<b>剑上的火光。</b><br>铁匠点头。<br>大门开了。"}}""");
+        Write(a+"config/TownNarrative.json","""{"ashford":[{},{},{},{},{"text":"春天。<br/>雨停了。"}],"_global_completed":"{townName}的春天。"}""");
+        string first = new('山',81);
+        string story = first + "峰。"+new string('雪',68);
+        Write(a+"config/LocalText_zh-CN.json", $$$"""
+            {"dialogue_hans_level4_text":{"zh-CN":"开炉吧。"},
+             "cinematic_hero_blade_glow":{"zh-CN":"光起。<br>剑鸣。"},
+             "dialogue_hans_hero_blade_text":{"zh-CN":"{{{story}}}"},
+             "narrative_dragon_defeat":{"zh-CN":"归来。"},
+             "choice_greet_friendly":{"zh-CN":"你好。"}}
+            """);
+        var written = Load();
+        var episodes = written.Chapter.World.Scenes;
+        check(written.Variant.Length==16 && written.Chapter.World.Replies[0]=="你好。" &&
+            episodes["level_4"].Lines.Select(l=>l.Body).SequenceEqual(["剑上的火光。","铁匠点头。","大门开了。","开炉吧。"]) &&
+            written.Chapter.Conversations[1].Lines["hero_level_4"]=="开炉吧。", "shared text and changed page count");
+        var blade = episodes["blade"].Lines;
+        check(blade.Length==4 && blade[0].Voice=="铁匠汉斯" && blade[1].Voice==blade[0].Voice &&
+            blade[0].Body==first+"峰。" && blade[0].Body+blade[1].Body==story &&
+            blade[2]==new Dialogue("旁白","光起。") && blade[3]==new Dialogue("旁白","剑鸣。") &&
+            episodes["dragon_win"].Lines.Single().Body=="归来。", "two growing passages and a shorter ending");
+        var visit = Adventure.Begin(written.Chapter,700);
+        visit.ReadPage(true);
+        visit.ReadTown("ashford_rumor_4");
+        visit.ReadPage();
+        visit.Save(file);
+        var restored = Adventure.Load(written.Chapter,file);
+        check(restored.S.Page==1 && restored.Pages[1].Body=="雨停了。" &&
+            episodes["evermore"].Lines.Single().Body=="阿什福德村的春天。","modded town text and page reload");
+        restored.ReadPage();
+        check(restored.S.Stage==Stage.Village && restored.Known("ashford_rumor_4"),"modded town exit and history");
+        Write(a+"config/LevelNarrative.json","""{"4":{"text":"<br>"}}""");
+        Reject(()=>Load(),"Empty narrative");
+        Write(a+"config/LevelNarrative.json","""{"4":{"quest":"other"}}""");
+        Reject(()=>Load(),"Structural field");
+        Write(a+"config/LevelNarrative.json","""{"4":{"text":"旧炉。"}}""");
+        Write(a+"config/TownNarrative.json","""{"ashford":[{"text":"无效"}]}""");
+        Reject(()=>Load(),"Structural field");
+        Console.WriteLine("PASS story mods, chapter pagination, double edits, town and journal reload, structural rejection");
+        Write(a+manifest,"""{"version":"1","priority":20,"files":["config/EnemyTemplateConfig.json","config/WeaponConfig.json","config/LocalText_zh-CN.json","config/HeroConfig.json","config/SkillConfig.json","config/SkillEffects.json","config/InnConfig.json","config/GameParams.json","config/ActivityConfig.json","config/FatigueMoodConfig.json","config/CalendarEvents.json"]}""");
+        Write(a+"config/CalendarEvents.json","""{"event_birthday":{"trigger":{"month":3,"week":1}},"event_winter_solstice":{"trigger":{"season":"spring","week":1}}}""");
         Write(a+"config/EnemyTemplateConfig.json","""{"shadow_slime":{"hp":35,"gold":[31,37]}}""");
         Write(a+"config/WeaponConfig.json","""{"weapon_1":{"cost":"22","atkBonus":"10"}}""");
         Write(a+"config/LocalText_zh-CN.json","""{"weapon_name_wooden_sword":{"zh-CN":"试炼木剑"},"cinematic_intro_01":{"zh-CN":"再见，故乡。"}}""");
@@ -98,6 +143,8 @@ static class ExtensionCases
         trainee.Train("magic");
         check(trainee.G.MagicScore == 18 && trainee.S.Actions == 8, "modded course scores and action cost");
         var game = Adventure.Begin(chapter,700);
+        check(game.Occasions(0).Select(o=>o.Key).SequenceEqual(["birthday","winter_solstice"]) &&
+            !game.Occasions(36).Any(o=>o.Key=="winter_solstice"), "calendar month and season mod rules");
         check(game.S.Gold == 80 && game.Pages[0].Body == "再见，故乡。" && game.InnPrice==21, "modded intro and inn");
         game.ReadPage(true);
         game.BuyWeapon(1);
@@ -110,6 +157,25 @@ static class ExtensionCases
         check(blow.Damage>=80 && game.S.Report is { Outcome: Outcome.Victory }, "modded damage in battle");
         Write(a+"config/ActivityConfig.json","""{"act_work_blacksmith":{"costAP":"1","rewards":{"gold":"44","stats":{"STR":"1"}}},"act_study_magic":{"costAP":"1","rewards":{"courseScore":"18"}}}""");
         Write(a+"config/FatigueMoodConfig.json","""{"fatigueTiers":{"fresh":{"eff":1.5}}}""");
+        Write(b+manifest,"""{"version":"2","priority":2,"files":["ShopConfig.json"]}""");
+        Write(b+"ShopConfig.json","""{"shop_blacksmith":{"weaponPool":"weapon_4|weapon_1","armorPool":"armor_3|armor_1"}}""");
+        var shop = Adventure.Begin(Load().Chapter,700);
+        shop.ReadPage(true);
+        check(shop.WeaponStock.SequenceEqual([4,1]) && shop.ArmorStock.SequenceEqual([3,1]) &&
+            ChapterRoute.ArmorUpgrade(shop)==1, "shop stock filtered and reordered without changing equipment IDs");
+        shop.S.Gold = 2000;
+        foreach (var request in new Action[] { () => shop.BuyWeapon(2), () => shop.BuyArmor(2) })
+        {
+            try { request(); throw new Exception("Bought item not in store."); }
+            catch (InvalidOperationException error) { check(error.Message.Contains("Cannot buy") && shop.S.Gold == 2000, "unlisted purchase rejected"); }
+        }
+        shop.BuyArmor(1);
+        check(ChapterRoute.ArmorUpgrade(shop) == 3, "skip unavailable intermediate armor");
+        foreach (string list in new[] { "weapon_4|weapon_4", "weapon_4|weapon_5", "weapon_1|weapon_3" })
+        {
+            Write(b+"ShopConfig.json", new JsonObject { ["shop_blacksmith"] = new JsonObject { ["weaponPool"]=list } }.ToJsonString());
+            Reject(()=>Load(),"ShopConfig");
+        }
         Write(b+manifest,"""{"version":"2","priority":2,"files":["../outside.json"]}""");
         Reject(()=>Load(),"../outside");
         check(Load(true).Variant == "" && Load(true).Chapter.Foes[0].Hp==18, "safe mode refuses to inspect invalid packages");
@@ -130,6 +196,10 @@ static class ExtensionCases
         Reject(()=>Load(),"Dawn.png");
         Write("Soundtrack/manifest.json","""{"bgm_title":"title.ogg"}""");
         Reject(()=>SoundCue.ReadPack(dir),"title.ogg");
+        Write("Soundtrack/manifest.json","""{"sfx_guard":"empty.wav"}""");
+        Reject(()=>SoundCue.ReadPack(dir),"sfx_guard");
+        Write("Soundtrack/manifest.json","""{"sfx_slash":"missing.wav"}""");
+        Reject(()=>SoundCue.ReadPack(dir),"missing.wav");
         Write("Soundtrack/manifest.json","""{"bgm_x":"title.ogg"}""");
         Reject(()=>SoundCue.ReadPack(dir),"bgm_x");
         Write("Soundtrack/manifest.json","""{"forest":"../source.wav"}""");

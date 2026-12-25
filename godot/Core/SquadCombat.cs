@@ -79,12 +79,12 @@ public sealed partial class Adventure
         return ally.Cooldown > 0 ? $"冷却 {ally.Cooldown}" : "";
     }
 
-    public Exchange Assist(string key, bool rear = false)
+    public Exchange Assist(string key, bool rear = false, int guard = 0)
     {
         var reason = AssistReason(key);
         if (reason != "" || rear && !CanReachBack(key))
             throw new InvalidOperationException($"Illegal assist by {key}, rear={rear}: {reason}.");
-        return Resolve(Move.Assist, key, rear);
+        return Resolve(Move.Assist, key, rear, guard);
     }
 
     private void TickAllies()
@@ -136,15 +136,13 @@ public sealed partial class Adventure
         return log;
     }
 
-    private int ReceiveBlow(string target, int damage, string action, bool rear, ref string log, ref bool phaseChanged,
+    private int ReceiveBlow(string target, Blow hit, string action, TurnEvents? primary, ref string log, ref bool phaseChanged,
         Hatchling? guard = null)
     {
-        int blocked = 0;
+        int damage = hit.Damage;
         if (target == "hero")
         {
-            blocked = Math.Min(Team.Shield, damage);
-            Team.Shield -= blocked;
-            damage -= blocked;
+            Team.Shield -= hit.Blocked;
             S.Health -= damage;
             Battle.Energy += Math.Min(Rules.EnergyGainOnHitMax, (int)(damage * Rules.EnergyGainOnHitRatio));
             log += "。" + action + (damage > 0 ? $"造成 {damage} 点伤害" : "");
@@ -152,15 +150,14 @@ public sealed partial class Adventure
         else
         {
             var ally = Team.Allies[target];
-            damage = ReceivedBy(target,damage);
             if (Inspired(target)) log += "。王者鼓舞，受伤降低三成";
             ally.Hp = Math.Max(0, ally.Hp - damage);
             log += $"。{action}击中{Member(target).Name} -{damage}";
         }
         // Only the front enemy can inflict statuses. The two reserve enemies
         // use ordinary attacks or the bandit's armor-piercing ambush.
-        if (!rear) log += OnHit(damage, target);
-        if (blocked > 0) log += $"，护盾吸收 {blocked}";
+        if (primary != null) log += OnHit(hit.Raw, target, primary);
+        if (hit.Blocked > 0) log += $"，护盾吸收 {hit.Blocked}";
         if (target != "hero")
         {
             if (Team.Allies[target].Hp == 0) log += "，倒下";
@@ -168,11 +165,11 @@ public sealed partial class Adventure
         else
         {
             if (S.Health <= 0) ProtectHero(ref log);
-            if (Has("con_t3_thorns") && damage > 0 && (rear || Battle.Health > 0))
+            if (Has("con_t3_thorns") && damage > 0 && (primary == null || Battle.Health > 0))
             {
                 int thorns = Math.Max(1, damage / 10);
                 if (guard != null) DamageGuard(guard, thorns);
-                else if (rear) DamageRear(thorns);
+                else if (primary == null) DamageRear(thorns);
                 else phaseChanged = ChangePhase(thorns);
                 log += $"，反伤 {thorns}";
             }
@@ -193,7 +190,7 @@ public sealed partial class Adventure
         string action = Rear.Name + (ambush ? "伏击" : "追击");
         int defense = TargetDefense(target, guarding);
         int power = ambush ? FoePower(Rear.Attack) * 2 - defense / 2 : FoePower(Rear.Attack) + Draw(bandit ? 4 : 3) - defense;
-        int damage = ReceiveBlow(target, ExposureDamage(target,Math.Max(1,power)), action, true, ref log, ref phaseChanged);
+        int damage = ReceiveBlow(target, CalculateHit(target,Math.Max(1,power),false), action, null, ref log, ref phaseChanged);
         return new(target, action, damage, false);
     }
 

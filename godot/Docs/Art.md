@@ -206,3 +206,15 @@ Single full body side-view battle sprite on a completely transparent background 
 ### [Patrol.png](../Art/Patrol.png)
 
 An original fantasy RPG sprite atlas, ONE widescreen 2:1 transparent PNG sheet of TWO completely separate full-body side-view enemy sprites, each looking towards the LEFT. For a hand-painted classic fantasy storybook RPG. Premium 2D Japanese tactical RPG sprites with a slightly exaggerated proportion for readability at 150 pixels, confident dark teal ink outlines, warm ochre highlights and jewel-tone watercolor shading, sharp clean silhouettes, vivid color contrast. Keep fully transparent background (real alpha). Both characters on the same horizontal ground line at 90% canvas height. Exactly two distinct cutouts, one precisely centered in EACH HALF of the wide sheet. Completely empty central transparent gutter, no touching, no overlapping. LEFT HALF centered at 25% x, full body including boots and bow: a mysterious wandering adult ranger in weathered dark pine-green hood and teal torn cloak flowing to the right, ochre leather armor, a quiver and a carved short recurve bow drawn toward the LEFT with a violet tipped arrow. Face in shadow under hood. No gore. RIGHT HALF centered at 75% x: a smaller stocky wild wolf cub crouched, full animal from nose to tail with scruffy indigo fur, small spiky amethyst crystal clusters on its back, bright wary violet eyes, ears pointed, bushy tail raised behind it to the right, four paws, canine anatomy. Make it more compact and shorter in height than the archer. Both feet grounded at the SAME baseline. Both stay well within their own half. No backdrop or ground, no floating effects, no shadows on ground, no halos, no name labels, no boxes, no text, no logos or framing. Preserve generous 6% empty transparent margin at the edges. Entire figure and weapon in frame.
+
+## 四季篇 0.5.0
+
+技能演出取自原项目的 `DragonRidgeLegend_Data/StreamingAssets/assets/skillvfx/`。对应表为 `GeneratedData/SkillCinematicConfig.json`。运行 `.\Tools\Clips.ps1 -Ffmpeg ffmpeg.exe` 可将视觉流转为 1280 × 720 的 Ogg Theora，逐段做完整解码检查。没有导入视频音轨。
+
+| 源文件 | 游戏中对应的战技 |
+| --- | --- |
+| skill_dragon_awakening.mp4 | 龙魂觉醒 |
+| skill_last_stand.mp4 | 绝地反击及强化 |
+| skill_legend_strike_2k.mp4 | 传说一击 |
+
+Godot 使用 VideoStreamPlayer 在游戏内播放。原版三个演出共用现有技能映射，光照、停顿和震动参数可由模组调整。季节和天气由 `UI/Atmosphere.cs` 绘制，战技、护盾、祈福和持续伤害的短特效见 `UI/AbilityFlare.cs`。选择减少动效可停用动态效果。

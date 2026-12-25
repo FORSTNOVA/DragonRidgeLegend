@@ -17,15 +17,17 @@ public sealed partial class Adventure
         + Data.Levels.Take(S.Level).Sum(r => r.Health) + BonusHealth;
     public int MaxHealth => BaseHealth * (Joined("silverwing") ? 125 : 100) / 100;
     private int BaseAttack => Data.Hero.Attack + (int)(Stat(0) * .7) + Data.Levels.Take(S.Level).Sum(r => r.Attack)
-        + (WeaponTier > 0 ? Map.Weapons[WeaponTier-1].Bonus : 0) + BonusAttack;
-    public int Attack => BaseAttack * (Joined("adrian") ? 110 : 100) / 100 * (G.Blessings > 0 ? 110 : 100) / 100;
+        + WeaponBonus + BonusAttack;
+    private int ArmedAttack => BaseAttack * (Joined("adrian") ? 110 : 100) / 100;
+    private int Bless(int attack) => G.Blessings > 0 ? (int)(attack * 1.1) : attack;
+    public int Attack => Bless(ArmedAttack);
     private int BaseDefense => (int)(Stat(2) * .3) + Data.Levels.Take(S.Level).Sum(r => r.Defense)
-        + (P.Armor > 0 ? Map.Armor[P.Armor - 1].Bonus : 0) + BonusDefense;
+        + ArmorBonus + BonusDefense;
     public int Defense => BaseDefense * (100 + (Joined("mordred") ? 15 : 0) +
         (Joined("alwyn") && HeroFront ? 10 : 0)) / 100;
     public int PotionHeal => (int)(MaxHealth * Data.PotionRatio);
-    public int Month => (S.Week / 4 + 2) % 12 + 1;
-    public int Year => (S.Week / 4 + 2) / 12 + 1;
+    public int Month => MonthAt(S.Week);
+    public int Year => YearAt(S.Week);
     public string Season => Month switch { >= 3 and <= 5 => "春", >= 6 and <= 8 => "夏", >= 9 and <= 11 => "秋", _ => "冬" };
     public string Date => $"第 {Year} 年   {Season}  ·  {Month} 月   第 {S.Week % 4 + 1} 周";
     public Dialogue[] Pages => S.Stage switch
@@ -70,7 +72,7 @@ public sealed partial class Adventure
         if (!Enum.IsDefined(s.Stage) || s.Level < 1 || s.Level > chapter.Levels.Length ||
             s.Experience < 0 || s.Experience >= game.Rank.Experience || s.Health < 1 || s.Health > game.MaxHealth ||
             s.Gold < 0 || s.Potions < 0 || s.Potions > chapter.PotionLimit || s.Actions < 0 || s.Actions > s.Budget ||
-            s.Budget is < 3 or > 12 || s.Week < 0 || s.Mood is < 0 or > 100 || s.Fatigue is < 0 or > 100 ||
+            s.Budget is < 3 or > 12 || s.Week is < 0 or > int.MaxValue - 50 || s.Mood is < 0 or > 100 || s.Fatigue is < 0 or > 100 ||
             s.Strength < 5 || s.Constitution < 5 || s.Visits < 0 || s.Wins < 0 || s.Wins > s.Visits ||
             (s.Stage == Stage.Battle) != (s.Fight != null) || (s.Stage == Stage.Report) != (s.Report != null) ||
             s.Page < 0 || s.Page >= (s.Stage is Stage.Opening or Stage.Forest or Stage.Growth or Stage.Story ? game.Pages.Length : 1))
@@ -116,7 +118,7 @@ public sealed partial class Adventure
         }
     }
 
-    private double TrainingFactor =>
+    public double TrainingFactor =>
         FatigueTier.Rate * MoodTier.Rate *
         (1 + TrainingBonus / 100d);
 
@@ -124,7 +126,8 @@ public sealed partial class Adventure
     {
         Errand.Smith => S.Actions >= SmithJob.Cost && S.Fatigue < 80,
         Errand.Study => S.Actions >= Data.Schedule.Jobs["combat"].Cost && S.Fatigue < 80,
-        Errand.Inn => S.Actions >= InnRest.Cost && S.Gold >= InnPrice,
+        Errand.Inn => S.Actions >= InnRest.Cost && S.Gold >= InnRest.Gold,
+        Errand.Lodge => S.Health < MaxHealth && S.Gold >= InnPrice,
         Errand.Shop => S.Gold >= PotionPrice && S.Potions < Data.PotionLimit,
         Errand.NextWeek => true,
         _ => throw new ArgumentOutOfRangeException(nameof(task))
@@ -154,10 +157,17 @@ public sealed partial class Adventure
                 break;
             case Errand.Inn:
                 S.Actions -= InnRest.Cost;
-                S.Gold -= InnPrice;
+                S.Gold -= InnRest.Gold;
                 S.Health = MaxHealth;
                 RestAndMood(InnRest.Fatigue, InnRest.Mood);
                 Announce($"在旅店睡了个好觉。生命已回满，疲劳 {InnRest.Fatigue:+0;-0;0}，心情 {InnRest.Mood:+0;-0;0}。");
+                InnDream();
+                break;
+            case Errand.Lodge:
+                int price = InnPrice, restored = MaxHealth - S.Health;
+                S.Gold -= price;
+                S.Health = MaxHealth;
+                Announce($"在{Data.Schedule.InnName}过夜，花费 {price} 金，恢复 {restored} 点生命。");
                 InnDream();
                 break;
             case Errand.Shop:
@@ -189,7 +199,9 @@ public sealed partial class Adventure
         if (report.Outcome == Outcome.Victory) AfterVictory(report);
         else
         {
-            if (report.Outcome == Outcome.Defeat) Schedule("revival");
+            // The goddess revives the hero after every defeat. EndScene records
+            // one history entry even when the player has seen this scene before.
+            if (report.Outcome == Outcome.Defeat) P.Queue.Add("revival");
             PlayQueue(Stage.Village);
         }
     }

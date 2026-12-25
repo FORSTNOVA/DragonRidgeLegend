@@ -64,18 +64,28 @@ public sealed partial class Adventure
         _ => throw new ArgumentOutOfRangeException(nameof(Battle.Intent))
     };
 
-    public int Incoming(bool guarding) => TargetKey == "hero" ? Math.Max(0, RawDamage(guarding) - Team.Shield) :
-        ReceivedBy(TargetKey, RawDamage(guarding));
+    public int Incoming(bool guarding) => DamageAgainst(TargetKey,guarding).Damage;
 
     private int TargetDefense(string target, bool guarding) => target == "hero" ?
         DefenseNow + (guarding ? GuardBonus : 0) :
         Member(target).Defense * (Joined("alwyn") && InFront(target) ? 110 : 100) / 100;
 
-    private int RawDamage(bool guarding) => DamageAgainst(TargetKey,guarding);
+    private readonly record struct Blow(int Raw, int Blocked, int Damage);
 
-    private int DamageAgainst(string target, bool guarding)
+    // Use the same order for the forecast and the hit. A critical amplifies
+    // only the damage left after absorption. Life steal reads the raw hit.
+    private Blow CalculateHit(string target, int power, bool critical)
     {
-        if (Battle.Power == 0) return 0;
+        int raw = ExposureDamage(target,power);
+        int blocked = target == "hero" ? Math.Min(Team.Shield,raw) : 0;
+        int damage = raw - blocked;
+        if (critical) damage = (int)(damage * Rules.EnemyCritMultiplier);
+        return new(raw,blocked,ReceivedBy(target, damage));
+    }
+
+    private Blow DamageAgainst(string target, bool guarding)
+    {
+        if (Battle.Power == 0) return new(0,0,0);
         int defense = TargetDefense(target, guarding);
         int percent = Battle.Intent switch
         {
@@ -84,7 +94,7 @@ public sealed partial class Adventure
             _ => 100
         };
         int value = Math.Max(1, Battle.Power - defense * percent / 100);
-        return ExposureDamage(target,Battle.Intent == Intent.Critical ? (int)(value * Rules.EnemyCritMultiplier) : value);
+        return CalculateHit(target,value,Battle.Intent == Intent.Critical);
     }
 
     private bool ValidIntent(Encounter battle) => battle.Intent switch
@@ -135,7 +145,7 @@ public sealed partial class Adventure
         }
     }
 
-    private string OnHit(int damage, string target)
+    private string OnHit(int damage, string target, TurnEvents events)
     {
         var b = Battle;
         if (b.Intent == Intent.Frenzy)
@@ -150,16 +160,18 @@ public sealed partial class Adventure
         }
         if (b.Intent is not (Intent.Special or Intent.Poison)) return "";
         var ability = Specials[Foe.Special];
-        if (target == "hero" && (ability.Poison > 0 || ability.Stuns) && Resistance > 0 && Roll() < Resistance)
-            return "，抵抗了异常";
+        // These specials inflict fixed turns in battle_system. Will shortens
+        // the dragon's timed effects through status_effects instead.
         if (ability.Poison > 0)
         {
+            events.Poisoned = true;
             if (target == "hero") b.Poison += ability.Poison;
             else Team.Allies[target].Poison += ability.Poison;
             return "，中毒";
         }
         if (ability.Stuns)
         {
+            events.Stunned = true;
             if (target == "hero") Effects.Stun = 1;
             else Team.Allies[target].Stun = 1;
             return "，眩晕一回合";

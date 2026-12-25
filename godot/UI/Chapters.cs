@@ -7,6 +7,20 @@ namespace DragonRidge;
 
 public partial class Main
 {
+    private void LaunchChapter(System.Func<Chapter,Adventure> route, string file)
+    {
+        Adventure game;
+        try { game = route(_data); }
+        catch (System.InvalidOperationException error) when (_variant.Length > 0)
+        {
+            GD.PushError($"DRL_ROUTE_FAIL {_variant}: {error}");
+            Confirm("无法抵达试玩地点", "当前模组下的固定路线未能走通。存档未改动。\n请检查模组设置或自行开始旅程。",
+                "查看模组", () => Addons(false,0), Chapters);
+            return;
+        }
+        StartJourney(game,file);
+    }
+
     private void Chapters()
     {
         Modal("Chapters", 1168, 710);
@@ -14,25 +28,12 @@ public partial class Main
         Center("1 至 6 和险境决战共用章节试玩档。正常旅程、同伴试玩各自独立。", 209, 146, 1022, 37, 19, Cream);
         bool previous = File.Exists(_trialSave);
 
-        void Start(System.Func<Chapter,Adventure> route, string file)
-        {
-            Adventure game;
-            try { game = route(_data); }
-            catch (System.InvalidOperationException error) when (_variant.Length > 0)
-            {
-                GD.PushError($"DRL_ROUTE_FAIL {_variant}: {error}");
-                Confirm("无法抵达试玩地点", "当前模组下的固定路线未能走通。存档未改动。\n请检查模组设置或自行开始旅程。",
-                    "查看模组", () => Addons(false,0), Chapters);
-                return;
-            }
-            StartJourney(game,file);
-        }
         void SelectChapter(string name, System.Func<Chapter,Adventure> route)
         {
             if (previous)
                 Confirm("前往" + name, "上一次的章节试玩自动档将移至备份。\n正常旅程和同伴试玩都会保留。",
-                    "确认出发", () => Start(route, _trialSave), Chapters);
-            else Start(route, _trialSave);
+                    "确认出发", () => LaunchChapter(route, _trialSave), Chapters);
+            else LaunchChapter(route, _trialSave);
         }
         Btn("Showdown", "险境决战   ·   8", 1016, 88, 230, 54,
             () => SelectChapter("险境决战", ChapterRoute.Showdown), false, 20, true, Key.Key8);
@@ -55,7 +56,7 @@ public partial class Main
         Line(194, 640, 1052);
         Btn("Back", "返回标题", 194, 663, 188, 56, TitleScreen, false, 20, true, Key.Escape);
         bool squad = File.Exists(_partySave);
-        void Patrol() => Start(CompanionRoute.Start, _partySave);
+        void Patrol() => LaunchChapter(CompanionRoute.Start, _partySave);
         Btn("TrialParty", squad ? "重玩同伴篇" : "同伴试玩   ·   山道伏击", 407, 663, squad ? 242 : 518, 56, () =>
         {
             if (squad) Confirm("同伴试玩", "重新开始会备份上次的同伴试玩进度。\n正常旅程和章节档都会保留。", "重新开始", Patrol, Chapters);

@@ -1,7 +1,7 @@
 // Read the original Electron project's tables and scripts without executing them.
 const fs = require("fs");
 const path = require("node:path");
-module.exports = function world({read, d, text, chapter, project}) {
+module.exports = function world({read, d, text, chapter, project, pageSources}) {
     const s = key => read("GeneratedData_Story/" + key);
     const js = name => fs.readFileSync(path.join(project, "../src", name + ".js"), "utf8");
     const story = name => Object.values(s("StoryGraph/Story_" + name))[0];
@@ -29,10 +29,12 @@ module.exports = function world({read, d, text, chapter, project}) {
     const speeches = {narrator:"旁白", npc_elder_allen:"艾伦长老",npc_hans:"铁匠汉斯",npc_elena:"艾琳娜",
         npc_mordred:"莫德雷德",npc_netharion:"奈萨里奥",npc_mystery_voice:"神秘的声音"};
     const sceneText = node => {
-        if (node.type === "cutscene") return narrative(text(node.textKey));
-        if (node.type !== "dialogue" || !Object.hasOwn(speeches,node.speaker)) throw Error(JSON.stringify(node));
-        const key = Object.hasOwn(dialogue,node.textKey) ? dialogue[node.textKey].textKey : node.textKey;
-        return page(speeches[node.speaker],text(key));
+        const cutscene=node.type==="cutscene";
+        if (!cutscene && (node.type!=="dialogue" || !Object.hasOwn(speeches,node.speaker))) throw Error(JSON.stringify(node));
+        const key = !cutscene && Object.hasOwn(dialogue,node.textKey) ? dialogue[node.textKey].textKey : node.textKey;
+        const lines=page(cutscene?"旁白":speeches[node.speaker],text(key));
+        for (const line of lines) pageSources.set(line,key);
+        return lines;
     };
     const scenes = {};
     function add(id,heading,bg,lines) {
@@ -251,8 +253,8 @@ module.exports = function world({read, d, text, chapter, project}) {
         Level:13,Art:"Dream",Cost:2,Secret:true,Scale:1,
         Groups:pools.dream_realm.formations.map(x=>({Weight:x.weight,Members:x.front.concat(x.back).map(index)}))});
     const mission=Object.values(s("QuestConfig")).map(x=>({Key:x.questKey,Name:text(x.nameKey),Brief:text(x.descKey)}));
-    const armor=Object.values(d("ArmorConfig")).map(x=>({Name:text(x.nameKey),Price:+x.cost,Bonus:+x.defBonus}));
-    const weapons=Object.values(d("WeaponConfig")).map(x=>({Name:text(x.nameKey),Price:+x.cost,Bonus:+x.atkBonus}));
+    const armor=Object.entries(d("ArmorConfig")).map(([Id,x])=>({Id,Name:text(x.nameKey),Description:text(x.descKey),Price:+x.cost,Bonus:+x.defBonus}));
+    const weapons=Object.entries(d("WeaponConfig")).map(([Id,x])=>({Id,Name:text(x.nameKey),Description:text(x.descKey),Price:+x.cost,Bonus:+x.atkBonus}));
     return {Towns:towns,Regions:regions,Scenes:scenes,Endings:endings,Quests:mission,Armor:armor,
         Weapons:weapons,
         Replies:elena.nodes.node_leo_response.choices.map(c=>text(c.textKey).replaceAll('"',""))};

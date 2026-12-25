@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 namespace DragonRidge;
 
@@ -10,9 +11,9 @@ public sealed partial class Adventure
         {
             if (S.Stage == Stage.Report) return "战斗已结束，可点开下方任意一条记录回顾详情。";
             if (Stat(3) < 30) return "智力达到 30 时可看穿前排敌人的防御、闪避和招式。";
-            static string Profile(Monster m, int defense) =>
-                $"{m.Name}    防御 {defense}    闪避 {Math.Min(1, .05 + m.Dodge):0.#%}    {AbilityName(m)}";
-            string front = Airborne ? $"前排  火蜥蜴 ×{Dragon.Guards.Count}    防御 {GuardDefense}    生命 {EscortHealth}" :
+            string Profile(Monster m, int defense) =>
+                $"{m.Name}    防御 {defense}    闪避 {Math.Min(1, Rules.DodgeBaseChance + m.Dodge):0.#%}    {AbilityName(m)}";
+            string front = Airborne ? $"前排  火蜥蜴 ×{Dragon.Guards.Count}    防御 {string.Join(" · ", Dragon.Guards.Select(DefenseOf))}    生命 {EscortHealth}" :
                 (HasRear ? "前排  " : "") + Profile(Foe, EnemyDefense);
             if (!HasRear) return front;
             return front + "\n" + (Stat(3) >= 60 ? "后排  " + (Airborne ? Profile(Foe, EnemyDefense) : Profile(Rear, Rear.Defense)) : "智力达到 60 时可进一步洞察后排。");

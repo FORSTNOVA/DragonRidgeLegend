@@ -101,8 +101,21 @@ module.exports = function guild({read, text, project, chapter}) {
             {Voice:"旁白",Body:"对方似乎有什么话想对你说……"},{Voice:Name,Body:confide}]};
     }
     if(Residents.length!==34 || Residents.map(r=>r.Key).join()!==Object.keys(extra).join())throw Error("Check resident portraits.");
-    const Calendar = Object.values(read("GeneratedData/CalendarEvents")).map(event=>({Key:event.key,Name:text(event.nameKey),
-        Description:Object.hasOwn(event,"descKey") ? text(event.descKey) : ""}));
+    const firstMonth = {spring:3, summer:6, autumn:9, winter:12};
+    const Calendar = Object.values(read("GeneratedData/CalendarEvents")).map(event=>{
+        const t = event.trigger;
+        const keys = Object.keys(t).sort().join();
+        if(!["month,week,year","month,week","totalWeeks","season,week"].includes(keys) ||
+            "season" in t && !Object.hasOwn(firstMonth,t.season))throw Error("Unknown date rule "+event.key);
+        return {
+            Key:event.key, Name:text(event.nameKey), Description:"descKey" in event ? text(event.descKey) : "",
+            Year:"year" in t ? t.year : null,
+            Month:"season" in t ? firstMonth[t.season] : "month" in t ? t.month : null,
+            Week:"week" in t ? t.week : null,
+            Total:"totalWeeks" in t ? t.totalWeeks : null,
+            Gate:"conditionFlag" in event ? event.conditionFlag : null
+        };
+    });
     const Passives=Object.fromEntries(Object.values(read("GeneratedData/SkillConfig"))
         .filter(s=>s.category==="passive").map(s=>[s.effect,{
             Name:text(s.nameKey),Description:text(s.descKey),Level:+s.unlockLevel,Value:s.value

@@ -48,24 +48,21 @@ public sealed partial class Adventure
     public double CritChance => Rules.CritChanceBase + Stat(1) * .001 + (Has("agi_t2_keen_edge") ? .05 : 0) + (Has("cross_duelist") ? .03 : 0);
     public double DodgeChance => Rules.DodgeBaseChance + Stat(1) * .0008 + PassiveValue("dodgeBonus") + (Has("agi_t1_shadow_step") ? .03 : 0) +
         (Has("agi_t3_phantom") ? .08 : 0) + (Has("cross_warrior") ? .03 : 0);
-    public double SpellBonus => (Stat(3)-5) * .005 + (Has("str_t3_legend_blade") ? .15 : 0) +
-        (Has("cross_sage") ? .10 : 0) + (Joined("lina") ? .10 : 0);
-    public double Resistance => (Stat(5)-5) * .008 + (Has("wil_t1_blood_fury") ? .05 : 0) +
+    private double SkillTalentBonus => (Has("str_t3_legend_blade") ? .15 : 0) + (Has("cross_sage") ? .10 : 0);
+    public double SpellBonus => (1 + Stat(3) * .005) * (1 + SkillTalentBonus) * (Joined("lina") ? 1.10 : 1) - 1;
+    public double Resistance => Stat(5) * .008 + (Has("wil_t1_blood_fury") ? .05 : 0) +
         (Has("cross_duelist") ? .05 : 0) + (Has("cross_sage") ? .05 : 0);
     public int SecondChances => (int)PassiveValue("deathSave") +
         (Has("wil_t3_undying") ? 1 : 0) + (Has("cross_warden") ? 1 : 0);
     public int ShieldCapacity => (int)(MaxHealth * PassiveValue("combatShield"));
-    private int ScaleDamage(int amount, bool spell)
+    private int ScaleDamage(int amount)
     {
-        double bonus = Has("ult_legend_hero") ? .1 : 0;
         if (S.Health * 10 <= MaxHealth * 4)
         {
-            if (Has("wil_t2_berserker")) bonus += .2;
-            if (Has("wil_t3_undying")) bonus += .1;
+            double fury = (Has("wil_t2_berserker") ? .2 : 0) + (Has("wil_t3_undying") ? .1 : 0);
+            amount = (int)(amount * (1 + fury));
         }
-        if (spell) bonus += SpellBonus;
-        int value = amount + (int)(amount * bonus + 1e-9);
-        return Exhausted ? value * 3 / 2 : value;
+        return Has("ult_legend_hero") ? (int)(amount * 1.1) : amount;
     }
 
     private string Requirement(Talent node)
@@ -116,7 +113,7 @@ public sealed partial class Adventure
     }
 
     public int ResetGold => Tree.Where(t => Has(t.Key)).Sum(t => t.Cost) / 2;
-    public bool CanReset => S.Stage == Stage.Village && !G.ResetUsed && S.Week >= 10 && G.Talents.Count > 0;
+    public bool CanReset => S.Stage == Stage.Village && !G.ResetUsed && WeekNumber >= 10 && G.Talents.Count > 0;
     public void ResetTalents()
     {
         if (!CanReset) throw new InvalidOperationException("Talent reset unavailable.");

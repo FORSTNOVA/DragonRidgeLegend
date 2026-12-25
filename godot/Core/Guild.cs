@@ -10,7 +10,8 @@ public record Fellow(string Key, int Frame, string Name, string Title, int Hp, i
     string Passive, string Skill, int Cooldown, string Effect);
 public record Resident(string Key, string Name, string Title, int Town, int Frame);
 public record GreetingLine(int Minimum, int Maximum, string[] Flags, string Body);
-public record Occasion(string Key, string Name, string Description);
+public record Occasion(string Key, string Name, string Description, int? Year, int? Month, int? Week, int? Total, string? Gate);
+public record WeekPlan(int Week, string Date, string Events);
 public record Passive(string Name, string Description, int Level, double Value);
 public record Community(Fellow[] Companions, Resident[] Residents, Dictionary<string, GreetingLine[]> Greetings,
     Dictionary<string, Episode> Scenes, Occasion[] Calendar, Dictionary<string, Passive> Passives,
@@ -32,7 +33,11 @@ public record Community(Fellow[] Companions, Resident[] Residents, Dictionary<st
             Events.Count != 23 || Events.Any(e => e.Key != e.Value.Key || e.Value.Weight <= 0 ||
                 e.Value.Tier is < 1 or > 3 || e.Value.Options.Length is not (0 or 2) || !Scenes.ContainsKey("week_"+e.Key)) ||
             Scenes.Count != 97 || Scenes.Keys.Intersect(world.Scenes.Keys).Any() ||
-            Calendar.Length != 9 || Calendar.Any(e => e.Name.Length == 0) || !Passives.Keys.SequenceEqual(effects) ||
+            Calendar.Length != 9 || Calendar.Select(e => e.Key).Distinct().Count() != Calendar.Length ||
+            Calendar.Any(e => e.Name.Length == 0 || e.Gate is not (null or "woods_entered" or "cavern_entered") ||
+                e.Year is <= 0 || e.Total is <= 0 || e.Month is < 1 or > 12 || e.Week is < 1 or > 4 ||
+                (e.Total != null ? e.Year != null || e.Month != null || e.Week != null : e.Month == null || e.Week == null)) ||
+            !Passives.Keys.SequenceEqual(effects) ||
             Passives.Values.Any(p => p.Level is < 1 or > 20 || p.Value <= 0))
             throw new InvalidDataException("Chapter.json contains invalid town or companion data.");
     }
@@ -47,7 +52,7 @@ public sealed class Bond
     [JsonIgnore] public double Affinity => Closeness / 10d;
     [JsonIgnore] public string Title => Affection switch
     {
-        >= 100 => "灵魂挚友", >= 70 => "亲密无间", >= 40 => "志同道合",
+        >= 100 => "灵魂伴侣", >= 70 => "亲密无间", >= 40 => "志同道合",
         >= 20 => "相识相知", > 0 => "初识", 0 => "陌生",
         _ => throw new InvalidDataException("Invalid affection.")
     };
@@ -136,7 +141,7 @@ public sealed partial class Adventure
             G.Lineup.Keys.Any(k => !Known("invite_"+k) && !P.Queue.Contains("invite_"+k)) ||
             G.Boosts is < 0 or > 3 || G.CombatScore < 0 || G.MagicScore < 0 ||
             new[] {G.Agility, G.Intellect, G.Charm, G.Will}.Any(x => x is < 5 or > 100) ||
-            G.Passed.Any(g => !Exams.Any(e => e.Grade == g && e.Week <= S.Week && Qualified(e) >= e.Count)) ||
+            G.Passed.Any(g => !Exams.Any(e => e.Grade == g && e.Week <= WeekNumber && Qualified(e) >= e.Count)) ||
             G.Talents.Any(k => !Tree.Any(t => t.Key == k && Requirement(t) == "")))
             throw new InvalidDataException($"Invalid guild, training or relationships in {file}.");
 
@@ -146,7 +151,7 @@ public sealed partial class Adventure
                 Team.Switches is < 0 or > 2 || Team.DeathSaves < 0 || Team.DeathSaves > SecondChances ||
                 Team.Shield < 0 || Team.Shield > ShieldCapacity ||
                 Team.ReserveDamage < 0 || Team.ReserveDamage > 0 && (!HasRear || RearHealth <= 0) ||
-                Team.ReserveBleed < 0 || Team.ReserveBleed > Duration(Move.Wheel, "debuffDuration") || Team.ReserveBleed > 0 && Team.ReserveDamage == 0 ||
+                Team.ReserveBleed < 0 || Team.ReserveBleed > BleedLimit || Team.ReserveBleed > 0 && Team.ReserveDamage == 0 ||
                 Team.Allies.Any(p => p.Value is null || p.Value.Hp < 0 || p.Value.Hp > Member(p.Key).Hp ||
                     p.Value.Poison < 0 || p.Value.Stun is < 0 or > 1 ||
                     p.Value.Cooldown < 0 || p.Value.Cooldown > Member(p.Key).Cooldown))

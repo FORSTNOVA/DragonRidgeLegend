@@ -10,7 +10,7 @@ public partial class Main
 {
     private sealed record WayTown(string Name, int MinLevel, bool Unlocked);
     private sealed record WayRoute(string Key, string Name, string Description, string Requirement,
-        bool Unlocked, bool Cleared, bool Secret);
+        bool Unlocked, bool Cleared, bool Secret, string Risk);
 
     private static readonly Key[] TownHotkeys = [Key.Key1, Key.Key2, Key.Key3, Key.Key4];
 
@@ -20,7 +20,7 @@ public partial class Main
         Refresh("Map", map.Towns[town].Art, .3f, .5f);
         var towns = map.Towns.Select(t => new WayTown(t.Name, t.Level, Hero.Level >= t.Level)).ToArray();
         var zones = map.Regions.Where(r => r.Town == town).Select(r => new WayRoute(
-            r.Key, r.Name, r.Desc, _game.TravelNote(r), _game.Unlock(r), _game.Cleared(r), r.Secret)).ToArray();
+            r.Key, r.Name, r.Desc, _game.TravelNote(r), _game.Unlock(r), _game.Cleared(r), r.Secret, _game.Risk(r))).ToArray();
         DrawWorld(town, towns, zones, _game.Guide, World, id => Destination(_game.Zone(id), () => World(town)), Village);
         if (towns[town].Unlocked && town != Hero.Path.Town)
             Btn("Travel", "进入城镇", 618, 552, 202, 59, () => Advance(() => _game.Travel(town)), true, 21, true, Key.Enter);
@@ -110,6 +110,12 @@ public partial class Main
             {
                 tagRight -= 66;
                 DrawMapTag(_page, "未解锁", tagRight, cardY + 12, 66, 24, Coral);
+                tagRight -= 8;
+            }
+            else
+            {
+                tagRight -= 54;
+                DrawMapTag(_page, zone.Risk, tagRight, cardY + 12, 54, 24, RiskColor(zone.Risk));
                 tagRight -= 8;
             }
             if (zone.Cleared)
@@ -229,6 +235,12 @@ public partial class Main
                 DrawMapTag(inner, "所在", townW - 70, 46, 54, 24, GoldBright);
         }
     }
+
+    private static Color RiskColor(string risk) => risk switch
+    {
+        "危险" => Coral, "挑战" => Amber, "轻松" => Mint,
+        _ => throw new ArgumentOutOfRangeException(nameof(risk))
+    };
 
     private void DrawMapTag(Control parent, string text, float x, float y, float w, float h, Color accent)
     {

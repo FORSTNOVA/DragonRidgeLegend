@@ -61,7 +61,9 @@ public partial class Main : Control
     public override void _Ready()
     {
         _smoke = OS.GetCmdlineUserArgs().Contains("--forest-test");
+        _devtools = OS.GetCmdlineUserArgs().Contains("--devtools");
         string folder = _smoke ? Path.Combine(Path.GetTempPath(), $"RidgeTest-{Guid.NewGuid():N}") : OS.GetUserDataDir();
+        if (_devtools && !_smoke) folder = Path.Combine(folder, "devtools");
         _mainSave = Path.Combine(folder, "journey.json");
         _trialSave = Path.Combine(folder, "chapter-demo.json");
         _partySave = Path.Combine(folder, "companions-demo.json");
@@ -69,12 +71,12 @@ public partial class Main : Control
         _serif = ReadAsset<FontFile>("res://Art/Serif.ttf");
         _sans = ReadAsset<FontFile>("res://Art/Sans.ttf");
         _silhouette = new ShaderMaterial { Shader = ReadAsset<Shader>("res://Art/Silhouette.gdshader") };
-        foreach (string name in new[] { "Click", "Cut", "Impact", "Treasure" })
+        foreach (var (name, file) in new[] { ("sfx_ui_confirm","Click"), ("sfx_slash","Cut"), ("sfx_hit","Impact"), ("sfx_victory","Treasure") })
         {
             var channel = new AudioStreamPlayer
             {
-                Name = name, Stream = ReadAsset<AudioStream>($"res://Sound/{name}.wav"),
-                VolumeDb = name == "Click" ? -14 : -9, MaxPolyphony = 3
+                Name = name, Stream = ReadAsset<AudioStream>($"res://Sound/{file}.wav"),
+                MaxPolyphony = 3
             };
             AddChild(channel);
             _sounds.Add(name, channel);
@@ -104,7 +106,9 @@ public partial class Main : Control
             }
             if (Path.Exists(_prefs)) ReadPreferences();
             LoadCampaign(root);
+            LoadCinematics();
             if (!_safeMode && Path.Exists(Path.Combine(root, "Soundtrack"))) LoadPack(root);
+            ConnectBuses();
             _extensions.Insert(0,_trackStatus);
         }
         catch (Exception error) when (SaveError(error))
@@ -114,18 +118,13 @@ public partial class Main : Control
         }
         ApplyMixer();
         TitleScreen();
-        GD.Print("DRL_READY 0.4.0 ", _save);
+        GD.Print("DRL_READY ", ProjectSettings.GetSetting("application/config/version").AsString(), " ", _save);
         if (_smoke) RunWalkthrough();
     }
 
     private void StartupError(Exception error)
     {
         GD.PushError($"DRL_STARTUP_FAIL {error}");
-        if (_smoke)
-        {
-            GetTree().Quit(1);
-            return;
-        }
         Refresh("StartupError", "Dawn", .8f, .9f, .55f);
         Box(147, 123, 1146, 566, .97f, true);
         Center("无法载入配置", 200, 159, 1040, 65, 37, Coral, true);
@@ -134,11 +133,17 @@ public partial class Main : Control
         Type("请检查上述文件后重新启动。启动参数 -- --safe-mode 可明确停用外部模组和音轨。",
             222, 452, 996, 78, 20, Amber, wrap:true);
         Btn("Exit", "退出游戏", 575, 567, 290, 64, QuitGame, true, 22, true, Key.Escape, Key.Enter);
+        if (_smoke) GetTree().Quit(1);
     }
 
     private void Play(string sound)
     {
-        if (!_quiet && _volumes[0] > 0 && !_closing) _sounds[sound].Play();
+        // A partial pack only subscribes to its declared one-shot cues.
+        if (!_quiet && _volumes[0] > 0 && !_closing && _sounds.TryGetValue(sound, out var channel))
+        {
+            channel.Play();
+            if (sound == "sfx_ui_achievement") _duckTime = 1.7;
+        }
     }
 
     private async void QuitGame()
@@ -170,6 +175,9 @@ public partial class Main : Control
 
     public override void _ExitTree()
     {
+        // Remove buses from highest index to lowest, after the players stop.
+        _airBus?.Dispose();
+        _musicBus?.Dispose();
         _primary.Dispose();
         _regular.Dispose();
         foreach (var shade in _shades.Values) shade.Dispose();
@@ -185,8 +193,13 @@ public partial class Main : Control
 
     private void Advance(Action step)
     {
+        var before = Progress();
         step();
-        SaveAndShow();
+        if (Commit())
+        {
+            ProgressSounds(before);
+            ShowStage();
+        }
     }
 
     private void ShowStage()
@@ -211,6 +224,12 @@ public partial class Main : Control
 
     private void Refresh(string view, string backdrop, float top = .52f, float bottom = .65f, float left = 0)
     {
+        if (_view != view)
+        {
+            if (view == "Options") Play("sfx_menu");
+            if (view is "Armory" or "Lodge" or "Facility" or "Party" or "Academy" or "Map")
+                Play("sfx_ui_menu_open");
+        }
         _view = view;
         _backdrop = backdrop;
         SelectSound(view, backdrop);
@@ -225,7 +244,14 @@ public partial class Main : Control
         if (bottom > 0) Fade(0, 438, 1440, 372, 0, bottom);
         if (left > 0) Fade(0, 0, 850, 810, left, 0, true);
         _motes = Surface(_page, 0, 0, 1440, 810);
-        _motes.Draw += PaintMotes;
+        _weather = SceneWeather(view,backdrop);
+        if (_weather is { } weather)
+        {
+            var layer = _motes;
+            layer.Draw += () => DrawAtmosphere(layer,weather.Motif,weather.Season,weather.Rain,weather.Night,
+                weather.Outdoor,(float)_time);
+        }
+        else _motes.Draw += PaintMotes;
     }
 
     public override void _Process(double delta)
@@ -261,8 +287,18 @@ public partial class Main : Control
 
     public override void _Input(InputEvent input)
     {
+        if (HandleCinematic(input))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
         if (key.Keycode == Key.F11 && _view != "StartupError") Fullscreen();
+        else if (_devtools && !_locked && key.Keycode == Key.Quoteleft && _view is "Village" or "Battle" or "DevConsole")
+        {
+            if (_view == "DevConsole") CloseConsole();
+            else ShowConsole();
+        }
         else if (!_locked && _keys.TryGetValue(key.Keycode, out var b) && !b.Disabled)
             b.EmitSignal(BaseButton.SignalName.Pressed);
         else return;

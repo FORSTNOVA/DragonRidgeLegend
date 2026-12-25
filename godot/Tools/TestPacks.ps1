@@ -1,7 +1,15 @@
-param([switch]$Display,[string]$Ffmpeg)
+param([switch]$Display,[string]$Ffmpeg,[string]$GamePath)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
-$godot = (Resolve-Path -LiteralPath (Join-Path $env:GODOT4_MONO_DIR 'Godot_v4.8-stable_mono_win64_console.exe')).Path
+if ($PSBoundParameters.ContainsKey('GamePath')) {
+    $program = (Resolve-Path -LiteralPath $GamePath).Path
+    $working = Split-Path -Parent $program
+    $sample = Join-Path $working 'ExampleMod'
+} else {
+    $program = (Resolve-Path -LiteralPath (Join-Path $env:GODOT4_MONO_DIR 'Godot_v4.8-stable_mono_win64_console.exe')).Path
+    $working = $root
+    $sample = Join-Path $root 'Docs\ExampleMod'
+}
 # Use the documented example in a new directory. No installed mods or player saves are touched.
 $work = Join-Path $root ('.local\extensions-' + [Guid]::NewGuid().ToString('N'))
 $pack = Join-Path $work 'Mods\ExampleMod'
@@ -9,16 +17,27 @@ $tracks = Join-Path $work 'Soundtrack'
 $art = Join-Path $pack 'assets\Art'
 [System.IO.Directory]::CreateDirectory($art) | Out-Null
 [System.IO.Directory]::CreateDirectory($tracks) | Out-Null
-Copy-Item -LiteralPath (Join-Path $root 'Docs\ExampleMod\mod.manifest.json') -Destination $pack
-Copy-Item -LiteralPath (Join-Path $root 'Docs\ExampleMod\config') -Destination $pack -Recurse
+Copy-Item -LiteralPath (Join-Path $sample 'mod.manifest.json') -Destination $pack
+Copy-Item -LiteralPath (Join-Path $sample 'config') -Destination $pack -Recurse
 Copy-Item -LiteralPath (Join-Path $root 'Art\Ashford.png') -Destination (Join-Path $art 'Dawn.png')
-# Exercise both channels using only the game's four short effects, in the dummy driver.
+$manifest = Join-Path $pack 'mod.manifest.json'
+$example = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
+$example.files += 'config/TownNarrative.json'
+$example | ConvertTo-Json | Set-Content -LiteralPath $manifest -Encoding utf8
+'{"ashford":[{},{},{},{},{"text":"春天。<br/>雨停了。"}]}' | Set-Content -LiteralPath (Join-Path $pack 'config/TownNarrative.json') -Encoding utf8
+# Exercise all three channels using only the game's four short effects, in the dummy driver.
 $names = [ordered]@{
     bgm_title = 'Click.wav'
     bgm_town_ashford = 'Cut.wav'
     ashford_village = 'Treasure.wav'
     city = 'Click.wav'
     bgm_battle_normal = 'Impact.wav'
+    sfx_title_start = 'Treasure.wav'
+    sfx_ui_achievement = 'Treasure.wav'
+    sfx_encounter = 'Impact.wav'
+    sfx_defend = 'Treasure.wav'
+    heartbeat = 'Click.wav'
+    critical_alarm = 'Impact.wav'
 }
 foreach ($file in ($names.Values | Sort-Object -Unique)) {
     Copy-Item -LiteralPath (Join-Path $root "Sound\$file") -Destination $tracks
@@ -32,6 +51,8 @@ if ($PSBoundParameters.ContainsKey('Ffmpeg')) {
         $names[$cue] = $target
     }
 }
+$names['sfx_ui_confirm'] = $names['bgm_town_ashford']
+$names['sfx_ui_menu_open'] = $names['city']
 $names | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $tracks 'manifest.json') -Encoding utf8
 foreach ($marker in 'DRL_PACK_PASS','DRL_STARTUP_FAIL','DRL_SAFE_PASS') {
     if ($marker -eq 'DRL_STARTUP_FAIL') {
@@ -46,10 +67,11 @@ foreach ($marker in 'DRL_PACK_PASS','DRL_STARTUP_FAIL','DRL_SAFE_PASS') {
     $arguments += @('--','--forest-test',('"--test-pack={0}"' -f $work))
     if ($marker -eq 'DRL_SAFE_PASS') { $arguments += '--safe-mode' }
     elseif ($Display -and $marker -eq 'DRL_PACK_PASS') { $arguments += ('"--capture={0}"' -f $work) }
-    $process = Start-Process -FilePath $godot -WorkingDirectory $root -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
+    $process = Start-Process -FilePath $program -WorkingDirectory $working -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
     $events = Get-Content -LiteralPath $log
     if ($marker -eq 'DRL_STARTUP_FAIL') {
-        if ($process.ExitCode -ne 1 -or !($events -match 'DRL_STARTUP_FAIL.*missing-track\.ogg') -or $events -match 'DRL_READY') {
+        if ($process.ExitCode -ne 1 -or !($events -match 'DRL_STARTUP_FAIL.*missing-track\.ogg') -or
+            $events -match 'DRL_READY' -or @($events -match '^(ERROR|WARNING):').Count -ne 1) {
             throw "Missing track did not stop startup with a file diagnostic. See $log"
         }
         Write-Output 'DRL_REJECT_PASS missing audio path blocked startup'
@@ -58,6 +80,12 @@ foreach ($marker in 'DRL_PACK_PASS','DRL_STARTUP_FAIL','DRL_SAFE_PASS') {
     $events | Select-String 'DRL_.*PASS|ERROR:|WARNING:'
     if ($process.ExitCode -ne 0 -or $events -match 'ERROR:|WARNING:' -or !($events -match $marker) -or !($events -match 'DRL_PASS')) {
         throw "Extension test failed. See $log"
+    }
+    if ($marker -eq 'DRL_PACK_PASS' -and !($events -match 'DRL_NARRATIVE_PASS')) {
+        throw "Missing town narrative reload check in $log"
+    }
+    if ($marker -eq 'DRL_PACK_PASS' -and !($events -match 'DRL_ALERT_PASS')) {
+        throw "Missing low-health feedback checks in $log"
     }
     if ($Display -and $marker -eq 'DRL_PACK_PASS' -and !($events -match 'DRL_WINDOW_PASS')) {
         throw "Display test incomplete. See $log"

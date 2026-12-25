@@ -65,6 +65,55 @@ public sealed record SoundCue(string Music, string Ambience)
         "city", "cavern", "mines", "plains", "plains_rain", "plains_night", "ruins", "underground", "peak", "goddess_sanctum"
     ];
 
+    // The original synthesizes these two alerts from combat state instead of
+    // naming a sample. A pack may provide a single pulse for either one.
+    public static readonly string[] AlertKeys = ["heartbeat", "critical_alarm"];
+    public static readonly string[] EffectKeys = [
+        "sfx_attack_crit", "sfx_attack_hit", "sfx_attack_miss", "sfx_battle_intro",
+        "sfx_blessing_fade", "sfx_block", "sfx_boss_death", "sfx_boss_victory",
+        "sfx_campfire", "sfx_combo", "sfx_combo_break", "sfx_crit",
+        "sfx_death", "sfx_defeat", "sfx_defend", "sfx_dragon_roar",
+        "sfx_encounter", "sfx_enemy_attack", "sfx_enemy_crit", "sfx_enemy_death",
+        "sfx_equip_get", "sfx_error", "sfx_first_blood", "sfx_flee",
+        "sfx_flee_fail", "sfx_heal", "sfx_hero_blade", "sfx_hit",
+        "sfx_levelup", "sfx_magic_burst", "sfx_menu", "sfx_party_join",
+        "sfx_player_death", "sfx_player_hurt", "sfx_potion_use", "sfx_quest_complete",
+        "sfx_rare_drop", "sfx_rift_expand", "sfx_secret_found", "sfx_shield_break",
+        "sfx_skill", "sfx_skill_learn", "sfx_slash", "sfx_special_dragon",
+        "sfx_special_earth", "sfx_special_fire", "sfx_special_heal", "sfx_special_ice",
+        "sfx_special_lightning", "sfx_special_poison", "sfx_special_shadow", "sfx_special_void",
+        "sfx_status_bleed", "sfx_status_poison", "sfx_status_stun", "sfx_stone_door",
+        "sfx_sword_draw", "sfx_tick_bleed", "sfx_tick_burn", "sfx_tick_poison",
+        "sfx_title_start", "sfx_travel_whoosh", "sfx_ui_achievement", "sfx_ui_cancel",
+        "sfx_ui_confirm", "sfx_ui_gold_get", "sfx_ui_hover", "sfx_ui_item_get",
+        "sfx_ui_load", "sfx_ui_menu_close", "sfx_ui_menu_open", "sfx_ui_save",
+        "sfx_ui_tab", "sfx_ui_warning", "sfx_victory", "sfx_zone_discovery"
+    ];
+
+    // The special is the combat ability key, independent of localization.
+    public static readonly IReadOnlyDictionary<string, string> SpecialCues = new Dictionary<string,string>
+    {
+        ["charge"] = "sfx_special_earth", ["poisonDart"] = "sfx_special_poison",
+        ["rage"] = "sfx_crit", ["boneArmor"] = "sfx_block",
+        ["darkBolt"] = "sfx_special_shadow", ["shieldBash"] = "sfx_block",
+        ["shadowFlame"] = "sfx_special_fire", ["shadowCurse"] = "sfx_special_shadow",
+        ["packTactics"] = "sfx_special_earth", ["boulderThrow"] = "sfx_special_earth",
+        ["shadowStep"] = "sfx_special_shadow", ["shadowAmbush"] = "sfx_special_shadow",
+        ["darkStorm"] = "sfx_special_lightning", ["devourShadow"] = "sfx_special_shadow",
+        ["ancientWrath"] = "sfx_special_lightning", ["dragonEcho"] = "sfx_special_dragon",
+        ["deathCharge"] = "sfx_special_shadow", ["formationStrike"] = "sfx_special_earth",
+        ["shadowBlade"] = "sfx_special_shadow", ["voidBolt"] = "sfx_special_void",
+        ["voidSlash"] = "sfx_special_void", ["voidAnnihilate"] = "sfx_special_void",
+        ["dragonCataclysm"] = "sfx_special_dragon", ["venomBite"] = "sfx_special_poison",
+        ["natureRage"] = "sfx_special_earth", ["earthShatter"] = "sfx_special_earth",
+        ["boneLance"] = "sfx_special_shadow", ["riftSlash"] = "sfx_special_void",
+        ["bloodFrenzy"] = "sfx_crit", ["dragonJudgment"] = "sfx_special_dragon",
+        ["ambush"] = "sfx_special_shadow", ["windGust"] = "sfx_special_ice",
+        ["assassinate"] = "sfx_special_shadow", ["profaneLight"] = "sfx_special_fire",
+        ["crystalShard"] = "sfx_special_ice", ["voidLash"] = "sfx_special_void",
+        ["heroicBlade"] = "sfx_crit", ["fleshMend"] = "sfx_special_heal",
+    };
+
     // A pack declares exactly the cues it provides. Unassigned scenes are silent.
     public static Dictionary<string,string> ReadPack(string root)
     {
@@ -75,7 +124,7 @@ public sealed record SoundCue(string Music, string Ambience)
         var tracks = new Dictionary<string,string>();
         foreach (var (key, value) in rows)
         {
-            if (!MusicKeys.Contains(key) && !AmbienceKeys.Contains(key))
+            if (!MusicKeys.Contains(key) && !AmbienceKeys.Contains(key) && !EffectKeys.Contains(key) && !AlertKeys.Contains(key))
                 throw new InvalidDataException($"Unknown cue {key} in {manifest}.");
             string path = ExtensionFiles.Child(dir, ExtensionFiles.Text(value, manifest + "/" + key));
             if (Path.GetExtension(path).ToLowerInvariant() is not (".ogg" or ".mp3" or ".wav") ||
@@ -89,12 +138,15 @@ public sealed record SoundCue(string Music, string Ambience)
 
 public sealed partial class Adventure
 {
+    public bool Night => S.Actions <= 2;
+    public bool Raining => ThisWeek("rainy_week");
+
     public SoundCue SoundFor(string art)
     {
         string Day(string key)
         {
-            if (ThisWeek("rainy_week") && key is "ashford_village" or "forest" or "plains") return key + "_rain";
-            return S.Actions <= 2 ? key + "_night" : key;
+            if (Raining && key is "ashford_village" or "forest" or "plains") return key + "_rain";
+            return Night ? key + "_night" : key;
         }
         return art switch
         {

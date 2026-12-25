@@ -23,7 +23,7 @@ static class FinalBattle
         var counter = Load();
         counter.S.Health = counter.MaxHealth / 2 + 1;
         check(!counter.Can(Move.Counter), "counter above half health");
-        counter.S.Health--;
+        counter.S.Health = (counter.MaxHealth - 1) / 2;
         check(counter.Can(Move.Counter) && counter.Act(Move.Counter).Damage > counter.Attack * 2, "counter threshold");
         var legend = Load();
         legend.Battle.Energy = 99;
@@ -39,14 +39,14 @@ static class FinalBattle
         check(wheel.Act(Move.Guard).Damage == wheel.Foe.Hp / 20, "bleed during guard");
         var vital = Load();
         var normal = Load();
-        vital.Battle.Health = vital.Foe.Hp * 3 / 10;
+        vital.Battle.Health = (int)Math.Ceiling(vital.Foe.Hp * .30) - 1;
         normal.Battle.Health = vital.Battle.Health + 1;
         // Victory may level up the hero. Both boundaries use the pre-hit attack.
         int power = vital.AttackNow;
         var execute = vital.Act(Move.Vital);
         var ordinary = normal.Act(Move.Vital);
-        check(execute.Damage >= (int)(power * 4.5) - defense, "execute at 30 percent");
-        check(ordinary.Damage >= power * 2 - defense && ordinary.Damage < power * 3 - defense,
+        check(execute.Damage == (int)(power * 4.5) - defense, "execute strictly below 30 percent");
+        check(ordinary.Damage == power * 2 - defense,
             "ordinary damage one HP above 30 percent");
         check(!a.Can(Move.Rally) && a.SkillState(a.Arts.Single(t => t.Move == Move.Rally)) == "19 级解锁",
             "rally locked at 18");

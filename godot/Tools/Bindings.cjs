@@ -1,14 +1,14 @@
 // Bind source table IDs and fields to the compact native Chapter model. Mod
 // files can change values, never the save indices, speaker IDs, or code paths.
 const fs=require("node:fs"), path=require("node:path");
-module.exports=({chapter,read,d,project})=>{
+module.exports=({chapter,read,d,project,pageSources})=>{
     const tables={}, builtins={}, art={};
     const raw=table=>{
         switch(table){
         case "AchievementReward": case "AchievementConfig": return read("GeneratedData_Achievement/"+table);
         case "NpcConfig": return read("GeneratedData_Npc/"+table);
         case "LocalText_zh-CN": return read("GeneratedData_Loc/"+table);
-        case "QuestConfig": return read("GeneratedData_Story/"+table);
+        case "TownNarrative": case "LevelNarrative": case "QuestConfig": return read("GeneratedData_Story/"+table);
         default: return d(table);
         }
     };
@@ -25,9 +25,9 @@ module.exports=({chapter,read,d,project})=>{
         for(const [key,f] of Object.entries(fields)){
             for(const address of f.Paths){
                 const target=address.split(".").reduce((n,k)=>n[k],chapter);
-                if(typeof target!==(["text","decimalText"].includes(f.Kind)?"string":"number"))throw Error("Bad target "+address);
+                if(typeof target!==(["text","decimalText","passage"].includes(f.Kind)?"string":"number"))throw Error("Bad target "+address);
             }
-            if(key.split(".").reduce((n,k)=>n[k],baseline)===undefined)throw Error("Missing field "+id+"."+key);
+            if(key!=="" && key.split(".").reduce((n,k)=>n[k],baseline)===undefined)throw Error("Missing field "+id+"."+key);
         }
         tables[table][id]=row;
     };
@@ -90,12 +90,14 @@ module.exports=({chapter,read,d,project})=>{
             const prefix="World."+kind+"."+i+".";
             bind(table,id,{cost:int(prefix+"Price",1,99999),[bonus]:int(prefix+"Bonus",0,2000)});
             loc(row.nameKey,prefix+"Name",8);
+            loc(row.descKey,prefix+"Description",38);
         });
     }
     for(const [key,activity] of Object.entries(chapter.Schedule.Jobs)){
         const prefix="Schedule.Jobs."+key+".";
         const fields={name:str(prefix+"Name",7),costAP:int(prefix+"Cost",1,5),
             "rewards.fatigue":int(prefix+"Fatigue", -50,50)};
+        if(key==="inn")fields.costGold=int(prefix+"Gold",1,5000);
         const rewards=d("ActivityConfig")[activity.Id].rewards;
         for(const stat of Object.keys(activity.Stats))fields["rewards.stats."+stat]=num(prefix+"Stats."+stat,.1,10);
         if (Object.hasOwn(rewards,"mood"))fields["rewards.mood"]=int(prefix+"Mood",-50,50);
@@ -118,6 +120,13 @@ module.exports=({chapter,read,d,project})=>{
         moodNeutral:int("Schedule.Neutral",0,100)
     });
     const shop=d("ShopConfig").shop_blacksmith;
+    bind("ShopConfig","shop_blacksmith",{
+        weaponPool:str("Schedule.WeaponPool",60), armorPool:str("Schedule.ArmorPool",60)
+    });
+    loc(d("InnConfig").inn_boar_rest.nameKey,"Schedule.InnName",10);
+    const bottle=d("ConsumableConfig").consumable_potion;
+    loc(bottle.nameKey,"Schedule.PotionName",8);
+    loc(bottle.descKey,"Schedule.PotionDescription",50);
     loc(shop.nameKey,"Schedule.Merchant",9);
     loc(shop.greetingKey,"Schedule.Greeting",32);
     const hero={heroName:str("Hero.Name",4),heroBaseHp:int("Hero.Health",1,5000),heroBaseAtk:int("Hero.Attack",1,500),
@@ -150,6 +159,11 @@ module.exports=({chapter,read,d,project})=>{
     for (const [id,r] of Object.entries(d("TitleConfig"))) {
         const i=Object.values(d("LevelCurve")).findIndex(x=>x.titleKey===r.key);
         if(i>=0)bind("TitleConfig",id,{"zh-CN":str("Levels."+i+".Title",6)});
+    }
+    for(const [move,clip] of Object.entries(chapter.Cinematics)){
+        const prefix="Cinematics."+move+".";
+        bind("SkillCinematicConfig",clip.Key,{flashDuration:int(prefix+"Flash",0,1500),
+            shake:int(prefix+"Shake",0,12),freeze:int(prefix+"Freeze",0,800)});
     }
     const skills=d("SkillConfig");
     for(const [move,ranks] of Object.entries(chapter.Skills))ranks.forEach((rank,i)=>{
@@ -201,9 +215,14 @@ module.exports=({chapter,read,d,project})=>{
         loc(npc.titleKey,prefix+"Title",10);
         bind("NpcConfig",id,{location:rule(prefix+"Town","town",0,3)});
     });
-    Object.values(d("CalendarEvents")).forEach((r,i)=>{
-        loc(r.nameKey,"Guild.Calendar."+i+".Name",12);
-        if(Object.hasOwn(r,"descKey"))loc(r.descKey,"Guild.Calendar."+i+".Description",62);
+    Object.entries(d("CalendarEvents")).forEach(([id,r],i)=>{
+        const prefix="Guild.Calendar."+i+".", fields={};
+        loc(r.nameKey,prefix+"Name",12);
+        if(Object.hasOwn(r,"descKey"))loc(r.descKey,prefix+"Description",62);
+        const dates={year:int(prefix+"Year",1,999),month:int(prefix+"Month",1,12),week:int(prefix+"Week",1,4),
+            totalWeeks:int(prefix+"Total",1,47952),season:rule(prefix+"Month","season",1,12)};
+        for(const field of Object.keys(r.trigger))fields["trigger."+field]=dates[field];
+        bind("CalendarEvents",id,fields);
     });
     Object.values(raw("QuestConfig")).forEach((q,i)=>{
         loc(q.nameKey,"World.Quests."+i+".Name",15);
@@ -218,6 +237,40 @@ module.exports=({chapter,read,d,project})=>{
             loc(id,field+"."+i+".Body",field==="Opening" && i>=4 && i<=6?39:84);
         });
     }
+    // Track the exact original page range for each passage. Mod edits can
+    // change its length without eating the adjacent speaker's dialogue.
+    const passage=Paths=>({Paths,Kind:"passage",Min:1,Max:4096});
+    const ranges=new Map();
+    for(const [scene,episode] of Object.entries(chapter.World.Scenes)){
+        const path=i=>"World.Scenes."+scene+".Lines."+i+".Body";
+        episode.Lines.forEach((line,i)=>{
+            if(!pageSources.has(line) || scene==="level_5")return;
+            const key=pageSources.get(line);
+            if(!ranges.has(key))ranges.set(key,[]);
+            ranges.get(key).push(path(i));
+        });
+    }
+    for (const [key,targets] of ranges){
+        if(tables["LocalText_zh-CN"][key]){
+            if(targets.length!==1)throw Error("Mixed multi-page and short dialogue: "+key);
+            loc(key,targets[0],84);
+        } else bind("LocalText_zh-CN",key,{"zh-CN":passage(targets)});
+    }
+    const pagesFor=scene=>chapter.World.Scenes[scene].Lines.map((_,i)=>"World.Scenes."+scene+".Lines."+i+".Body");
+    for(let lv=3;lv<=19;lv++){
+        const pages=pagesFor("level_"+lv);
+        if(lv===4)pages.pop(); // Hans speaks independently after the level-up narration.
+        bind("LevelNarrative",String(lv),{text:passage(pages)});
+    }
+    bind("LevelNarrative","_completed",{text:passage(pagesFor("afterlight"))});
+    for(const town of chapter.World.Towns){
+        const fields={};
+        town.Notes.forEach((note,i)=>{fields[i+".text"]=passage(pagesFor(note.Id));});
+        bind("TownNarrative",town.Key,fields);
+    }
+    bind("TownNarrative","_global_completed",{"":passage(pagesFor("evermore"))});
+    Object.values(read("GeneratedData_Story/ScenarioGraph/Scenario_Elena"))[0].nodes.node_leo_response.choices
+        .forEach((choice,i)=>loc(choice.textKey,"World.Replies."+i,23));
     for (const file of fs.readdirSync(path.join(project,"Art")).filter(n=>n.endsWith(".png")).sort()){
         const b=fs.readFileSync(path.join(project,"Art",file));
         art[file]=[b.readUInt32BE(16),b.readUInt32BE(20)];

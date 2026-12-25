@@ -9,9 +9,11 @@ public partial class Main
 {
     private void VisitTown(Action command, Action reopen)
     {
+        var before = Progress();
         command();
         if (Commit())
         {
+            ProgressSounds(before);
             if (Hero.Stage == Stage.Village) reopen();
             else ShowStage();
         }
@@ -19,7 +21,7 @@ public partial class Main
 
     private void WeekFrom(Action reopen)
     {
-        var exam = _game.Exams.SingleOrDefault(e => e.Week == Hero.Week+1);
+        var exam = _game.Exams.SingleOrDefault(e => e.Week == _game.WeekNumber + 1);
         string next = exam == null ? "下周恢复行动力、耐心和交谈次数。" :
             $"下周有 {exam.Grade} 级考核，需 {exam.Count} 项基础属性达到 {exam.Threshold}。";
         Confirm("结束本周", $"剩余 {Hero.Actions} 点行动力不会保留。\n{next}", "进入下周",
@@ -87,7 +89,7 @@ public partial class Main
         TakeTurn(Move.Assist, key, rear);
     }
 
-    private void TeamBar()
+    private void TeamBar(int offset)
     {
         int count = _game.Team.Allies.Count;
         float y = 579 - count * 52;
@@ -105,8 +107,8 @@ public partial class Main
             Gauge(100,y+43,118,3,ally.Hp,who.Hp, Mint);
             y += 52;
         }
-        Btn("Allies","伙伴指令   Q",615,170,210,50,PartyCommands,true,18,true,Key.Q);
-        Box(604,230,232,38,.84f);
-        Center($"敌方目标   {_game.TargetName}",604,230,232,38,17,Coral);
+        Btn("Allies","伙伴指令   Q",615,170+offset,210,50,PartyCommands,true,18,true,Key.Q);
+        Box(604,230+offset,232,38,.84f);
+        Center($"敌方目标   {_game.TargetName}",604,230+offset,232,38,17,Coral);
     }
 }

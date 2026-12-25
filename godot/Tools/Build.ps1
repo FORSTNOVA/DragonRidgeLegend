@@ -1,4 +1,4 @@
-param([switch]$Export,[switch]$StressExit)
+param([switch]$Export,[switch]$StressExit,[switch]$CompareOriginal)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 if ([string]::IsNullOrWhiteSpace($env:GODOT4_MONO_DIR)) {
@@ -12,6 +12,10 @@ if (!(Test-Path -LiteralPath (Join-Path $env:GODOT4_MONO_DIR 'GodotSharp\Tools\n
 }
 Push-Location -LiteralPath $root
 try {
+    if ($CompareOriginal) {
+        node Tests/Story.cjs
+        if ($LASTEXITCODE -ne 0) { throw 'Original data or JavaScript reference results changed' }
+    }
     dotnet build DragonRidge.csproj --verbosity quiet
     if ($LASTEXITCODE -ne 0) { throw 'C# build failed' }
     dotnet run --project Tests\Forest.Tests.csproj
@@ -22,7 +26,7 @@ try {
         $result = & $godot --headless --verbose --quit-after 14000 @EngineArgs -- --forest-test @Flags 2>&1
         $exitCode = $LASTEXITCODE
         $result | Select-String -Pattern 'DRL_.*PASS|DRL_FAIL|ERROR:|WARNING:'
-        if ($exitCode -ne 0 -or ($result -match 'ERROR:|WARNING:|Leaked instance|resources still in use')) { throw "Godot $Name walkthrough failed" }
+        if ($exitCode -ne 0 -or ($result -match 'ERROR:|WARNING:|DRL_FAIL|Leaked instance|resources still in use')) { throw "Godot $Name walkthrough failed" }
         foreach ($pass in @('DRL_PASS') + $Markers) {
             if (!($result -match $pass)) { throw "$Name walkthrough did not complete $pass" }
         }
@@ -36,8 +40,14 @@ try {
         'DRL_WEEK_PASS','DRL_BOND_PASS','DRL_PARTY_PASS','DRL_SQUAD_END_PASS','DRL_REEL_END'
     )
     Invoke-Playthrough 'Legacy' @('--legacy-reel') @(
-        'DRL_SLOTS_PASS','DRL_TACTICS_PASS','DRL_PRIZES_PASS','DRL_LEGACY_PASS','DRL_REEL_END'
+        'DRL_SLOTS_PASS','DRL_TACTICS_PASS','DRL_PRIZES_PASS','DRL_LEGACY_PASS','DRL_REEL_END',
+        'DRL_CLIP Awaken finish','DRL_CLIP Legend finish','DRL_CLIP Counter finish'
     )
+    Invoke-Playthrough 'Parity' @('--parity-reel') @(
+        'DRL_AGENDA_PASS','DRL_COMMERCE_PASS','DRL_WEATHER_PASS','DRL_TARGETS_PASS','DRL_REEL_END'
+    )
+    Invoke-Playthrough 'TurnStatus' @('--status-test') @('DRL_STATUS_PASS')
+    Invoke-Playthrough 'DevConsole' @('--devtools','--console-test') @('DRL_DEV_PASS','DRL_CLIP_PASS','DRL_CLIP Awaken skip')
     if ($StressExit) {
         # Force game time to outrun the dummy mixer. Each iteration has to
         # release the C# bindings cleanly after the in-game pass marker.

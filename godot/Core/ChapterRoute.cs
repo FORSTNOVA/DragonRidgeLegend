@@ -13,7 +13,8 @@ public static class ChapterRoute
     public static Adventure Start(Chapter data, string region)
     {
         if (!Stops.Contains(region)) throw new ArgumentOutOfRangeException(nameof(region), region, "Unknown chapter.");
-        var a = Adventure.Begin(data, 700);
+        // Seed 707 reaches the seal guardian on the summit chapter’s first encounter.
+        var a = Adventure.Begin(data, region == "peak" ? 707u : 700u);
         for (int i = 0; i < 1200; i++)
         {
             if (a.S.Stage == Stage.Village && Job(a) == "Explore" && Route(a) == region)
@@ -30,7 +31,8 @@ public static class ChapterRoute
     // dragon give the player two ranged options during the flight phase.
     public static Adventure Showdown(Chapter data)
     {
-        var game = Adventure.Begin(data, 706, true);
+        // This route opens a three-guard flight phase and includes a dodge on the second guard.
+        var game = Adventure.Begin(data, 732, true);
         for (int n = 0; n < 3200; n++)
         {
             if (game.S.Stage == Stage.Battle && game.Foe.Key == "netharion") return game;
@@ -82,6 +84,11 @@ public static class ChapterRoute
         return "peak";
     }
 
+    public static int ArmorUpgrade(Adventure a) => a.ArmorStock
+        .Where(i => a.Map.Armor[i-1].Bonus > a.ArmorBonus)
+        .OrderBy(i => a.Map.Armor[i-1].Bonus)
+        .FirstOrDefault();
+
     public static string Job(Adventure a)
     {
         if (a.NeedsAwakening && !a.BladeEquipped)
@@ -89,7 +96,8 @@ public static class ChapterRoute
             if (a.S.Gold >= a.GearPrice(a.Map.Blade)) return "Blade";
             return a.Can(Errand.Smith) ? "Smith" : "Week";
         }
-        if (a.P.Armor < a.Map.Armor.Length && a.GearPrice(a.Map.Armor[a.P.Armor]) + a.InnPrice <= a.S.Gold)
+        int upgrade = ArmorUpgrade(a);
+        if (upgrade > 0 && a.GearPrice(a.Map.Armor[upgrade-1]) + a.InnRest.Gold <= a.S.Gold)
             return "Armor";
         var area = a.Zone(Route(a));
         if (a.S.Actions < area.Cost) return "Week";
@@ -129,7 +137,7 @@ public static class ChapterRoute
                 switch (Job(a))
                 {
                     case "Blade": a.BuyWeapon(a.Map.Weapons.Length); break;
-                    case "Armor": a.BuyArmor(a.P.Armor + 1); break;
+                    case "Armor": a.BuyArmor(ArmorUpgrade(a)); break;
                     case "Week": a.Do(Errand.NextWeek); break;
                     case "Inn": a.Do(Errand.Inn); break;
                     case "Smith": a.Do(Errand.Smith); break;

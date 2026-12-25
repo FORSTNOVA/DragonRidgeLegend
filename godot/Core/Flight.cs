@@ -20,11 +20,15 @@ public sealed partial class Adventure
     public bool Escorted => Dragon.Guards.Count > 0;
     public bool Airborne => Escorted && Effects.Phase == 2;
     public string EscortHealth => string.Join(" · ", Dragon.Guards.Select(l => l.Health));
-    private int GuardDefense => (int)(Lizard.Defense *
-        (Dragon.Guards[0].Shatter > 0 ? 1 - Power(Move.Break,"defReducePercent") : 1));
-    private int MeleeDefense => Airborne ? GuardDefense : EnemyDefense;
+    public int GuardDefense(int index) => DefenseOf(Dragon.Guards[index]);
+    private int DefenseOf(Hatchling guard) => EffectiveDefense(Lizard.Defense, guard.Shatter, false);
+    private int MeleeDefense(int index) => Airborne ? GuardDefense(index) : EnemyDefense;
     public bool AimAtEscort(Move move, string actor, bool rear) =>
-        Airborne ? !rear && move != Move.Wheel && actor != "lina" : rear;
+        Airborne ? !rear && (move is Move.Strike or Move.Skill or Move.Counter or Move.Break or Move.Vital or Move.Legend ||
+            move == Move.Assist && actor != "lina") : rear;
+
+    public bool ChooseGuard(Move move, string actor, bool rear) =>
+        Airborne && Dragon.Guards.Count > 1 && AimAtEscort(move, actor, rear);
 
     private void ValidateEscorts(string file)
     {
@@ -32,7 +36,7 @@ public sealed partial class Adventure
             Effects.Phase == 3 || Dragon.Guards.Count > (Effects.Phase == 1 ? 1 : 3) ||
             Team.ReserveBleed != 0 || Team.ReserveDamage != 0 ||
             Dragon.Guards.Any(l => l is null || l.Health < 1 || l.Health > Lizard.Hp || l.Bleed < 0 ||
-                l.Bleed > Duration(Move.Wheel,"debuffDuration") || l.Shatter < 0 || l.Shatter > Duration(Move.Break,"defReduceDuration"))))
+                l.Bleed > BleedLimit || l.Shatter < 0 || l.Shatter > Duration(Move.Break,"defReduceDuration"))))
             throw new InvalidDataException($"Invalid fire lizards in {file}.");
     }
 
@@ -62,15 +66,17 @@ public sealed partial class Adventure
         }
     }
 
-    private void HitEscorts(Move move, string actor, int damage, ref string log)
+    private void HitEscorts(Hatchling[] guards, Move move, string actor, int damage, int index, ref string log)
     {
         bool all = move == Move.Wheel || actor == "lina";
         int hits = 0, losses = 0;
-        var front = Dragon.Guards[0];
-        foreach (var guard in Dragon.Guards.ToArray())
+        for (int i = 0; i < guards.Length; i++)
         {
-            int hit = all || guard == front ? damage : 0;
-            if (move == Move.Wheel) guard.Bleed = Effects.Bleed + 1; // Main bleed already ticked.
+            var guard = guards[i];
+            int hit = all || i == index ? damage : 0;
+            if (move == Move.Wheel && i > 0)
+                hit = Hit(move,Power(move,"damageMultiplier"), DefenseOf(guard));
+            if (move == Move.Wheel) guard.Bleed += Duration(move, "debuffDuration");
             if (guard.Bleed > 0)
             {
                 hit += Math.Max(1, (int)(Lizard.Hp * Rules.EnemyBleedDmgPercent));
@@ -89,7 +95,7 @@ public sealed partial class Adventure
 
     // Each living lizard gets a separate hit, including shields, retaliation,
     // death saves and retargeting when the front line falls.
-    private RearBlow? EscortTurns(bool guarding, ref string log, ref bool phaseChanged)
+    private RearBlow? EscortTurns(Hatchling[] front, bool guarding, ref string log, ref bool phaseChanged)
     {
         if (Effects.Phase == 2)
         {
@@ -101,13 +107,17 @@ public sealed partial class Adventure
             }
         }
         RearBlow? blows = null;
+        int nextSlot = front.Length;
         foreach (var guard in Dragon.Guards.ToArray())
         {
             string target = MeleeTarget;
             int raw = FoePower(Lizard.Attack) + Draw(3) - TargetDefense(target,guarding);
-            int damage = ReceiveBlow(target, ExposureDamage(target,Math.Max(1,raw)), "火蜥蜴追击", true,
+            int damage = ReceiveBlow(target, CalculateHit(target,Math.Max(1,raw),false), "火蜥蜴追击", null,
                 ref log, ref phaseChanged, guard);
-            var strike = new RearBlow(target,"火蜥蜴追击",damage,false);
+            // Keep the actor's pre-hit slot even if retaliation removes it. Reinforcements
+            // receive fresh slots so that they never animate a defeated guard.
+            int slot = Array.IndexOf(front, guard);
+            var strike = new RearBlow(target,"火蜥蜴追击",damage,false, Slot: slot < 0 ? nextSlot++ : slot);
             blows = blows == null ? strike : blows.Append(strike);
             if (S.Health <= 0) break;
         }

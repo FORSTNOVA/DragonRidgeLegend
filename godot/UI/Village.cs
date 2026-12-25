@@ -11,7 +11,8 @@ public partial class Main
     {
         Refresh("Village", _game.Town.Art, .81f, .94f, .35f);
         Type(_game.Town.Name, 55, 32, 515, 65, 43, Cream, H.Left, true);
-        Type(_game.Date, 59, 102, 540, 37, 21, Amber);
+        string sky = (_game.Raining ? "    雨" : "") + (_game.Night ? "    夜" : "");
+        Type(_game.Date + sky, 59, 102, 682, 37, 21, Amber);
         Box(799, 41, 434, 66, .89f);
         ArtDraw(c =>
         {
@@ -50,7 +51,7 @@ public partial class Main
         Type("主线", 461, 473, 70, 38, 19, Amber, H.Left, true);
         Type(_game.Guide, 534, 473, 657, 38, 19, Cream);
         Btn("Journal", "旅途手记", 1201, 466, 165, 53, Journal, false, 19, true, Key.J);
-        Btn("ShopGear", "武器防具", 1201, 136, 184, 48, Armory, false, 19, true, Key.B);
+        Btn("ShopGear", "商店装备   B", 1201, 136, 184, 48, Armory, false, 19, true, Key.B);
         Btn("Notes", "城镇见闻", 1201, 194, 184, 48, Rumors, false, 19, true, Key.T);
         Btn("Chapel", "女神殿   G", 1201, 252, 184, 48, Chapel, false, 19, true, Key.G);
         if (_game.G.Weekly != null)
@@ -65,7 +66,7 @@ public partial class Main
                 () => Destination(_game.Area, Village), false, 18, true, Key.R);
         else Btn("World", "远行地图", 1175, 375, 210, 57, () => World(Hero.Path.Town), false, 19, true, Key.M);
         Box(55, 568, 1330, 198, .92f);
-        Type("本周安排", 84, 584, 184, 45, 27, Amber, H.Left, true);
+        Btn("Agenda", "日程表   D", 84, 583, 143, 46, () => AgendaView(), false, 18, true, Key.D);
         Type(Hero.Message, 249, 589, 893, 37, Hero.Message.Length > 44 ? 16 : 19, Cream);
         Btn("Week", "结束本周", 1184, 583, 169, 46,
             () => WeekFrom(Village), false, 17, true, Key.W);
@@ -75,7 +76,7 @@ public partial class Main
         Job(Errand.Smith, _game.SmithJob.Name, "smith", $"行动 {_game.SmithJob.Cost}  ·  赚 {_game.SmithJob.Income} 金", 84, Key.Key1);
         var combat = _data.Schedule.Jobs["combat"];
         Job(Errand.Study, combat.Name, "study", $"行动 {combat.Cost}  ·  练体魄", 317, Key.Key2);
-        Job(Errand.Inn, _game.InnRest.Name, "inn", $"行动 {_game.InnRest.Cost}  ·  {_game.InnPrice} 金", 550, Key.Key3);
+        Inlay("Inn", "前往旅店", 550, 661, 219, 82, "inn", "休息  ·  疗伤", Lodge, false, true, Key.Key3);
         Job(Errand.Shop, "购买药水", "potion", $"每瓶 {_game.PotionPrice} 金", 783, Key.Key4);
         if (Hero.Visits == 0)
             Inlay("Explore", "前往低语森林", 1016, 661, 337, 82, "trees", _game.TravelNote(_game.Area),
@@ -103,7 +104,10 @@ public partial class Main
             Type($"追踪目标    {foe.Name}    ·    最多再探 {_game.HuntsLeft(region)} 次必定遇到", 71, 251, 837, 48, 19, Amber);
         }
         Box(70, 314, 1300, 355, .91f);
-        Type("可能遭遇", 107, 328, 310, 50, 27, Amber, H.Left, true);
+        Type("可能遭遇", 107, 328, 210, 50, 27, Amber, H.Left, true);
+        string risk = _game.Risk(region);
+        DrawMapTag(_page,risk,242,339,68,30,RiskColor(risk));
+        Type($"你 Lv. {Hero.Level}    /    推荐 Lv. {region.Level}", 334, 334, 278, 41, 17, FantasySkin.IvoryWarm);
         var tip = region.Key == "boulder_pass" ? "山贼会和斥候连续出战" :
             target == "void_voice" ? "先击败虚空之声，再挑战魔龙" : "点击敌人查看情报";
         Type(tip, 616, 334, 709, 41, 18, Fog, H.Right);

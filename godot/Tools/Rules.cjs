@@ -37,5 +37,15 @@ module.exports = ({d, text, parameters}) => {
         "dodgeBaseChance","fleeBaseChance","fleePerLevelBonus","dropGoldMultiplier","comboCritBonusPerCombo",
         "comboMaxLevel","enemyCritMultiplier","enemyCritChanceBase","playerPoisonDmgPercent","enemyBleedDmgPercent"];
     const tuning=Object.fromEntries(params.map(key=>[key[0].toUpperCase()+key.slice(1),parameters[key]]));
-    return {Skills:moves,Tuning:tuning};
+    const clips = {};
+    const source = d("SkillCinematicConfig");
+    for(const [key,r] of Object.entries(source)){
+        if(key==="_comment")continue;
+        const [move]=Object.entries(active).find(([,stem])=>"skill_"+stem===key);
+        const flash = /^rgba\((\d+),(\d+),(\d+),([.0-9]+)\)$/.exec(r.flash);
+        if(!flash || !/^skill_[a-z0-9_]+\.mp4$/.test(r.file))throw Error("Unsupported skill clip "+key);
+        const color=flash.slice(1,4).map(channel=>(+channel).toString(16).padStart(2,"0")).join("");
+        clips[move]={Key:key,Color:color,Opacity:+flash[4],Flash:r.flashDuration,Shake:r.shake,Freeze:r.freeze};
+    }
+    return {Skills:moves,Tuning:tuning,Cinematics:clips};
 };

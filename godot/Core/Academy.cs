@@ -72,12 +72,12 @@ public sealed partial class Adventure
 
     public int TrainingBonus => G.Passed.Count * 10;
     public int Qualified(Exam exam) => Enumerable.Range(0,6).Count(i => BaseStat(i) >= exam.Threshold);
-    public bool CanResit(Exam exam) => S.Stage == Stage.Village && S.Week >= exam.Week &&
+    public bool CanResit(Exam exam) => S.Stage == Stage.Village && WeekNumber >= exam.Week &&
         !G.Passed.Contains(exam.Grade) && Qualified(exam) >= exam.Count;
     public string ExamState(Exam exam)
     {
         if (G.Passed.Contains(exam.Grade)) return "已通过";
-        if (S.Week < exam.Week) return $"第 {exam.Week} 周";
+        if (WeekNumber < exam.Week) return $"第 {exam.Week} 周";
         return CanResit(exam) ? "可补考" : $"还差 {exam.Count - Qualified(exam)} 项";
     }
 
@@ -89,20 +89,25 @@ public sealed partial class Adventure
         Announce($"{grade} 级补考通过，开放{exam.Reward}。训练加成升至 {TrainingBonus}%。");
     }
 
-    private bool OccursToday(string key) => key switch
+    // Save files count completed weeks. The original calendar and exam tables count the current one.
+    public int WeekNumber => S.Week + 1;
+    private static int MonthAt(int elapsed) => (elapsed / 4 + 2) % 12 + 1;
+    private static int YearAt(int elapsed) => (elapsed / 4 + 2) / 12 + 1;
+
+    public Occasion[] Occasions(int elapsed) => Data.Guild.Calendar.Where(e =>
+        (e.Year == null || e.Year == YearAt(elapsed)) && (e.Month == null || e.Month == MonthAt(elapsed)) &&
+        (e.Week == null || e.Week == elapsed % 4 + 1) && (e.Total == null || e.Total == elapsed + 1) &&
+        (e.Gate == null || Flag(e.Gate)) && (e.Key != "elder_visit_wk10" || !Flag("allen_sacrificed"))).ToArray();
+
+    public string Festival => string.Join(" · ", Occasions(S.Week).Select(e => e.Name));
+
+    public WeekPlan[] WeekList(int offset) => Enumerable.Range(S.Week + offset, 8).Select(elapsed =>
     {
-        "academy_entrance" => S.Week == 1,
-        "birthday" => Month == 6 && S.Week % 4 == 1,
-        "first_season_end" => S.Week == 12,
-        "first_year_end" => S.Week == 48,
-        "summer_festival" => Month == 6 && S.Week % 4 == 2,
-        "autumn_harvest" => Month == 9 && S.Week % 4 == 3,
-        "winter_solstice" => Month == 12 && S.Week % 4 == 1,
-        "elder_visit_wk10" => S.Week == 10 && P.Entered.Contains("woods") && !Flag("allen_sacrificed"),
-        "mystery_dream_wk14" => S.Week == 14 && P.Entered.Contains("cavern"),
-        _ => throw new InvalidOperationException($"Unknown occasion {key}.")
-    };
-    public string Festival => string.Join(" · ", Data.Guild.Calendar.Where(e => OccursToday(e.Key)).Select(e => e.Name));
+        var names = Occasions(elapsed).Select(e => e.Name)
+            .Concat(Exams.Where(e => e.Week == elapsed + 1).Select(e => $"{e.Grade} 级考核")).ToArray();
+        var date = $"{YearAt(elapsed)} 年 {MonthAt(elapsed)} 月第 {elapsed % 4 + 1} 周";
+        return new WeekPlan(elapsed + 1, date, names.Length > 0 ? string.Join(" · ", names) : "自由安排");
+    }).ToArray();
 
     private void RefreshWeek()
     {
@@ -114,7 +119,7 @@ public sealed partial class Adventure
             bond.Talked = false;
         }
         Announce($"本周有 {S.Actions} 点行动力，耐心已恢复。");
-        foreach (var exam in Exams.Where(e => e.Week == S.Week))
+        foreach (var exam in Exams.Where(e => e.Week == WeekNumber))
         {
             if (Qualified(exam) >= exam.Count)
             {
@@ -182,7 +187,7 @@ public sealed partial class Adventure
     }
 
     public string BoostReason => S.Stage != Stage.Village ? "请返回城镇" :
-        S.Week < 15 ? "第 15 周后开放" : G.Boosts >= 3 ? "次数已用完" :
+        WeekNumber < 15 ? "第 15 周开放" : G.Boosts >= 3 ? "次数已用完" :
         G.TrainedThisWeek ? "本周已完成" : S.Actions < 2 ? "行动不足" : S.Gold < 200 ? "金币不足" : "";
     public void Boost(int index)
     {

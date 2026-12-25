@@ -3258,44 +3258,60 @@
     ],
     "Armor": [
       {
+        "Id": "armor_1",
         "Name": "皮革背心",
+        "Description": "猎人常用的轻便护甲。",
         "Price": 35,
         "Bonus": 2
       },
       {
+        "Id": "armor_2",
         "Name": "铁锁甲",
+        "Description": "铁环编织的锁子甲，提供坚实的防护。",
         "Price": 150,
         "Bonus": 5
       },
       {
+        "Id": "armor_3",
         "Name": "钢板甲",
+        "Description": "厚重的精钢板甲，刀枪不入。",
         "Price": 350,
         "Bonus": 8
       },
       {
+        "Id": "armor_4",
         "Name": "龙鳞铠甲",
+        "Description": "用龙鳞打造的传奇铠甲，轻如羽翼坚如龙鳞。",
         "Price": 800,
         "Bonus": 14
       }
     ],
     "Weapons": [
       {
+        "Id": "weapon_1",
         "Name": "木质训练剑",
+        "Description": "艾伦长老年轻时的训练剑，虽然简陋却承载着期望。",
         "Price": 35,
         "Bonus": 3
       },
       {
+        "Id": "weapon_2",
         "Name": "铁制长剑",
+        "Description": "铁匠汉斯精心锻造的利剑，削铁如泥。",
         "Price": 150,
         "Bonus": 6
       },
       {
+        "Id": "weapon_3",
         "Name": "精钢战剑",
+        "Description": "用上等精钢打造，曾是王国精锐士兵的标配。",
         "Price": 350,
         "Bonus": 10
       },
       {
+        "Id": "weapon_4",
         "Name": "英雄之刃",
+        "Description": "传说中的英雄佩剑，剑身上铭刻着古老的符文。",
         "Price": 800,
         "Bonus": 18
       }
@@ -5766,47 +5782,92 @@
       {
         "Key": "academy_entrance",
         "Name": "辉石学院入学典礼",
-        "Description": "辉石学院的大门向你敞开，梅林院长亲自发出了邀请。"
+        "Description": "辉石学院的大门向你敞开，梅林院长亲自发出了邀请。",
+        "Year": 1,
+        "Month": 3,
+        "Week": 2,
+        "Total": null,
+        "Gate": null
       },
       {
         "Key": "birthday",
         "Name": "里奥的生日",
-        "Description": "村民们悄悄为你准备了生日惊喜，连艾伦长老都露出了难得的笑容。"
+        "Description": "村民们悄悄为你准备了生日惊喜，连艾伦长老都露出了难得的笑容。",
+        "Year": null,
+        "Month": 6,
+        "Week": 2,
+        "Total": null,
+        "Gate": null
       },
       {
         "Key": "first_season_end",
         "Name": "季节更替",
-        "Description": "一个季节过去了，你感到自己成长了不少。"
+        "Description": "一个季节过去了，你感到自己成长了不少。",
+        "Year": null,
+        "Month": null,
+        "Week": null,
+        "Total": 12,
+        "Gate": null
       },
       {
         "Key": "first_year_end",
         "Name": "岁末回顾",
-        "Description": "一年过去了，曾经的村庄少年已经成长为独当一面的冒险者。"
+        "Description": "一年过去了，曾经的村庄少年已经成长为独当一面的冒险者。",
+        "Year": null,
+        "Month": null,
+        "Week": null,
+        "Total": 48,
+        "Gate": null
       },
       {
         "Key": "summer_festival",
         "Name": "夏日祭典",
-        "Description": ""
+        "Description": "",
+        "Year": null,
+        "Month": 6,
+        "Week": 3,
+        "Total": null,
+        "Gate": null
       },
       {
         "Key": "autumn_harvest",
         "Name": "秋收节",
-        "Description": ""
+        "Description": "",
+        "Year": null,
+        "Month": 9,
+        "Week": 4,
+        "Total": null,
+        "Gate": null
       },
       {
         "Key": "winter_solstice",
         "Name": "冬至祭",
-        "Description": ""
+        "Description": "",
+        "Year": null,
+        "Month": 12,
+        "Week": 2,
+        "Total": null,
+        "Gate": null
       },
       {
         "Key": "elder_visit_wk10",
         "Name": "艾伦长老的探访",
-        "Description": ""
+        "Description": "",
+        "Year": null,
+        "Month": null,
+        "Week": null,
+        "Total": 10,
+        "Gate": "woods_entered"
       },
       {
         "Key": "mystery_dream_wk14",
         "Name": "神秘的梦境",
-        "Description": ""
+        "Description": "",
+        "Year": null,
+        "Month": null,
+        "Week": null,
+        "Total": 14,
+        "Gate": "cavern_entered"
       }
     ],
     "Passives": {
@@ -6183,6 +6244,7 @@
         "Id": "act_study_combat",
         "Name": "战斗课程",
         "Cost": 2,
+        "Gold": 0,
         "Stats": {
           "STR": 1,
           "CON": 0.5
@@ -6196,6 +6258,7 @@
         "Id": "act_study_magic",
         "Name": "魔法课程",
         "Cost": 2,
+        "Gold": 0,
         "Stats": {
           "INT": 1,
           "WIL": 0.5
@@ -6209,6 +6272,7 @@
         "Id": "act_work_blacksmith",
         "Name": "铁匠铺打工",
         "Cost": 2,
+        "Gold": 0,
         "Stats": {
           "STR": 0.5
         },
@@ -6221,6 +6285,7 @@
         "Id": "act_work_inn",
         "Name": "旅店帮工",
         "Cost": 2,
+        "Gold": 0,
         "Stats": {
           "CHA": 0.5
         },
@@ -6233,6 +6298,7 @@
         "Id": "act_rest_inn",
         "Name": "旅店休息",
         "Cost": 1,
+        "Gold": 30,
         "Stats": {},
         "Fatigue": -20,
         "Mood": 5,
@@ -6243,6 +6309,7 @@
         "Id": "act_rest_home",
         "Name": "在家休息",
         "Cost": 1,
+        "Gold": 0,
         "Stats": {},
         "Fatigue": -10,
         "Mood": 3,
@@ -6253,6 +6320,7 @@
         "Id": "act_read_book",
         "Name": "阅读古籍",
         "Cost": 1,
+        "Gold": 0,
         "Stats": {
           "INT": 0.5,
           "AGI": 0.3
@@ -6266,6 +6334,7 @@
         "Id": "act_train_str",
         "Name": "力量训练",
         "Cost": 1,
+        "Gold": 0,
         "Stats": {
           "STR": 1.5
         },
@@ -6278,6 +6347,7 @@
         "Id": "act_meditate",
         "Name": "冥想",
         "Cost": 1,
+        "Gold": 0,
         "Stats": {
           "WIL": 0.8,
           "AGI": 0.5
@@ -6356,7 +6426,12 @@
     "MoodRegression": 2,
     "Neutral": 50,
     "Merchant": "汉斯的铁匠铺",
-    "Greeting": "好武器能救你的命！别在装备上省钱，小子！"
+    "Greeting": "好武器能救你的命！别在装备上省钱，小子！",
+    "InnName": "安息野猪旅店",
+    "PotionName": "回复药水",
+    "PotionDescription": "旅店老板娘玛莎亲手调配的秘方，恢复40%生命值。",
+    "WeaponPool": "weapon_1|weapon_2|weapon_3|weapon_4",
+    "ArmorPool": "armor_1|armor_2|armor_3|armor_4"
   },
   "PotionRatio": 0.4,
   "Skills": {
@@ -6529,5 +6604,31 @@
     "EnemyCritChanceBase": 0.08,
     "PlayerPoisonDmgPercent": 0.04,
     "EnemyBleedDmgPercent": 0.05
+  },
+  "Cinematics": {
+    "Legend": {
+      "Key": "skill_legend_strike",
+      "Color": "f0c860",
+      "Opacity": 0.3,
+      "Flash": 500,
+      "Shake": 6,
+      "Freeze": 260
+    },
+    "Awaken": {
+      "Key": "skill_dragon_awakening",
+      "Color": "f0c060",
+      "Opacity": 0.28,
+      "Flash": 480,
+      "Shake": 5,
+      "Freeze": 240
+    },
+    "Counter": {
+      "Key": "skill_last_stand",
+      "Color": "b41e1e",
+      "Opacity": 0.26,
+      "Flash": 420,
+      "Shake": 5,
+      "Freeze": 220
+    }
   }
 }

@@ -15,7 +15,8 @@ public sealed partial class Adventure
     public bool Choosing => S.Stage == Stage.Weekly && EventOfWeek is { Options.Length: 2 } && Bulletin.Choice == -1;
     public bool ThisWeek(string key) => G.Weekly?.EventKey == key;
     public double EventChance => .30 + Stat(4) * .002;
-    private int EventTier => S.Week <= 4 ? 1 : S.Week <= 12 ? 2 : 3;
+    private static int PoolAt(int week) => week <= 4 ? 1 : week <= 12 ? 2 : 3;
+    private int EventTier => PoolAt(WeekNumber);
     private bool Available(WeekEvent item) => item.Tier == EventTier && item.Key switch
     {
         "dark_temptation" => !P.Endings.Contains("corruption"),
@@ -40,7 +41,9 @@ public sealed partial class Adventure
                 throw new InvalidDataException($"Invalid week report in {file}.");
             var item = EventOfWeek;
             if (item == null ? week.Choice != -1 || week.Outcome != "" :
-                item.Tier != EventTier || week.Choice < -1 || week.Choice >= item.Options.Length ||
+                // Existing v3/v4 reports at elapsed week 4 or 12 used the preceding pool.
+                // Preserve that exact draw until the player leaves the week.
+                (item.Tier != EventTier && item.Tier != PoolAt(week.Week)) || week.Choice < -1 || week.Choice >= item.Options.Length ||
                 (week.Outcome.Length == 0) != Choosing ||
                 item.Options.Length == 2 && week.Choice == -1 && S.Stage != Stage.Weekly ||
                 S.Stage != Stage.Weekly && !Known("week_" + item.Key))
@@ -65,7 +68,7 @@ public sealed partial class Adventure
             ticket -= e.Weight;
             if (ticket < 0) return e.Key;
         }
-        throw new InvalidDataException($"No weekly event for week {S.Week}.");
+        throw new InvalidDataException($"No weekly event for week {WeekNumber}.");
     }
 
     private void BeginWeek()
@@ -75,8 +78,8 @@ public sealed partial class Adventure
         var rules = Data.Schedule;
         RestAndMood(-rules.FatigueDecay, Math.Clamp(rules.Neutral-S.Mood, -rules.MoodRegression, rules.MoodRegression));
         RefreshWeek();
-        var dates = Data.Guild.Calendar.Where(e => OccursToday(e.Key)).ToArray();
-        string title = dates.Length == 0 ? $"第 {S.Week} 周小结" : string.Join(" · ", dates.Select(e => e.Name));
+        var dates = Occasions(S.Week);
+        string title = dates.Length == 0 ? $"第 {WeekNumber} 周小结" : string.Join(" · ", dates.Select(e => e.Name));
         var notes = dates.Where(e => e.Description != "" && !(e.Key == "birthday" && Flag("allen_sacrificed")))
             .Select(e => e.Description).Append(S.Message);
         G.Weekly = new Gazette(S.Week, title, string.Join("\n", notes), key, result, -1);
@@ -180,8 +183,8 @@ public sealed partial class Adventure
             Announce($"{WeeklyStory.Title} · {Bulletin.Outcome}");
             if (item.Key == "hans_ore" && Bulletin.Choice == 0) ScheduleBond("hans");
         }
-        if (S.Week == 10) Temptation("first");
-        if (S.Week == 16) Temptation("second");
+        if (WeekNumber == 10) Temptation("first");
+        if (WeekNumber == 16) Temptation("second");
         PlayQueue(Stage.Village);
     }
 

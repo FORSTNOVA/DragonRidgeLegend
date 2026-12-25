@@ -22,15 +22,21 @@ module.exports = ({d,text}) => {
             if(Object.keys(rewards.stats).join(" ")!==attributes)throw Error("Activity attributes changed: "+Id);
             for(const [field,amount] of Object.entries(rewards.stats))Stats[field]=Number(amount);
         }
-        jobs[key]={Id,Name:task.name,Cost:+task.costAP,Stats,Fatigue:+rewards.fatigue,
+        jobs[key]={Id,Name:task.name,Cost:+task.costAP,Gold:key==="inn" ? +task.costGold : 0,Stats,Fatigue:+rewards.fatigue,
             Mood:fields.includes("mood") ? +rewards.mood : 0,
             Income:fields.includes("gold") ? +rewards.gold : 0,
             Score:fields.includes("courseScore") ? +rewards.courseScore : 0};
     }
     const store=d("ShopConfig").shop_blacksmith;
+    const room=d("InnConfig").inn_boar_rest;
+    const potion=d("ConsumableConfig").consumable_potion;
+    if (store.consumablePool!=="consumable_potion" || room.restoreType!=="full")
+        throw Error("Unexpected potion stock or overnight recovery rule.");
     const cfg=d("FatigueMoodConfig");
     const bands = group => Object.values(group).map(t=>({Min:t.min,Max:t.max,Label:t.label,Rate:t.eff}));
     return {Jobs:jobs,Fatigue:bands(cfg.fatigueTiers),Mood:bands(cfg.moodTiers),
         FatigueDecay:cfg.weeklyDecay.fatigueDecay, MoodRegression:cfg.weeklyDecay.moodRegression,
-        Neutral:cfg.weeklyDecay.moodNeutral, Merchant:text(store.nameKey), Greeting:text(store.greetingKey)};
+        Neutral:cfg.weeklyDecay.moodNeutral, Merchant:text(store.nameKey), Greeting:text(store.greetingKey),
+        InnName:text(room.nameKey), PotionName:text(potion.nameKey), PotionDescription:text(potion.descKey),
+        WeaponPool:store.weaponPool, ArmorPool:store.armorPool};
 };
