@@ -258,8 +258,9 @@ public sealed partial class Adventure
                     Team.FirstHitUsed = true;
                     dealt = StrikeDamage(roll, guard, crit);
                     // Only a landed sword attack changes the critical streak.
-                    events.ComboLost = !crit && b.Combo >= 3;
+                    if (!crit && b.Combo >= 3) events.BrokenCombo = b.Combo;
                     L.Criticals = crit ? L.Criticals + 1 : 0;
+                    events.CriticalStreak = L.Criticals;
                     L.BestStreak = Math.Max(L.BestStreak, L.Criticals);
                     b.Combo = crit ? Math.Min(Rules.ComboMaxLevel, b.Combo + 1) : 0;
                     b.Energy += Data.EnergyGain;
@@ -349,7 +350,7 @@ public sealed partial class Adventure
                 {
                     int amount = ReceiveBlow(id, DamageAgainst(id, move == Move.Guard), Telegraph, events, ref log, ref phaseChanged);
                     if (id == target) received = amount;
-                    AfterDragonAction(id,ref log);
+                    AfterDragonAction(id,events,ref log);
                 }
             }
         }

@@ -1,4 +1,4 @@
-龙脊传说 · 龙之契约     Dragon Ridge Legend    0.6.0
+龙脊传说 · 龙之契约     Dragon Ridge Legend    0.7.0
 
 原项目 https://github.com/huang1huang/DragonRidgeLegend
 快照 79907236f44f0f2c309e9e80a44cf35a7af241a3
@@ -8,7 +8,11 @@
 强力战技演出取自原项目 DragonRidgeLegend_Data/StreamingAssets/assets/skillvfx/，由 Tools/Clips.ps1 仅转换画面。
 三个片段分别对应 skill_dragon_awakening、skill_last_stand、skill_legend_strike。
 
-Original Dragon Ridge Legend game data, narrative and skill cinematics
+实时合成器由 C# 实现。Tools/Synth.cjs 从同一快照的 src/engine/audio_system.js、audio_bgm.js、
+audio_ambience.js、audio_sfx_bank.js 转换已有声音参数与调度数据，保存为 Data/Synth.json。
+ShortSounds 中的四段可选短音效沿用早期 Godot 试玩版的 Sound 生成素材。
+
+Original Dragon Ridge Legend game data, narrative, audio programs and skill cinematics
 Copyright (c) DragonRidge Studio
 
 MIT License
@@ -35,6 +39,6 @@ Godot Engine 4.8 .NET and bundled components — see Godot.txt
 .NET runtime — see DotNet-License.txt and DotNet-Notices.txt
 RidgeSerif and RidgeSans — weight instances and subsets of Noto Serif SC
 and Noto Sans SC under the SIL Open Font License. See OFL-Serif.txt and OFL-Sans.txt.
-New illustrations were made with OpenAI image generation. Sound effects were
-generated with the Sound plugin. The three Theora clips use the visual streams
+New illustrations were made with OpenAI image generation. Four optional WAV files
+in ShortSounds were generated with the Sound plugin. The three Theora clips use the visual streams
 of the original skill cinematics. No audio from those clips is included.

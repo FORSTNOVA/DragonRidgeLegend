@@ -1,6 +1,12 @@
 using DragonRidge;
 using System.Text.Json;
 
+if (args is ["--web-audio"])
+{
+    AudioReference.Compare();
+    return;
+}
+
 var chapter = Chapter.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Chapter.json")));
 var path = Path.Combine(Path.GetTempPath(), $"forest-{Guid.NewGuid():N}.json");
 int checks = 0;
@@ -144,6 +150,7 @@ Check(!night.Can(Errand.Inn) && night.Can(Errand.Lodge) && night.Greeting("marth
 night.Do(Errand.Lodge);
 Check(night.S.Health==night.MaxHealth && night.S.Gold==29 && night.S.Actions==0 && night.S.Fatigue==4 && night.S.Mood==97 &&
     !night.Can(Errand.Lodge),"overnight heals without schedule rewards");
+SynthCases.Verify(chapter,Check);
 OriginalCases.Verify(chapter,path,Check);
 SaveBoundary.Verify(chapter,path,Check);
 TransferCases.Verify(chapter,path,Check);

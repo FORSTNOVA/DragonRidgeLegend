@@ -5,10 +5,12 @@ if ($PSBoundParameters.ContainsKey('GamePath')) {
     $program = (Resolve-Path -LiteralPath $GamePath).Path
     $working = Split-Path -Parent $program
     $sample = Join-Path $working 'ExampleMod'
+    $shortSounds = Join-Path $working 'ShortSounds'
 } else {
     $program = (Resolve-Path -LiteralPath (Join-Path $env:GODOT4_MONO_DIR 'Godot_v4.8-stable_mono_win64_console.exe')).Path
     $working = $root
     $sample = Join-Path $root 'Docs\ExampleMod'
+    $shortSounds = Join-Path $root 'Sound'
 }
 # Use the documented example in a new directory. No installed mods or player saves are touched.
 $work = Join-Path $root ('.local\extensions-' + [Guid]::NewGuid().ToString('N'))
@@ -36,6 +38,9 @@ $names = [ordered]@{
     sfx_ui_achievement = 'Treasure.wav'
     sfx_encounter = 'Impact.wav'
     sfx_defend = 'Treasure.wav'
+    sfx_skill_whirlwind_slash = 'Cut.wav'
+    sfx_status_buff = 'Impact.wav'
+    voice_dragon = 'Treasure.wav'
     heartbeat = 'Click.wav'
     critical_alarm = 'Impact.wav'
 }
@@ -84,6 +89,9 @@ foreach ($marker in 'DRL_PACK_PASS','DRL_STARTUP_FAIL','DRL_SAFE_PASS') {
     if ($marker -eq 'DRL_PACK_PASS' -and !($events -match 'DRL_NARRATIVE_PASS')) {
         throw "Missing town narrative reload check in $log"
     }
+    if ($marker -eq 'DRL_PACK_PASS' -and !($events -match 'DRL_OVERLAY_PASS')) {
+        throw "Missing mixed native and external audition checks in $log"
+    }
     if ($marker -eq 'DRL_PACK_PASS' -and !($events -match 'DRL_ALERT_PASS')) {
         throw "Missing low-health feedback checks in $log"
     }
@@ -93,8 +101,17 @@ foreach ($marker in 'DRL_PACK_PASS','DRL_STARTUP_FAIL','DRL_SAFE_PASS') {
 }
 
 # Same nine files as the Electron test, plus unbundled PNG overrides from
-# the game art for the UI exercise. This profile is isolated from the audio pack.
+# the game art and the four optional short recordings in a separate profile.
 $second = Join-Path $work 'original'
+$shortPack = Join-Path $second 'Soundtrack'
+[System.IO.Directory]::CreateDirectory($shortPack) | Out-Null
+foreach ($file in 'manifest.json','Click.wav','Cut.wav','Impact.wav','Treasure.wav') {
+    $path = Join-Path $shortSounds $file
+    if ((Get-FileHash -LiteralPath $path).Hash -ne (Get-FileHash -LiteralPath (Join-Path $root "Sound\$file")).Hash) {
+        throw "ShortSounds content changed: $file"
+    }
+    Copy-Item -LiteralPath $path -Destination $shortPack
+}
 $mods = Join-Path $second 'Mods'
 [System.IO.Directory]::CreateDirectory($mods) | Out-Null
 Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $sample) 'OriginalMod') -Destination $mods -Recurse

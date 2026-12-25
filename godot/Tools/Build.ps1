@@ -19,6 +19,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Browser export failed' }
         node Tests/OriginalMods.cjs
         if ($LASTEXITCODE -ne 0) { throw 'Original ModManager rejected included mod' }
+        node Tools/Synth.cjs --check
+        if ($LASTEXITCODE -ne 0) { throw 'Original audio events changed' }
         node Tests/Story.cjs
         if ($LASTEXITCODE -ne 0) { throw 'Original data or JavaScript reference results changed' }
     }
@@ -53,6 +55,7 @@ try {
         'DRL_AGENDA_PASS','DRL_COMMERCE_PASS','DRL_WEATHER_PASS','DRL_TARGETS_PASS','DRL_REEL_END'
     )
     Invoke-Playthrough 'Import' @("--transfer-test=$root\Tests\Fixtures\electron.json") @('DRL_IMPORT_PASS')
+    Invoke-Playthrough 'Synthesis' @('--synth-test') @('DRL_SYNTH_PASS')
     Invoke-Playthrough 'TurnStatus' @('--status-test') @('DRL_STATUS_PASS')
     Invoke-Playthrough 'DevConsole' @('--devtools','--console-test') @('DRL_DEV_PASS','DRL_CLIP_PASS','DRL_CLIP Awaken skip')
     if ($StressExit) {
@@ -63,7 +66,21 @@ try {
             Invoke-Playthrough "Party exit $n" @('--party-reel') @('DRL_SQUAD_END_PASS','Unloading: Finished disposing tracked instances') $fast
             Invoke-Playthrough "Legacy exit $n" @('--legacy-reel') @('DRL_LEGACY_PASS','Unloading: Finished disposing tracked instances') $fast
         }
-        'DRL_EXIT_PASS 6 fast playthroughs and clean shutdowns'
+        # --quit-after bypasses the window close request. Use a separate
+        # profile and verify that all three generator playbacks are released.
+        $profileRoot = $env:APPDATA
+        try {
+            $env:APPDATA = Join-Path $root ('.local\exit-' + [Guid]::NewGuid().ToString('N'))
+            [IO.Directory]::CreateDirectory($env:APPDATA) | Out-Null
+            $forced = & $godot --headless --audio-driver Dummy --verbose --quit-after 80 -- --safe-mode 2>&1
+            if ($LASTEXITCODE -ne 0 -or !($forced -match '^DRL_READY ') -or
+                $forced -match 'ERROR:|WARNING:|Leaked instance|resources still in use') {
+                $forced | Select-String 'DRL_|ERROR:|WARNING:|Leaked instance|resources still in use'
+                throw 'Forced exit with active audio failed'
+            }
+        }
+        finally { $env:APPDATA = $profileRoot }
+        'DRL_EXIT_PASS 6 fast playthroughs and forced exit with active synthesis'
     }
     & "$PSScriptRoot\TestPacks.ps1"
     if ($Export) {

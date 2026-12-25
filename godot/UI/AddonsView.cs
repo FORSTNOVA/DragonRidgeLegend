@@ -49,6 +49,7 @@ public partial class Main
         Btn("PrevPage", "上一页", 48, 722, 180, 54, () => Addons(fromGame, page - 1), false, 19, page > 0);
         Type($"第 {page + 1} / {pages} 页", 244, 732, 180, 34, 18, Amber, H.Center);
         Btn("NextPage", "下一页", 440, 722, 180, 54, () => Addons(fromGame, page + 1), false, 19, page + 1 < pages);
+        Btn("Listen", "声音试听  ·  T", 940, 722, 232, 54, () => BeginListening(fromGame, page), false, 19, true, Key.T);
         Btn("Back", "返回菜单", 1188, 722, 204, 54, () => Options(fromGame), true, 20, true, Key.Escape);
     }
 }

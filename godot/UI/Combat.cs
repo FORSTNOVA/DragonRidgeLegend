@@ -346,7 +346,7 @@ public partial class Main
             }
             else if (move is Move.Strike or Move.Skill or Move.Wheel or Move.Vital or Move.Legend or Move.Break or Move.Counter)
             {
-                Play("sfx_slash");
+                if (move is Move.Vital or Move.Legend or Move.Break) Play("sfx_slash");
                 await Clash(true, hitReserve ? turn.Splash : turn.Damage, turn.Critical, move != Move.Strike,
                     StrikeLanded, _player, targetArt);
             }
@@ -427,7 +427,6 @@ public partial class Main
             ResponseSounds(turn,foe);
             if (turn.Damage + turn.Splash + turn.Received > 0) Play("sfx_hit");
         }
-        if (turn.Critical && encounter.Combo >= 2) Play("sfx_combo");
         ProgressSounds(before);
         ResultSounds(turn,foe,blessings);
         _locked = false;

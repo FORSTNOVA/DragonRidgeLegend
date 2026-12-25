@@ -107,9 +107,26 @@ Mods/
 
 生效数据变更后，自动档、手动档和成就画廊一起切换到带标识的文件名。标识来自合并后数据的 SHA-256 前 16 个十六进制字符。未改动的新增元数据不参与旧模组的存档标识计算。只换图像或音轨，以及原值不变的表，继续使用原档。无需重命名存档。
 
+## 试听与实时合成
+
+标题画面按 **O**，或旅程中按 **Esc**，进入「模组与音轨」后按 **T**。按 **Tab** 切换分类，**← / →** 翻页，**1 至 8** 试听本页条目，**空格** 停止，**回车** 重听，**Esc** 返回。试听会单独播放所选的声音，返回时重新启动原场景的音轨。不会写入旅程存档。右侧显示声音标识、来源、当前通道音量和主总线的实时峰值。试听遵守静音和通道音量。
+
+| 分类 | 试听内容 |
+| --- | --- |
+| 配乐 | 17 个入口，共 16 套原版参数。地下和洞窟共用一套，矿山另有独立音色 |
+| 环境 | 22 种分区。底音、风、雨和随机鸟鸣、滴水、虫声、蟋蟀、夜枭按原版分布 |
+| 音效 | 76 种战斗、事件、状态、奖励和界面声音 |
+| 战技与警报 | 8 种特定战技、2 种状态、心跳和警报 |
+| 对话 | 根据原版 23 个名字或称谓选择 8 种提示音。没有人声录音 |
+| 连击 | 13 档连续暴击和 9 档中断。可试听所有档位，实战连击至少 3 次才有中断声 |
+
+游戏直接运行 C# 合成器。原版的振荡器、包络、音高变化、滤波、环境循环、随机间隔和延迟回声按采样时钟调度。故事配乐的主旋律走完 32 步，持续音保留到换景。连击提示按实际连续暴击数变化，战斗加成仍有自己的上限。普通音效每 300 毫秒最多接收 32 次请求。声音随机数独立于战斗和掉落。
+
 ## 配置自己的音轨
 
-游戏内置点击、挥剑、命中和结算四种音效。可以为音乐、环境声和 76 种短音效指定本地文件。只配置你有权使用的音频。游戏不会联网下载。无需音乐包时，保持程序旁没有 `Soundtrack` 目录即可。
+未安装外部包时即可使用全部内置声音。可以用自己的音频覆盖单个键。只配置你有权使用的音频。游戏不会联网下载。
+
+Windows 包的 `ShortSounds` 包含早期 Godot 试玩版的四段录音和清单。要启用这组点击、挥剑、命中和胜利提示，复制该目录为程序旁的 `Soundtrack`。源码版的对应目录为 `Sound`。如果已经装有音轨包，只合并所需的清单行和文件，保留自己的其他设置。
 
 在程序旁新建 `Soundtrack`，把音频复制进去并编写 `Soundtrack/manifest.json`。示例中的路径均相对该目录，请换成你的实际文件名，只保留已有文件的行。
 
@@ -124,9 +141,10 @@ Mods/
 }
 ```
 
-- 支持 Ogg Vorbis、MP3、WAV。单文件上限 64 MiB。清单必须至少有一项。没有指定的场景保持安静。已指定但缺失或无法解码的文件会使启动失败。
+- 支持 Ogg Vorbis、MP3、WAV。单文件上限 64 MiB。清单必须至少有一项。没有指定的键继续使用内置合成器。已指定但缺失或无法解码的文件会使启动失败。
 - 背景音乐和环境声分别循环。更换场景用 0.8 秒淡入淡出。进入商店时可以保留村庄旋律，只把环境声切到街市。剩余行动点不超过 2 时使用夜晚分区，有雨声的地点在雨周优先用雨声。
-- 在设置中按通道调节音效、音乐、环境声，每次改变 5%。静音保留三条音量设置。F11 切换全屏，还可在设置中循环选择当前显示器容得下的窗口尺寸。
+- 外部配乐和环境声分别循环。更换场景用 0.8 秒淡入淡出。进入商店时保留城镇旋律，只把环境声切到街市。
+- 「险境」和原版导入的旅程按原版季节切换环境，春季使用雨声，秋冬使用夜声，夏季用白天的声音。「旅途」在剩余行动点不超过 2 时用夜声，雨周优先用雨声。只有下表列有对应分区的地点才会切换。
 
 | 场景 | 音乐键 | 环境声键 |
 | --- | --- | --- |
@@ -138,7 +156,7 @@ Mods/
 | 铁匠铺、公会、王宫 | 所在城镇音乐 | city |
 | 森林、东部荒野 | bgm_zone_forest | forest、forest_night、forest_rain |
 | 暗影洞窟 | bgm_zone_cavern | cavern |
-| 矿山、山麓 | bgm_zone_mines | mines |
+| 北矿山道、山麓古道 | bgm_zone_mines | 北矿山道用 mines，山麓古道用 plains、plains_night、plains_rain |
 | 平原、王都大道 | bgm_zone_plains | plains、plains_night、plains_rain |
 | 遗迹、神殿 | bgm_zone_ruins | ruins |
 | 王都地下 | bgm_zone_underground | underground |
@@ -149,7 +167,7 @@ Mods/
 
 ### 单次音效
 
-音效不循环。可为多个键指定同一文件，即使用它作循环环境声也不会改变短音效的播放方式。清单中指定 `sfx_ui_confirm`、`sfx_slash`、`sfx_hit` 或 `sfx_victory` 会替换对应的内置音效。其余键需配置才有声音。播放成就提示时，音乐会在 50 毫秒内降至一半，约 1.7 秒后恢复，环境声不受影响。
+音效不循环。可为多个键指定同一文件。即使用作循环环境声，也不会改变它作为短音效时的播放方式。播放成就提示时，音乐会在 50 毫秒内降至一半，约 1.7 秒后恢复，环境声不受影响。
 
 | 触发位置 | 可用键 |
 | --- | --- |
@@ -157,14 +175,17 @@ Mods/
 | 旅途 | sfx_rare_drop、sfx_campfire、sfx_blessing_fade、sfx_zone_discovery、sfx_secret_found、sfx_travel_whoosh、sfx_hero_blade、sfx_stone_door、sfx_rift_expand、sfx_quest_complete、sfx_ui_achievement、sfx_ui_gold_get、sfx_ui_item_get、sfx_equip_get、sfx_party_join、sfx_skill_learn、sfx_levelup |
 | 交战 | sfx_encounter、sfx_battle_intro、sfx_sword_draw、sfx_attack_hit、sfx_attack_crit、sfx_attack_miss、sfx_first_blood、sfx_crit、sfx_combo、sfx_combo_break、sfx_slash、sfx_hit、sfx_skill、sfx_magic_burst、sfx_block、sfx_defend、sfx_flee、sfx_flee_fail、sfx_heal、sfx_potion_use、sfx_shield_break |
 | 敌方 | sfx_enemy_attack、sfx_enemy_crit、sfx_dragon_roar、sfx_player_hurt、sfx_special_earth、sfx_special_dragon、sfx_special_fire、sfx_special_heal、sfx_special_ice、sfx_special_lightning、sfx_special_poison、sfx_special_shadow、sfx_special_void |
-| 状态 | sfx_status_stun、sfx_status_poison、sfx_status_bleed、sfx_tick_poison、sfx_tick_burn、sfx_tick_bleed |
+| 状态 | sfx_status_stun、sfx_status_poison、sfx_status_bleed、sfx_status_burn、sfx_status_buff、sfx_tick_poison、sfx_tick_burn、sfx_tick_bleed |
 | 结算 | sfx_victory、sfx_boss_victory、sfx_defeat、sfx_death、sfx_boss_death、sfx_player_death、sfx_enemy_death |
+| 特定战技 | sfx_skill_power_strike、sfx_skill_whirlwind_slash、sfx_skill_battle_cry、sfx_skill_last_stand |
+| 原版预留战技 | sfx_skill_dragon_qi、sfx_skill_dragon_breath、sfx_skill_blade_guard、sfx_skill_dawn_blade |
+| 对话 | voice_elder、voice_male、voice_female、voice_young、voice_girl、voice_monster、voice_dragon、voice_divine |
 
-另有两个可选的单次警示键。战斗生命低于 30% 时按生命比例重复播放 `heartbeat`，低于 15% 时再重复播放 `critical_alarm`。各提供一声短提示即可，间隔随生命比例变化。恢复生命、离开战斗或静音会停止相应提示。无音频包时，生命条仍会变色并给出文字提醒。
+战斗生命低于 30% 时重复播放双拍心跳 `heartbeat`，间隔随生命比例变化。低于 15% 时再按原版的 1 至 1.5 秒间隔触发 `critical_alarm`。每个键只需提供一声。恢复生命、离开战斗或静音后相应提示停止。自定义 `sfx_combo` 或 `sfx_combo_break` 时，分别接管递进或中断的全部档位。试听页里的 `combo_1` 等是档位标识，不能直接写进清单。
 
 配乐与环境声使用各自的 Godot 音频总线。低生命或低心情时配乐减弱高频，首领生命下降时配乐渐强。室内、洞窟、遗迹和峰顶会改变环境声滤波，黑暗值过半时再衰减高频。音量和音轨清单不会被改写。
 
-键名以原版 `audio_system.js` 的固定名称和 `status_effects.js` 实际使用的三项为准。战斗中的特殊攻击按 38 个能力标识映射，血肉缝合使用 `sfx_special_heal`。部分引擎预留键也有了触发点，例如古代龙神殿首次进入时的石门、王都地下的裂隙和获得英雄之刃时的提示。没有移入 Web Audio 合成器，也不读取任意 `sfx_skill_*` 后缀。
+特定战技依次对应强力一击、旋风斩、战斗怒吼、绝地反击。原版另有四种仅在音效库中定义的招式，保留其试听与音轨替换入口，不改变可学习技能。键名区分大小写，只接受上方列出的清单键。敌方特殊攻击按 38 个能力标识映射，血肉缝合使用 `sfx_special_heal`。
 
 ## 出现错误时
 

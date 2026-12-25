@@ -5,7 +5,7 @@ namespace DragonRidge;
 
 public partial class Main
 {
-    // Filters belong only to the optional music/ambience tracks, never the
+    // Filters belong to the native and external music/ambience tracks, never the
     // master bus. This keeps alerts, dialogue and button feedback clear.
     private sealed class FilterBus : IDisposable
     {
@@ -38,62 +38,60 @@ public partial class Main
         }
     }
 
-    private FilterBus? _musicBus, _airBus;
+    private FilterBus _musicBus = null!, _airBus = null!;
     private float _intensity = 1, _wantedIntensity = 1;
-    private double _pulseIn, _alarmIn;
+    private double _pulseIn, _alarmIn, _alarmPeriod;
 
     private void ConnectBuses()
     {
-        if (_layers.Count > 0)
-        {
-            _musicBus = new FilterBus("RidgeMusic");
-            _airBus = new FilterBus("RidgeAir");
-            foreach (var track in _layers.Values)
-                track.Player.Bus = track.Channel == 1 ? "RidgeMusic" : "RidgeAir";
-        }
+        _meterIndex = AudioServer.GetBusEffectCount(0);
+        AudioServer.AddBusEffect(0,_meter);
+        AudioServer.SetBusEffectEnabled(0,_meterIndex,false);
+        _musicBus = new FilterBus("RidgeMusic");
+        _airBus = new FilterBus("RidgeAir");
+        foreach (var track in _layers.Values)
+            track.Player.Bus = track.Channel == 1 ? "RidgeMusic" : "RidgeAir";
     }
 
     private void TuneScene(string view, string art)
     {
         bool encounter = view == "Battle";
-        bool inGame = view is not ("Title" or "Playback");
+        bool inGame = view is not ("Title" or "Playback" or "Listening");
         float health = encounter ? (float)Hero.Health / _game.MaxHealth : 1;
         float mood = inGame ? Hero.Mood / 100f : 1;
         float shadows = inGame ? _game.G.Darkness / 150f : 0;
         bool boss = encounter && _game.Foe.Boss;
         _wantedIntensity = boss ? 1 + .3f * (1 - (float)_game.Battle.Health / _game.Foe.Hp) :
             health < .3f ? 1.1f : 1;
-        if (_musicBus != null)
+        _musicBus.Tune(mood < .3f ? 2000 : 0, health < .3f ? 600 + health * 600 : 0);
+        float cutoff = view switch
         {
-            _musicBus.Tune(mood < .3f ? 2000 : 0, health < .3f ? 600 + health * 600 : 0);
-            float cutoff = view switch
+            "Listening" => 0,
+            "Lodge" or "Armory" => 5000,
+            "Chapel" or "Relics" or "Academy" or "Facility" => 3000,
+            "Battle" => boss ? 1500 : 3000,
+            _ => art switch
             {
-                "Lodge" or "Armory" => 5000,
-                "Chapel" or "Relics" or "Academy" or "Facility" => 3000,
-                "Battle" => boss ? 1500 : 3000,
-                _ => art switch
-                {
-                    "Mine" or "Crypt" or "Cavern" => 1500,
-                    "Ruins" or "Shrine" or "Dream" => 1200,
-                    "Peak" => 800,
-                    _ => 15000
-                }
-            };
-            _airBus!.Tune(cutoff,shadows > .5f ? 1500 - (shadows - .5f)*2000 : 0);
-        }
+                "Mine" or "Crypt" or "Cavern" => 1500,
+                "Ruins" or "Shrine" or "Dream" => 1200,
+                "Peak" => 800,
+                _ => 15000
+            }
+        };
+        _airBus.Tune(cutoff,shadows > .5f ? 1500 - (shadows - .5f)*2000 : 0);
     }
 
     private void StopAlerts(float health)
     {
-        if (health >= .3f)
+        if (health >= .3f && _pulseIn > 0)
         {
             _pulseIn = 0;
-            if (_sounds.TryGetValue("heartbeat", out var pulse)) pulse.Stop();
+            StopEffect("heartbeat");
         }
-        if (health >= .15f)
+        if (health >= .15f && _alarmIn > 0)
         {
-            _alarmIn = 0;
-            if (_sounds.TryGetValue("critical_alarm", out var alarm)) alarm.Stop();
+            _alarmPeriod = _alarmIn = 0;
+            StopEffect("critical_alarm");
         }
     }
 
@@ -111,11 +109,12 @@ public partial class Main
         }
         if (health < .15f)
         {
+            if (_alarmPeriod == 0) _alarmPeriod = _alarmIn = 1 + Random.Shared.NextDouble() * .5;
             _alarmIn -= delta;
             if (_alarmIn <= 0)
             {
                 Play("critical_alarm");
-                _alarmIn = 1 + health / .30;
+                _alarmIn = _alarmPeriod;
             }
         }
     }

@@ -64,10 +64,12 @@ public sealed record TurnEvents
     public bool Interrupted { get; internal set; }
     public bool Missed { get; internal set; }
     public bool FirstHit { get; internal set; }
-    public bool ComboLost { get; internal set; }
+    public int CriticalStreak { get; internal set; }
+    public int BrokenCombo { get; internal set; }
     public bool BleedTick { get; internal set; }
     public bool Stunned { get; internal set; }
     public bool Poisoned { get; internal set; }
+    public bool Burned { get; internal set; }
     public bool ShieldBroken { get; internal set; }
     public bool EnergyFull { get; internal set; }
     public bool EnemyFell { get; internal set; }

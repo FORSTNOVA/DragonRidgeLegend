@@ -62,6 +62,9 @@ public partial class Main : Control
     {
         _smoke = OS.GetCmdlineUserArgs().Contains("--forest-test");
         _devtools = OS.GetCmdlineUserArgs().Contains("--devtools");
+        // The audio test captures the master bus before its output gain. It
+        // must stay silent even when explicitly tested on a hardware driver.
+        if (_smoke && OS.GetCmdlineUserArgs().Contains("--synth-test")) AudioServer.SetBusMute(0,true);
         string folder = _smoke ? Path.Combine(Path.GetTempPath(), $"RidgeTest-{Guid.NewGuid():N}") : OS.GetUserDataDir();
         if (_devtools && !_smoke) folder = Path.Combine(folder, "devtools");
         _mainSave = Path.Combine(folder, "journey.json");
@@ -71,16 +74,6 @@ public partial class Main : Control
         _serif = ReadAsset<FontFile>("res://Art/Serif.ttf");
         _sans = ReadAsset<FontFile>("res://Art/Sans.ttf");
         _silhouette = new ShaderMaterial { Shader = ReadAsset<Shader>("res://Art/Silhouette.gdshader") };
-        foreach (var (name, file) in new[] { ("sfx_ui_confirm","Click"), ("sfx_slash","Cut"), ("sfx_hit","Impact"), ("sfx_victory","Treasure") })
-        {
-            var channel = new AudioStreamPlayer
-            {
-                Name = name, Stream = ReadAsset<AudioStream>($"res://Sound/{file}.wav"),
-                MaxPolyphony = 3
-            };
-            AddChild(channel);
-            _sounds.Add(name, channel);
-        }
         GetWindow().MinSize = new Vector2I(800, 450);
         GetTree().AutoAcceptQuit = false;
         GetWindow().CloseRequested += QuitGame;
@@ -105,10 +98,12 @@ public partial class Main : Control
                 if (!Directory.Exists(root)) throw new DirectoryNotFoundException(root);
             }
             if (Path.Exists(_prefs)) ReadPreferences();
+            _bank = SoundBank.Read(Godot.FileAccess.GetFileAsString("res://Data/Synth.json"));
             LoadCampaign(root);
             LoadCinematics();
             if (!_safeMode && Path.Exists(Path.Combine(root, "Soundtrack"))) LoadPack(root);
             ConnectBuses();
+            _native = new SynthOutput(this,_bank);
             _extensions.Insert(0,_trackStatus);
         }
         catch (Exception error) when (SaveError(error))
@@ -136,14 +131,33 @@ public partial class Main : Control
         if (_smoke) GetTree().Quit(1);
     }
 
+    private readonly SoundLimit _soundLimit = new();
+    private SoundBank _bank = null!;
+    private SynthOutput _native = null!;
+
+    private static string OverrideKey(string key)
+    {
+        if (key.StartsWith("combo_", StringComparison.Ordinal)) return "sfx_combo";
+        if (key.StartsWith("break_", StringComparison.Ordinal)) return "sfx_combo_break";
+        return key;
+    }
+
+    private bool IsExternal(string key) => _layers.ContainsKey(key) || _sounds.ContainsKey(OverrideKey(key));
+
     private void Play(string sound)
     {
-        // A partial pack only subscribes to its declared one-shot cues.
-        if (!_quiet && _volumes[0] > 0 && !_closing && _sounds.TryGetValue(sound, out var channel))
-        {
-            channel.Play();
-            if (sound == "sfx_ui_achievement") _duckTime = 1.7;
-        }
+        if (_quiet || _volumes[0] == 0 || _closing || _view == "StartupError") return;
+        if (_view != "Listening" && sound.StartsWith("sfx_",StringComparison.Ordinal) &&
+            !_soundLimit.Admit(Time.GetTicksMsec())) return;
+        if (_sounds.TryGetValue(OverrideKey(sound),out var external)) external.Play();
+        else _native.Play(sound);
+        if (sound == "sfx_ui_achievement") _duckTime = 1.7;
+    }
+
+    private void StopEffect(string key)
+    {
+        if (_sounds.TryGetValue(key,out var player)) player.Stop();
+        else _native.Cancel(key);
     }
 
     private async void QuitGame()
@@ -154,16 +168,36 @@ public partial class Main : Control
 
     private async System.Threading.Tasks.Task Frame() => await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
+    // Shutdown and _ExitTree can both run, including when a frame limit
+    // interrupts a normal shutdown. Stop each player exactly once.
+    private ulong? _audioStop;
+
+    private ulong StopAudio()
+    {
+        if (_audioStop is ulong stopped) return stopped;
+        _native?.Dispose();
+        foreach (var player in _sounds.Values) player.Stop();
+        foreach (var layer in _layers.Values) layer.Player.Stop();
+        _audioStop = Time.GetTicksUsec();
+        return _audioStop.Value;
+    }
+
+    // Stop() queues the release on the driver thread. The most recent mix
+    // must have started after the stop request, regardless of game speed.
+    private static bool MixerPending(ulong stopped)
+    {
+        ulong elapsed = Time.GetTicksUsec() - stopped;
+        bool pending = elapsed <= AudioServer.GetTimeSinceLastMix() * 1_000_000;
+        if (pending && elapsed > 1_000_000)
+            throw new TimeoutException($"Audio driver {AudioServer.GetDriverName()} did not process the stop request.");
+        return pending;
+    }
+
     private async System.Threading.Tasks.Task Shutdown(int code)
     {
         _closing = _locked = true;
-        // Stop() is queued for the audio thread. At a fixed FPS, scene time can
-        // advance faster than the mixer, so drain both clocks before tearing down.
-        foreach (var player in _sounds.Values) player.Stop();
-        foreach (var layer in _layers.Values) layer.Player.Stop();
-        ulong stopped = Time.GetTicksMsec();
-        await WaitFor(.14);
-        while (Time.GetTicksMsec() - stopped < 140) await Frame();
+        ulong stopped = StopAudio();
+        while (MixerPending(stopped)) await Frame();
 
         // Complete pending native wrapper finalizers while the C# bindings and
         // main-thread release queue are still alive. This runs only on exit.
@@ -175,7 +209,18 @@ public partial class Main : Control
 
     public override void _ExitTree()
     {
+        if (_native != null)
+        {
+            // Engine-driven exits (--quit-after) have no more process frames.
+            // Join the mix that consumed Stop() before freeing the buses.
+            ulong stopped = StopAudio();
+            while (MixerPending(stopped)) OS.DelayUsec(1000);
+            AudioServer.Lock();
+            AudioServer.Unlock();
+        }
         // Remove buses from highest index to lowest, after the players stop.
+        if (_musicBus != null) AudioServer.RemoveBusEffect(0,_meterIndex);
+        _meter.Dispose();
         _airBus?.Dispose();
         _musicBus?.Dispose();
         _primary.Dispose();
@@ -230,9 +275,14 @@ public partial class Main : Control
             if (view is "Armory" or "Lodge" or "Facility" or "Party" or "Academy" or "Map")
                 Play("sfx_ui_menu_open");
         }
+        if (_view == "Listening")
+        {
+            _outputLevel = null;
+            _outputDb = null;
+        }
         _view = view;
         _backdrop = backdrop;
-        SelectSound(view, backdrop);
+        if (view is not ("StartupError" or "Listening")) SelectSound(view, backdrop);
         _keys.Clear();
         _buttons.Clear();
         _page.Hide();
@@ -256,7 +306,18 @@ public partial class Main : Control
 
     public override void _Process(double delta)
     {
-        if (!_closing) FadeChannels(delta);
+        if (!_closing && _view != "StartupError")
+        {
+            if (_native.Failure is { } error)
+            {
+                GD.PushError($"DRL_AUDIO_FAIL {error}");
+                _closing = true;
+                GetTree().Quit(1);
+                return;
+            }
+            FadeChannels(delta);
+            if (_outputLevel != null) UpdateLevel();
+        }
         if (_badge.Visible)
         {
             _badgeTime -= delta;

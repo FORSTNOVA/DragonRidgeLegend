@@ -41,6 +41,7 @@ public partial class Main
             }
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--original-mod-test")) await CheckOriginalMod();
             else if (_testPack) await CheckExtensions();
+            else if (OS.GetCmdlineUserArgs().Contains("--synth-test")) await CheckSynth();
             else if (OS.GetCmdlineUserArgs().Contains("--status-test")) await CheckStatusTurns();
             else if (OS.GetCmdlineUserArgs().Contains("--console-test")) await CheckConsole();
             else if (OS.GetCmdlineUserArgs().Contains("--parity-reel")) await ParityReel();

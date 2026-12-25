@@ -87,7 +87,7 @@ public sealed partial class Adventure
         return turns;
     }
 
-    private void AfterDragonAction(string target, ref string log)
+    private void AfterDragonAction(string target, TurnEvents events, ref string log)
     {
         switch (Battle.Intent)
         {
@@ -99,6 +99,7 @@ public sealed partial class Adventure
                 log += $"，侵蚀 {layers} 层";
                 break;
             case Intent.FallingFire when target == "hero":
+                events.Burned = true;
                 Dragon.Burn = Math.Max(Dragon.Burn,AilmentLength());
                 log += $"，灼烧 {Dragon.Burn} 回合";
                 break;

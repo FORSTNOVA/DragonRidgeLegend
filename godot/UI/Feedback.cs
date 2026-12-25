@@ -64,8 +64,8 @@ public partial class Main
                 {
                     Play(turn.Critical ? "sfx_attack_crit" : "sfx_attack_hit");
                     if (turn.Events.FirstHit) Play("sfx_first_blood");
-                    if (turn.Events.ComboLost) Play("sfx_combo_break");
-                    if (turn.Critical) Play("sfx_crit");
+                    if (turn.Events.BrokenCombo > 0) Play("break_" + Math.Min(turn.Events.BrokenCombo,9));
+                    if (turn.Critical) Play("combo_" + Math.Min(turn.Events.CriticalStreak,13));
                 }
                 break;
             case Move.Guard: Play("sfx_defend"); break;
@@ -73,7 +73,16 @@ public partial class Main
             case Move.Escape: Play(Hero.Report is {Outcome: Outcome.Escape} ? "sfx_flee" : "sfx_flee_fail"); break;
             case Move.Recover: break;
             default:
-                Play("sfx_skill");
+                Play(turn.Move switch
+                {
+                    Move.Skill => "sfx_skill_power_strike",
+                    Move.Wheel => "sfx_skill_whirlwind_slash",
+                    Move.Cry => "sfx_skill_battle_cry",
+                    Move.Counter => "sfx_skill_last_stand",
+                    Move.Awaken or Move.Rally or Move.Break or Move.Legend or Move.Vital or Move.Assist => "sfx_skill",
+                    _ => throw new ArgumentOutOfRangeException(nameof(turn.Move))
+                });
+                if (turn.Move is Move.Cry or Move.Rally or Move.Awaken) Play("sfx_status_buff");
                 if (turn.Move == Move.Wheel) Play("sfx_status_bleed");
                 if (turn.Move == Move.Awaken) Play("sfx_magic_burst");
                 if (turn.Move == Move.Legend) Play("sfx_dragon_roar");
@@ -99,6 +108,7 @@ public partial class Main
                 case Intent.Frenzy: Play("sfx_special_shadow"); break;
             }
         }
+        if (turn.Events.Burned) Play("sfx_status_burn");
         if (turn.Events.Stunned) Play("sfx_status_stun");
         if (turn.Events.Poisoned) Play("sfx_status_poison");
         if (turn.Events.ShieldBroken) Play("sfx_shield_break");

@@ -146,9 +146,22 @@ internal static class OriginalCases
             var turn = a.Act(Move.Strike);
             check(!turn.Events.Missed == row.Hit && turn.Critical == row.Crit && turn.Damage == row.Damage &&
                 turn.EnergyAfterMove == row.Energy && a.Battle.Combo == row.After && a.L.Criticals == row.After &&
-                a.L.BestStreak == Math.Max(row.After,row.Combo) && turn.Events.ComboLost == (row.Combo >= 3 && row.After == 0),
+                a.L.BestStreak == Math.Max(row.After,row.Combo) && turn.Events.BrokenCombo == (row.Combo >= 3 && row.After == 0 ? row.Combo : 0) &&
+                turn.Events.CriticalStreak == (row.Crit ? row.After : 0),
                 $"strike {row} produced {turn.Damage} damage, energy {turn.EnergyAfterMove} and combo {a.Battle.Combo}");
         }
+        var streak = Adventure.Begin(arena,700);
+        streak.ReadPage(true);
+        streak.Depart();
+        streak.ReadPage(true);
+        streak.Battle.Combo = streak.Rules.ComboMaxLevel;
+        streak.L.Criticals = streak.L.BestStreak = 12;
+        var critical = original.Strikes.First(s => s.Crit);
+        streak.S.Level = critical.Level;
+        streak.S.Seed = critical.Seed;
+        var thirteenth = streak.Act(Move.Strike);
+        check(thirteenth.Critical && thirteenth.Events.CriticalStreak == 13 &&
+            streak.Battle.Combo == streak.Rules.ComboMaxLevel, "sound streak independent of combat bonus cap");
         Console.WriteLine($"PASS {original.Strikes.Length} JavaScript/C# attacks, critical chains, misses, breaks and energy");
         VerifyStarts(data,original,path,check);
         VerifyDefense(data,original,check);

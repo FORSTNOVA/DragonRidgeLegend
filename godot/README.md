@@ -1,10 +1,18 @@
 # 龙脊传说 · 龙之契约
 
-Godot 4.8 .NET / C# 的 Windows x64 试玩版 0.6.0「归档篇」。故事从阿什福德村的黎明守夜开始，经过低语森林、暗影洞窟和四座城镇，一直延伸到龙脊峰的最终抉择。
+Godot 4.8 .NET / C# 的 Windows x64 试玩版 0.7.0「回响篇」。故事从阿什福德村的黎明守夜开始，经过低语森林、暗影洞窟和四座城镇，一直延伸到龙脊峰的最终抉择。
 
 [原版对照](Docs/Parity.md) · [试玩说明](Docs/试玩说明.txt) · [模组与音轨](Docs/Extensions.md) · [章节入口](Docs/screenshots/44-Chapters.png) · [洞窟战斗](Docs/screenshots/08-Battle.png) · [洞窟剧情](Docs/screenshots/46-CaveElena.png) · [素材来源](Docs/Attribution.txt)
 
 ![魔龙飞升到后排，火蜥蜴拦截近战](Docs/screenshots/17b-Flight.png)
+
+## 回响篇 · 0.7.0
+
+标题按 **O** 或旅途中按 **Esc** 打开设置，进入「模组与音轨」后按 **T**，可以试听 157 个条目。**Tab** 切换分类，**← / →** 翻页，**1–8** 试听，**空格** 停止，**回车** 重听，**Esc** 回到原场景的声音。右侧显示实际输出峰值和声音来源。
+
+![在声音试听中听低语森林的雨声](Docs/screenshots/Listening.png)
+
+C# 在游戏内实时合成配乐、环境、战斗和对话提示。17 个配乐入口对应 16 套原版参数，另有 22 个环境声分区与 118 个单次声音及变体。险境按季节切换环境声，旅途按天气和行动点变化。可用自己的 WAV、MP3 或 Ogg Vorbis 文件覆盖指定键。[试听和替换音轨](Docs/Extensions.md#配置自己的音轨)
 
 ## 归档篇 · 0.6.0
 
@@ -140,7 +148,7 @@ Godot 0.1 至 0.3 存档在内存中升至 v4。第一次原址写回前会逐�
 - 本版让原版的雨周、暗影和火山标记实际影响训练及战斗。雨周体能课程收益降低 30%。暗影周的敌人攻击提升幅度在原版未给出数值，本版定为 20%，经验和金币加 50%。火山周只影响龙脊峰，敌人攻击加 50%，经验和金币翻倍。
 - 模组可原样读取 39 张表、916 条原始记录，其中 621 行有可编辑字段。支持添加武器、防具、敌人和中文词条，替换原版路径下的 PNG。支持长段落分页、城镇见闻、等级叙事和选项文本。可调整商店货架、节日及技能演出参数。范围和例子见 [Extensions.md](Docs/Extensions.md)。不执行脚本或未映射的数据。更改数值可能让固定试玩路线无法走通，此时界面会提示并保留原档。
 - 原版不同脚本的时序有出入。洞窟剧情提前写到登峰的句子移到实际登峰时，幼龙的等级叙事安排为战后回忆，山顶的最后守护随虚空之声战后触发。归乡时艾伦的文字以遗信呈现。关键剧情目标沿用遇敌保证并覆盖泽拉斯和莫德雷德，山顶先解决虚空之声。
-- 插画和图集为新制素材，三段战技演出取自原项目的视频画面。详见 [Art.md](Docs/Art.md)。内置点击、挥剑、命中和结算音效。播放器可配置 17 个配乐键、22 个环境声键、76 个单次音效键及两种低生命警示。未附新曲或环境录音。字体为 Noto Serif SC 与 Noto Sans SC 的静态子集。许可和署名见 [Attribution.txt](Docs/Attribution.txt)。
+- 插画和图集为新制素材，三段战技演出取自原项目的视频画面。详见 [Art.md](Docs/Art.md)。内置声音由合成器实时产生。早期试玩版的四段短音效随包收在 `ShortSounds` 目录，可按需启用。字体为 Noto Serif SC 与 Noto Sans SC 的静态子集。许可和署名见 [Attribution.txt](Docs/Attribution.txt)。
 
 ## 调试和存档隔离
 
@@ -163,8 +171,11 @@ Godot 0.1 至 0.3 存档在内存中升至 v4。第一次原址写回前会逐�
 - `./Tools/TestBrowser.ps1 -Electron '..\node_modules\electron\dist\electron.exe'` 使用隔离的 Chromium 存储验证 IndexedDB 和 localStorage，下载文件由 Godot 通过游戏里的文件选择器导入。可追加 `-GamePath` 测试解压后的程序。
 - 规则层回归包含 6 份 v1、6 份 v2、8 份 v3 存档，3,000 场森林战、100 轮旅途主线、12 轮险境主线及 12 支完整队伍的终战。另有成就、结局、物资、旧档归档、异常数据、模组覆盖和存档隔离检查。
 - `UI/PlayCampaign.cs` 实际走完三个主线结局，检查六个选章入口、险境决战与逐页对白布局。`UI/PartyWalk.cs` 验证招募、交友、周事件、换位和双敌战。`UI/LegacyWalk.cs` 从险境开局走完巡猎、梦境、飞升、净化、六个结局和新周目。重复练级使用相同的游戏指令快进。
-- `.\Tools\Build.ps1 -StressExit` 额外用加速时钟交替运行三轮同伴篇和三轮归途篇，检查进程退出码、引擎错误和 C# 资源释放。可以和 `-Export` 同时使用。
-- `.\Tools\TestPacks.ps1 -Display -Ffmpeg ffmpeg.exe` 可在图形环境检查窗口、全屏、WAV、MP3、Ogg Vorbis、音量与淡入淡出。测试只使用现有短音效与虚拟音频驱动，同时验证缺失文件必须报错、安全模式不加载外部包。指定 `-GamePath '解压目录\DragonRidge.exe'` 可改用导出的程序和随包示例模组。
+- `.\Tools\Build.ps1 -StressExit` 额外用加速时钟交替运行三轮同伴篇和三轮归途篇，并以独立配置检查标题配乐播放中 `--quit-after` 强制退出时的音频资源释放。可以和 `-Export` 同时使用。
+- `.\Tools\TestPacks.ps1 -Display -Ffmpeg ffmpeg.exe` 可在图形环境检查窗口、全屏、WAV、MP3、Ogg Vorbis、音量与淡入淡出。测试使用合成器、已有短音效和虚拟音频驱动，同时验证缺失文件必须报错、安全模式不加载外部包。指定 `-GamePath '解压目录\DragonRidge.exe'` 可改用导出的程序和随包示例模组。
+- `node Tools/Synth.cjs --check` 核对声音参数和 60 个分区季节组合。运行 `node Tools/Synth.cjs` 从同一原版快照重建 `Data/Synth.json` 和 `Tests/Fixtures/AudioRoutes.json`。
+- `.\Tools\TestAudio.ps1 -Electron '..\node_modules\electron\dist\electron.exe'` 通过本机 Electron 的 Web Audio 离线渲染，与 C# 合成器逐条对照两个采样率的 314 组信号。
+- `& "$env:GODOT4_MONO_DIR\Godot_v4.8-stable_mono_win64_console.exe" --audio-driver WASAPI -- --forest-test --synth-test` 在 Windows 实际音频驱动下检测欠载、连续性、重听、静音、恢复和分通道音量。测试只在游戏内静音，采样位置在主总线输出静音前。
 - `node Tests/Story.cjs` 只读核对原版的 8 张剧情与事件图、43 个文本节点、等级叙事、17 条城镇见闻、六种终局、同伴、问候、技能、周事件、日常活动和音轨键。核对时去除原版 HTML 和装饰符，补写对白只校验覆盖范围。
 - `UI/ParityWalk.cs` 检查日程、商店、旅店、季节变化、手动选敌和开发控制台，另用两条森林路线覆盖中毒战败和意志免死后的存读档。用 `.\Tools\Clips.ps1 -Ffmpeg ffmpeg.exe` 从原版的 MP4 重新生成三段无音轨的 Theora 演出，运行游戏无需安装 FFmpeg。
 - `Core` 为独立规则层。`Chronicle.cs` 管理叙事队列，`Legacy.cs` 管理誓愿、圣物与周目，`Dragon.cs` 和 `Flight.cs` 负责终战。`Main.tscn` 与 `UI` 是 Godot 层。

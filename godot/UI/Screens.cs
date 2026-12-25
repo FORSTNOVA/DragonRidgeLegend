@@ -40,7 +40,7 @@ public partial class Main
         int bottom = saved ? 642 : 616;
         Btn("Options", "设置", 159, bottom, 148, extraH, () => Options(false), false, 19, true, Key.O);
         Btn("Exit", "退出", 323, bottom, 148, extraH, QuitGame, false, 19, true, Key.Escape);
-        Type("归档篇    /    " + ProjectSettings.GetSetting("application/config/version").AsString(), 57, 735, 410, 30, 17, new Color("d7cdb9"));
+        Type("回响篇    /    " + ProjectSettings.GetSetting("application/config/version").AsString(), 57, 735, 410, 30, 17, new Color("d7cdb9"));
         if (_variant != "") Type("模组进度    /    " + _variant, 460, 735, 520, 30, 16, Mint, H.Center);
         if (_safeMode) Type("安全模式", 460, 735, 520, 30, 16, Amber, H.Center);
         if (_devtools) Type("开发档   ·   城镇和战斗按 ` 打开控制台", 914, 735, 342, 30, 16, Amber, H.Right);
@@ -162,6 +162,8 @@ public partial class Main
 
     private void DialogueCard(Dialogue line, int page, int count, bool oath)
     {
+        if (line.Voice is not ("旁白" or "低语森林" or "龙脊峰" or "阿什福德村"))
+            Play(_bank.Dialogue(line.Voice));
         bool engraved = _backdrop == "Netharion";
         int inset = oath ? 121 : engraved ? 40 : 0;
         if (!engraved)

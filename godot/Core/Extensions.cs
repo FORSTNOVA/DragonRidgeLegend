@@ -91,6 +91,13 @@ public sealed record SoundCue(string Music, string Ambience)
     ];
 
     // The special is the combat ability key, independent of localization.
+    public static readonly string[] ExtraKeys = [
+        "sfx_status_burn", "sfx_status_buff",
+        "sfx_skill_power_strike", "sfx_skill_whirlwind_slash", "sfx_skill_battle_cry", "sfx_skill_last_stand",
+        "sfx_skill_dragon_qi", "sfx_skill_dragon_breath", "sfx_skill_blade_guard", "sfx_skill_dawn_blade",
+        "voice_elder", "voice_male", "voice_female", "voice_young", "voice_girl", "voice_monster", "voice_dragon", "voice_divine"
+    ];
+    public static bool OneShot(string key) => EffectKeys.Contains(key) || AlertKeys.Contains(key) || ExtraKeys.Contains(key);
     public static readonly IReadOnlyDictionary<string, string> SpecialCues = new Dictionary<string,string>
     {
         ["charge"] = "sfx_special_earth", ["poisonDart"] = "sfx_special_poison",
@@ -124,7 +131,7 @@ public sealed record SoundCue(string Music, string Ambience)
         var tracks = new Dictionary<string,string>();
         foreach (var (key, value) in rows)
         {
-            if (!MusicKeys.Contains(key) && !AmbienceKeys.Contains(key) && !EffectKeys.Contains(key) && !AlertKeys.Contains(key))
+            if (!MusicKeys.Contains(key) && !AmbienceKeys.Contains(key) && !OneShot(key))
                 throw new InvalidDataException($"Unknown cue {key} in {manifest}.");
             string path = ExtensionFiles.Child(dir, ExtensionFiles.Text(value, manifest + "/" + key));
             if (Path.GetExtension(path).ToLowerInvariant() is not (".ogg" or ".mp3" or ".wav") ||
@@ -145,8 +152,12 @@ public sealed partial class Adventure
     {
         string Day(string key)
         {
-            if (Raining && key is "ashford_village" or "forest" or "plains") return key + "_rain";
-            return Night ? key + "_night" : key;
+            // The original sound director switches by season. The journey
+            // variant follows actual rain weeks and the day's remaining AP.
+            bool rain = L.Classic ? Season == "春" : Raining;
+            bool night = L.Classic ? Season is "秋" or "冬" : Night;
+            if (rain && key is "ashford_village" or "forest" or "plains") return key + "_rain";
+            return night ? key + "_night" : key;
         }
         return art switch
         {
@@ -155,7 +166,8 @@ public sealed partial class Adventure
             "Luminara" => new("bgm_town_luminara", Day("luminara_city")),
             "Capital" => new("bgm_town_capital", Day("capital")),
             "Whisper" or "Wilds" => new("bgm_zone_forest", Day("forest")),
-            "Mine" or "Pass" => new("bgm_zone_mines", "mines"),
+            "Mine" => new("bgm_zone_mines", "mines"),
+            "Pass" => new("bgm_zone_mines", Day("plains")),
             "Plains" or "Road" => new("bgm_zone_plains", Day("plains")),
             "Ruins" or "Shrine" => new("bgm_zone_ruins", "ruins"),
             "Crypt" => new("bgm_zone_underground", "underground"),

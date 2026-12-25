@@ -230,12 +230,19 @@ assert.deepEqual(specialCues, jsCues);
 const ui = path.join(project, "UI");
 const soundUses = fs.readdirSync(ui).filter(file=>file.endsWith(".cs") && !/Walk|Reel/.test(file))
     .flatMap(file=>[...fs.readFileSync(path.join(ui,file),"utf8").matchAll(/sfx_\w+/g)].map(m=>m[0]));
-assert.deepEqual([...new Set([...soundUses,...Object.values(specialCues)])].sort(), effectNames);
+const named = [...script("audio_sfx_bank").matchAll(/case '([a-z_]+)':/g)].map(m=>m[1]);
+const extra = keys("ExtraKeys");
+const skillSounds = named.filter(name=>name.includes("_")).map(name=>"sfx_skill_"+name);
+assert.deepEqual(extra.filter(s=>s.startsWith("sfx_skill_")),skillSounds.sort());
+const status = named.filter(name=>!name.includes("_")).map(name=>"sfx_status_"+name);
+const used = [...new Set([...soundUses,...Object.values(specialCues)])];
+assert.deepEqual(used.filter(x=>!extra.includes(x)).sort(),effectNames);
+assert.ok(status.every(key=>used.includes(key)));
 console.log("PASS",effectNames.length,"effect names and",Object.keys(specialCues).length,"enemy special cues");
 const extensionGuide = fs.readFileSync(path.join(project,"Docs/Extensions.md"),"utf8");
 const mapping = json(path.join(project,"Data/Bindings.json"));
 const mentioned = new Set(extensionGuide.match(/[A-Za-z0-9_]+(?:-CN)?/g));
-for (const item of [...music,...ambience,...effectNames,...Object.keys(mapping.Tables)])
+for (const item of [...music,...ambience,...effectNames,...extra,...Object.keys(mapping.Tables)])
     assert.ok(mentioned.has(item), "missing from extension guide: " + item);
 const catalogs=fs.readdirSync(source,{recursive:true}).filter(f=>f.startsWith("GeneratedData") && f.endsWith(".json"));
 assert.equal(catalogs.length,39);

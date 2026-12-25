@@ -13,6 +13,7 @@ public partial class Main
         Btn("Pause", "菜单", 1234, 40, 140, 52, () => Options(true), false, 18, true, Key.Escape);
         Box(60, 515, 1320, 240, .94f);
         Corners(69, 524, 1302, 222);
+        Play(_bank.Dialogue("艾琳娜"));
         Type("艾琳娜", 105, 547, 167, 50, 29, Amber, H.Left, true);
         Type(meeting.Lines[^1].Body, 269, 548, 1055, 45, 20, Cream);
         Line(108, 608, 1224);

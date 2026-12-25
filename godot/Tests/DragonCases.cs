@@ -127,8 +127,8 @@ static class DragonCases
         while (solo.Foe.Key == "netharion" && solo.Effects.Phase == 1) solo.Act(ChapterRoute.Turn(solo));
         while (solo.Foe.Key == "fire_lizard") solo.Act(ChapterRoute.Turn(solo));
         check(solo.Battle.Intent == Intent.FallingFire && solo.TargetKey=="hero","solo falling fire");
-        solo.Act(Move.Guard);
-        check(solo.Battle.Intent==Intent.Barrage && solo.Dragon.Burn == 3,"burn and barrage");
+        var fire = solo.Act(Move.Guard);
+        check(fire.Events.Burned && solo.Battle.Intent==Intent.Barrage && solo.Dragon.Burn == 3,"burn and barrage");
         var copy = Reload(solo);
         var tick=solo.Act(Move.Guard);
         check(tick.Burn == solo.MaxHealth/20 && tick == copy.Act(Move.Guard) && solo.Dragon.Burn == 2,

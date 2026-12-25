@@ -17,7 +17,11 @@ public partial class Main
         await Frame();
         Require(_variant.Length==16 && _art.Count==5 && _data.Foes.Length==43 &&
             _data.Opening[4].Body.Contains("前爪") && _data.World.Quests[0].Name=="林边的脚印","original data pack");
+        Require(_native.Cue.Music == "bgm_title" && _sounds.Count == 5 &&
+            _sounds["sfx_slash"].Stream == _sounds["sfx_attack_hit"].Stream &&
+            _sounds.Values.Select(effect => effect.Stream).Distinct().Count() == 4,"short sounds pack");
         await Press("New","TrialRules");
+        Require(_sounds["sfx_ui_confirm"].Playing,"short sounds missing click");
         await Press("Standard","Story");
         await Press("Skip","Village");
         await Press("ShopGear","Armory");
@@ -47,7 +51,7 @@ public partial class Main
             ((AtlasTexture)_opponent.GetChildren().OfType<TextureRect>().Single().Texture).Atlas==_art["enemies/ash_wolf"],
             "new foe and original battle art after reload");
         Require(_mainSave.EndsWith("."+_variant+".json",StringComparison.Ordinal),"isolated original package slot");
-        GD.Print("DRL_ORIGINAL_MOD_PASS 9 tables, 5 images, two stock pages, new gear, dialogue, creature and reload");
+        GD.Print("DRL_ORIGINAL_MOD_PASS 9 tables, 5 images, four optional effects, two stock pages, new gear, dialogue, creature and reload");
     }
 
     private async Task CheckExtensions()
@@ -56,7 +60,7 @@ public partial class Main
         await Frame();
         if (_safeMode)
         {
-            Require(_variant == "" && _layers.Count == 0 && _sounds.Count == 4 && _customEffects == 0 && _art.Count == 0 && _data.Foes[1].Hp == 25 &&
+            Require(_variant == "" && _layers.Count == 0 && _sounds.Count == 0 && _native.Cue.Music == "bgm_title" && _art.Count == 0 && _data.Foes[1].Hp == 25 &&
                 Path.GetFileName(_mainSave) == "journey.json", "external content active in safe mode");
             GD.Print("DRL_SAFE_PASS original data, graphics, audio and save path");
             return;
@@ -78,7 +82,7 @@ public partial class Main
         var start = _sounds["sfx_title_start"];
         var click = _sounds["sfx_ui_confirm"];
         var opening = _sounds["sfx_ui_menu_open"];
-        Require(_sounds.Count == 11 && _customEffects == 8 && start.Playing && click.Playing &&
+        Require(_sounds.Count == 11 && _native.Cue == new SoundCue("bgm_story_revelation","") && start.Playing && click.Playing &&
             start.Stream != air.Player.Stream && click.Stream != town.Player.Stream && opening.Stream != street.Player.Stream &&
             start.Stream == _sounds["sfx_ui_achievement"].Stream, "one-shot cache, replacement or title event");
         await Press("Skip","Village");
@@ -119,6 +123,24 @@ public partial class Main
         Require(!town.Player.StreamPaused && !air.Player.StreamPaused, "unmute failed");
         await Press("Addons","Addons");
         await Capture("Installed");
+        await Press("Listen","Listening");
+        await Press("Sample1","Listening");
+        Require(IsExternal("bgm_town_ashford") && town.Player.Playing && !air.Player.Playing &&
+            _native.Cue == new SoundCue("",""),"external audition duplicated native music");
+        await Press("Sample5","Listening");
+        Require(!town.Player.Playing && _native.Cue == new SoundCue("bgm_zone_forest",""),"native forest audition");
+        await Press("Group3","Listening");
+        await Press("Sample3","Listening");
+        Require(_sounds["sfx_skill_whirlwind_slash"].Playing && _native.LastEffect=="","named technique override");
+        await Press("Sample1","Listening");
+        Require(_sounds["sfx_status_buff"].Playing,"status override");
+        await Press("Group4","Listening");
+        await Press("Sample6","Listening");
+        Require(_sounds["voice_dragon"].Playing && _native.LastEffect=="","speaker override");
+        await Press("Back","Addons");
+        Require(!_sounds["voice_dragon"].Playing && town.Player.Playing && air.Player.Playing &&
+            _native.Cue == new SoundCue("",""),"restore both external channels");
+        GD.Print("DRL_OVERLAY_PASS native and external audition, custom skill, status and dialogue");
         await Press("Back","Options");
         if (DisplayServer.GetName() != "headless")
         {
@@ -152,7 +174,8 @@ public partial class Main
         GD.Print("DRL_NARRATIVE_PASS modified town pages, resume and journal");
         await Press("Explore","Destination");
         await WaitFor(1);
-        Require(!_layers.Values.Any(l => l.Selected || l.Player.Playing), "unassigned area did not stay silent");
+        Require(!_layers.Values.Any(l => l.Selected || l.Player.Playing) &&
+            _native.Cue == new SoundCue("bgm_zone_forest","forest"), "unassigned forest must use its native sound");
         await Press("Depart","Story");
         await Press("Skip","Battle");
         var encounter = _sounds["sfx_encounter"];
@@ -177,12 +200,15 @@ public partial class Main
         Require(Hero.Health==15 && pulse.Playing && !alarm.Playing && AudioServer.IsBusEffectEnabled(_musicBus!.Index,1) &&
             Mathf.IsEqualApprox(_musicBus.State.CutoffHz,600+600f*15/57), "low-health filter and pulse");
         for (int step=0;step<3;step++) await Press("Guard","Battle");
-        Require(Hero.Health==8 && alarm.Playing && _alarmIn>0 && _pulseIn>0, "critical health alarm");
+        Require(Hero.Health==8 && !alarm.Playing && _alarmPeriod is >= 1 and <= 1.5,
+            "critical alarm must wait for the original interval");
+        await WaitFor(_alarmIn+.12);
+        Require(alarm.Playing && _alarmIn>0 && _pulseIn>0, "critical health alarm");
         await Capture("Critical");
         await Press("Potion","Battle");
         Require(Hero.Health*10>_game.MaxHealth*3 && !pulse.Playing && !alarm.Playing &&
             !AudioServer.IsBusEffectEnabled(_musicBus!.Index,1), "alerts and music filter after healing");
         GD.Print("DRL_ALERT_PASS HP=15 pulse,HP=8 alarm,potion recovery,ambient filters");
-        GD.Print("DRL_PACK_PASS art,modded encounter,isolated save,5 loops,8 effects,one-shot,ducking,crossfade,mixer,settings");
+        GD.Print("DRL_PACK_PASS art,modded encounter,isolated save,5 loops,11 effects,one-shot,ducking,crossfade,mixer,settings");
     }
 }

@@ -134,14 +134,17 @@ public partial class Main
         b.AddThemeColorOverride("font_disabled_color", new Color("92a5a6"));
         if (enabled) b.MouseEntered += () =>
         {
-            if (!_locked && b.IsVisibleInTree()) Play("sfx_ui_hover");
+            if (!_locked && _view != "Listening" && b.IsVisibleInTree()) Play("sfx_ui_hover");
         };
         b.Pressed += () =>
         {
             if (_locked || b.Disabled || !b.IsVisibleInTree()) return;
-            Play("sfx_ui_confirm");
-            if (id == "Cancel") Play("sfx_ui_cancel");
-            if (id == "Back") Play("sfx_ui_menu_close");
+            if (_view != "Listening")
+            {
+                Play("sfx_ui_confirm");
+                if (id == "Cancel") Play("sfx_ui_cancel");
+                if (id == "Back") Play("sfx_ui_menu_close");
+            }
             onClick();
         };
         Put(_page, b, x, y, width, height);

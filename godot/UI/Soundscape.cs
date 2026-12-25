@@ -17,16 +17,15 @@ public partial class Main
     }
 
     private readonly Dictionary<string, Layer> _layers = [];
-    private int _customEffects;
     private double _duckTime;
     private float _musicGain = 1;
     private SoundCue _cue = new("", "");
     private readonly List<string> _extensions = [];
     private string[] _extensionLines => _extensions.SelectMany(text =>
         Enumerable.Range(0,(text.Length+51)/52).Select(i => text.Substring(i*52, Math.Min(52, text.Length-i*52)))).ToArray();
-    private string _trackStatus => _safeMode ? "安全模式 · 外部音轨已关闭" :
-        _layers.Count + _customEffects == 0 ? "未安装音轨 · 可在 Soundtrack 自行配置" :
-        $"已载入 {_layers.Count} 条循环音轨 · {_customEffects} 种自定义音效";
+    private string _trackStatus => _safeMode ? "安全模式 · 内置合成器已开启 · 外部音轨已关闭" :
+        _layers.Count + _sounds.Count == 0 ? "内置合成器 · 17 组配乐 · 22 种环境声" :
+        $"内置合成器 · 外部音轨覆盖 {_layers.Count} 个场景与 {_sounds.Count} 种音效";
 
     private static AudioStream ExternalStream(string path, bool loop)
     {
@@ -58,7 +57,7 @@ public partial class Main
         var cache = new Dictionary<(string Path, bool Loop), AudioStream>();
         foreach (var (name, path) in cues)
         {
-            bool loop = !SoundCue.EffectKeys.Contains(name) && !SoundCue.AlertKeys.Contains(name);
+            bool loop = !SoundCue.OneShot(name);
             var key = (path,loop);
             if (!cache.TryGetValue(key, out var stream))
             {
@@ -74,14 +73,9 @@ public partial class Main
             }
             else
             {
-                if (_sounds.TryGetValue(name, out var stock)) stock.Stream = stream;
-                else
-                {
-                    var player = new AudioStreamPlayer { Name = name, Stream = stream, MaxPolyphony = 3 };
-                    AddChild(player);
-                    _sounds.Add(name, player);
-                }
-                _customEffects++;
+                var player = new AudioStreamPlayer { Name = name, Stream = stream, MaxPolyphony = 3 };
+                AddChild(player);
+                _sounds.Add(name, player);
             }
             string type = channel switch { 1 => "音乐", 2 => "环境声", _ => "音效" };
             _extensions.Add($"{type}    {name}    /    {Path.GetFileName(path)}");
@@ -126,15 +120,23 @@ public partial class Main
         }
     }
 
-    private void PlayCue(SoundCue cue)
+    private void PlayCue(SoundCue cue, bool immediate = false)
     {
+        if (!immediate) _scene = (_view,_backdrop);
         TuneScene(_view,_backdrop);
-        if (_cue == cue) return;
+        if (!immediate && _cue == cue) return;
         _cue = cue;
+        _native.Select(new SoundCue(_layers.ContainsKey(cue.Music) ? "" : cue.Music,
+            _layers.ContainsKey(cue.Ambience) ? "" : cue.Ambience),immediate);
         foreach (var (key, layer) in _layers)
         {
             bool next = key == cue.Music || key == cue.Ambience;
-            if (next && !layer.Selected && layer.Gain == 0)
+            if (immediate)
+            {
+                layer.Gain = next ? 1 : 0;
+                layer.Player.Stop();
+            }
+            if (next && (immediate || !layer.Selected && layer.Gain == 0))
             {
                 layer.Player.Play();
                 ApplyGain(layer);
@@ -145,7 +147,7 @@ public partial class Main
 
     private void FadeChannels(double delta)
     {
-        if (_view=="Battle" && !_locked && !_quiet && _volumes[0]>0) BattleAlerts(delta);
+        if (_view=="Battle" && Hero.Stage == Stage.Battle && !_quiet && _volumes[0]>0) BattleAlerts(delta);
         float previous = _musicGain * _intensity;
         _intensity = Mathf.MoveToward(_intensity,_wantedIntensity,(float)delta * .6f);
         if (_duckTime > 0)
@@ -154,6 +156,7 @@ public partial class Main
             _musicGain = _duckTime > 1.65 ? (float)(1 - (1.7 - _duckTime) * 10) :
                 _duckTime > .8 ? .5f : (float)(1 - _duckTime * .625);
         }
+        if (previous != _musicGain * _intensity) SetNativeGain(1);
         foreach (var layer in _layers.Values)
         {
             float next = Mathf.MoveToward(layer.Gain, layer.Selected ? 1 : 0, (float)delta / .8f);
@@ -171,8 +174,15 @@ public partial class Main
         layer.Player.VolumeDb = Mathf.LinearToDb(Math.Max(.0001f, gain * _volumes[layer.Channel] / 100f));
     }
 
+    private void SetNativeGain(int channel)
+    {
+        float gain = channel == 1 ? _musicGain * _intensity : 1;
+        _native.SetVolume(channel,_quiet ? 0 : gain * _volumes[channel] / 100f);
+    }
+
     private void ApplyMixer()
     {
+        for (int i=0; i<3; i++) SetNativeGain(i);
         foreach (var (key, player) in _sounds)
         {
             if (_quiet || _volumes[0] == 0) player.Stop();

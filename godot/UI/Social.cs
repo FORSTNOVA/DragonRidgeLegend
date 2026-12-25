@@ -12,6 +12,7 @@ public partial class Main
         Modal("LocalNews", 994, 422);
         Portrait(npc,264,264,226);
         Corners(256,256,242,242);
+        Play(_bank.Dialogue(npc.Name));
         Type(npc.Name,532,262,618,46,29,Amber,H.Left,true);
         Line(532,320,620);
         Type(_game.NewsFrom(chat),532,344,620,172,21,Cream,H.Left,false,true);
@@ -87,6 +88,7 @@ public partial class Main
 
         Line(668, 218, 700);
         var chat = _data.Conversations.SingleOrDefault(c => c.Key == npc.Key);
+        Play(_bank.Dialogue(npc.Name));
         Type(_game.Greeting(npc.Key), 668, 228, chat == null ? 700 : 532, 112, 18, Cream, H.Left, false, true);
         if (chat != null)
             Btn("News", "最近如何", 1212, 249, 156, 56, () => LocalNews(npc,chat,selected), false, 18, true, Key.N);

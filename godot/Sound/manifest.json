@@ -1,0 +1,7 @@
+{
+  "sfx_ui_confirm": "Click.wav",
+  "sfx_slash": "Cut.wav",
+  "sfx_attack_hit": "Cut.wav",
+  "sfx_hit": "Impact.wav",
+  "sfx_victory": "Treasure.wav"
+}
