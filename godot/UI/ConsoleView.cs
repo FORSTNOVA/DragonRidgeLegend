@@ -20,7 +20,7 @@ public partial class Main
         {
             Name = "Transcript",
             BbcodeEnabled = false,
-            Text = transcript,
+            Text = Localize(transcript),
             SelectionEnabled = true,
             ScrollActive = true,
             ScrollFollowing = true,
@@ -66,7 +66,7 @@ public partial class Main
         var input = Put(_page, new LineEdit
         {
             Name = "CommandInput",
-            PlaceholderText = "输入开发指令，按回车或点击执行",
+            PlaceholderText = Localize("输入开发指令，按回车或点击执行"),
             MaxLength = 96
         }, 142, 676, 796, 54);
         input.MouseFilter = MouseFilterEnum.Stop;

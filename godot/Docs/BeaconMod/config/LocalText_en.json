@@ -1,0 +1,89 @@
+{
+  "beacon_title": {
+    "en": "The Last Ferryman"
+  },
+  "beacon_river": {
+    "en": "The last lamp on the pier goes out. A glowing boat slips across the river, its oars keeping time all by themselves."
+  },
+  "beacon_hans": {
+    "en": "That was my father’s boat. He’s been gone ten years, but it still comes for me whenever the fog rolls in.<br>Something’s aboard tonight. Listen. There’s an extra beat."
+  },
+  "beacon_ask": {
+    "en": "One last ember warms your palm."
+  },
+  "beacon_fire": {
+    "en": "Light the bow lantern"
+  },
+  "beacon_song": {
+    "en": "Tap the oar on the extra beat"
+  },
+  "beacon_wait": {
+    "en": "Wait for the fog to lift"
+  },
+  "beacon_ready": {
+    "en": "Hear it? Strike twice in the silence between beats.<br>You learned Lantern Blades. In battle, press 4, then X to open Mod Skills."
+  },
+  "beacon_loss": {
+    "en": "The river is cold. Somewhere in the mist, an oar still taps out that extra beat."
+  },
+  "beacon_escape": {
+    "en": "You let go of the rope. Hans nods and keeps the lantern for your return."
+  },
+  "beacon_woods": {
+    "en": "A familiar rhythm drifts through the leaves. This time, every beat belongs."
+  },
+  "beacon_after": {
+    "en": "Homeward"
+  },
+  "beacon_song_end": {
+    "en": "The extra beat becomes a laugh. Hans laughs too. The bow lifts, and the boat glides upstream."
+  },
+  "beacon_fire_end": {
+    "en": "The lantern lights two faces, much alike. Hans waves from shore to the old man at the stern."
+  },
+  "beacon_thanks": {
+    "en": "The boat is home. When you travel by night, the river mist will keep you safe."
+  },
+  "name_skill_lantern": {
+    "en": "Lantern Blades"
+  },
+  "desc_skill_lantern": {
+    "en": "Sunder armor, then hit twice. Lighting the lamp adds burn. Tapping the oar drains health."
+  },
+  "name_skill_lantern_ii": {
+    "en": "Lantern Cascade"
+  },
+  "desc_skill_lantern_ii": {
+    "en": "Sunder armor and hit three times. The lamp adds burn. The oar drains health."
+  },
+  "name_skill_anchor": {
+    "en": "Safe Harbor"
+  },
+  "desc_skill_anchor": {
+    "en": "Restore 20% HP, gain a barrier and clear poison and burn. Once per battle."
+  },
+  "name_skill_tide": {
+    "en": "Turning Tide"
+  },
+  "desc_skill_tide": {
+    "en": "Hit every foe. Strike foes below half health again, ignoring armor."
+  },
+  "name_passive_rivermist": {
+    "en": "River Mist"
+  },
+  "desc_passive_rivermist": {
+    "en": "Begin battle with a barrier equal to 8% of your maximum HP."
+  },
+  "name_river_wisp": {
+    "en": "Lost Wisp"
+  },
+  "lore_river_wisp": {
+    "en": "Lost for years, the wisp taps against the hull, echoing the sound of a boat coming home."
+  },
+  "beacon_quest": {
+    "en": "One Last Light"
+  },
+  "beacon_brief": {
+    "en": "Defeat the Lost Wisp and guide the ferry home."
+  }
+}

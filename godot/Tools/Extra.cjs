@@ -35,7 +35,7 @@ module.exports = ({d,read,hero,parameters,loc}) => {
     return {
         Shopkeeper:d("ShopConfig").shop_blacksmith.npcKey, Innkeeper:d("InnConfig").inn_boar_rest.npcKey,
         PotionSound:d("ConsumableConfig").consumable_potion.sfxKey, SkillCues:{},
-        Store:market, Hidden:[], Plans:[], Requirements:{}, Scenarios:scenarios, Interludes:{}, Visits:{}, ElenaAlways:+schedules.schedule_elena.alwaysPresent,
+        Store:market, Hidden:[], Plans:[], Requirements:{}, Scenarios:scenarios, Interludes:{}, Graphs:{}, Hooks:{}, Arts:{}, Programs:{}, Visits:{}, ElenaAlways:+schedules.schedule_elena.alwaysPresent,
         TownDetails:townDetails, Doors:doors, LastVisit:read("GeneratedData_Story/TownNarrative")._global_completed,
         Leads:leads, Links:Object.fromEntries(Object.values(quests).filter(q=>q.nextQuest).map(q=>[q.questKey,q.nextQuest])),
         Requests:[],

@@ -60,13 +60,21 @@ try {
     Invoke-Playthrough 'Synthesis' @('--synth-test') @('DRL_SYNTH_PASS')
     Invoke-Playthrough 'TurnStatus' @('--status-test') @('DRL_STATUS_PASS')
     Invoke-Playthrough 'DevConsole' @('--devtools','--console-test') @('DRL_DEV_PASS','DRL_CLIP_PASS','DRL_CLIP Awaken skip')
+    # English replays use separate profiles. Cover every built-in UI route and
+    # require the in-game locale and text-fit checks as well as completion.
+    $fixedClock = @('--fixed-fps','60','--audio-driver','Dummy')
+    Invoke-Playthrough 'English campaign' @('--english') @('DRL_ENGLISH_PASS','DRL_PAGES_PASS','DRL_CAMPAIGN_PASS','DRL_KEYS_PASS') $fixedClock
+    foreach ($route in 'story-reel','party-reel','parity-reel','legacy-reel','status-test') {
+        Invoke-Playthrough "English $route" @('--english',"--$route") @('DRL_ENGLISH_PASS') $fixedClock
+    }
+    Invoke-Playthrough 'English import' @('--english',"--transfer-test=$root\Tests\Fixtures\electron.json") @('DRL_ENGLISH_PASS','DRL_IMPORT_PASS') $fixedClock
+    Invoke-Playthrough 'English console' @('--english','--devtools','--console-test') @('DRL_ENGLISH_PASS','DRL_DEV_PASS') $fixedClock
     if ($StressExit) {
         # Force game time to outrun the dummy mixer. Each iteration has to
         # release the C# bindings cleanly after the in-game pass marker.
-        $fast = @('--fixed-fps','60','--audio-driver','Dummy')
         foreach ($n in 1..3) {
-            Invoke-Playthrough "Party exit $n" @('--party-reel') @('DRL_SQUAD_END_PASS','Unloading: Finished disposing tracked instances') $fast
-            Invoke-Playthrough "Legacy exit $n" @('--legacy-reel') @('DRL_LEGACY_PASS','Unloading: Finished disposing tracked instances') $fast
+            Invoke-Playthrough "Party exit $n" @('--party-reel') @('DRL_SQUAD_END_PASS','Unloading: Finished disposing tracked instances') $fixedClock
+            Invoke-Playthrough "Legacy exit $n" @('--legacy-reel') @('DRL_LEGACY_PASS','Unloading: Finished disposing tracked instances') $fixedClock
         }
         # --quit-after bypasses the window close request. Use a separate
         # profile and verify that all three generator playbacks are released.

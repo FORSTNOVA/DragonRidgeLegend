@@ -121,15 +121,21 @@ foreach ($pair in @(@('zones\woods','Wilds'),@('npc\npc_martha','Ashford'),@('we
     [System.IO.Directory]::CreateDirectory((Split-Path -Parent $file)) | Out-Null
     Copy-Item -LiteralPath (Join-Path $root ('Art\'+$pair[1]+'.png')) -Destination $file
 }
-function Test-OriginalDataPack([string]$Directory, [string]$Scenario, [string]$Marker) {
-    $log = Join-Path $Directory "$Scenario.log"
+function Test-OriginalDataPack([string]$Directory, [string]$Scenario, [string]$Marker, [switch]$StoryArt, [switch]$English) {
+    $run = if ($English) { "$Scenario.en" } else { $Scenario }
+    $log = Join-Path $Directory "$run.log"
     # Embedded audio advances in wall-clock time even under the dummy driver.
     $fpsSwitch = if ($Scenario -eq 'movies') { '--max-fps' } else { '--fixed-fps' }
     $arguments = @('--audio-driver','Dummy',$fpsSwitch,'60','--verbose','--log-file',('"{0}"' -f $log),'--quit-after','4000')
     if (!$Display) { $arguments += '--headless' }
     if ($Display) { $arguments += @('--windowed','--resolution','1280x720') }
     $arguments += @('--','--forest-test',"--$Scenario-test",('"--test-pack={0}"' -f $Directory))
-    if ($Display) { $arguments += ('"--capture={0}"' -f $Directory) }
+    if ($StoryArt) { $arguments += '--beacon-art' }
+    if ($English) { $arguments += '--english' }
+    if ($Display) {
+        $shots = if ($English) { Join-Path $Directory 'English' } else { $Directory }
+        $arguments += ('"--capture={0}"' -f $shots)
+    }
     $process = Start-Process -FilePath $program -WorkingDirectory $working -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
     $events = Get-Content -LiteralPath $log
     $events | Select-String 'DRL_.*PASS|ERROR:|WARNING:'
@@ -137,14 +143,46 @@ function Test-OriginalDataPack([string]$Directory, [string]$Scenario, [string]$M
         !($events -match $Marker) -or !($events -match 'DRL_PASS')) {
         throw "Original mod walkthrough failed. See $log"
     }
-    Write-Output "Verified $Scenario under $Directory"
+    if ($Scenario -eq 'beacon' -and (
+        @($events -match 'DRL_CLIP skill_lantern ').Count -ne 1 -or
+        !($events -match 'DRL_CLIP skill_lantern skip ') -or !($events -match 'DRL_CLIP skill_anchor finish '))) {
+        throw "Missing or repeated skill cinematic in $log"
+    }
+    if ($English -and !($events -match 'DRL_ENGLISH_PASS')) { throw "Missing English check in $log" }
+    Write-Output "Verified $run under $Directory"
 }
 Test-OriginalDataPack $second 'original-mod' 'DRL_ORIGINAL_MOD_PASS'
+Test-OriginalDataPack $second 'original-mod' 'DRL_ORIGINAL_MOD_PASS' -English
 $ranks = Join-Path $work 'ranks'
 $mods = Join-Path $ranks 'Mods'
 [System.IO.Directory]::CreateDirectory($mods) | Out-Null
 Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $sample) 'PatrolMod') -Destination $mods -Recurse
 Test-OriginalDataPack $ranks 'ranks' 'DRL_RANKS_PASS'
+Test-OriginalDataPack $ranks 'ranks' 'DRL_RANKS_PASS' -English
+$inline = Join-Path $work 'inline'
+$storyDir = Join-Path $inline 'Mods\Drift'
+[System.IO.Directory]::CreateDirectory((Join-Path $storyDir 'config')) | Out-Null
+[System.IO.File]::WriteAllText((Join-Path $storyDir 'mod.manifest.json'),'{"files":["Story_Drift.json"]}')
+Copy-Item -LiteralPath (Join-Path $root 'Tests\Fixtures\Story_Drift.json') -Destination (Join-Path $storyDir 'config')
+Test-OriginalDataPack $inline 'inline' 'DRL_INLINE_PASS' -English
+$plainBeacon = Join-Path $work 'beacon-shipped'
+$mods = Join-Path $plainBeacon 'Mods'
+[System.IO.Directory]::CreateDirectory($mods) | Out-Null
+Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $sample) 'BeaconMod') -Destination $mods -Recurse
+Test-OriginalDataPack $plainBeacon 'beacon' 'DRL_BEACON_PASS'
+$beacon = Join-Path $work 'beacon'
+$mods = Join-Path $beacon 'Mods'
+[System.IO.Directory]::CreateDirectory($mods) | Out-Null
+Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $sample) 'BeaconMod') -Destination $mods -Recurse
+$book = Join-Path $mods 'BeaconMod\config\Story_Beacon.json'
+$story = Get-Content -LiteralPath $book -Raw -Encoding UTF8 | ConvertFrom-Json
+$story.story_beacon.art = 'story/river'
+$story.story_beacon.nodes.river.duration = '650'
+[System.IO.File]::WriteAllText($book,($story | ConvertTo-Json -Depth 18))
+$backdrops = Join-Path $mods 'BeaconMod\assets\images\story'
+[System.IO.Directory]::CreateDirectory($backdrops) | Out-Null
+Copy-Item -LiteralPath (Join-Path $root 'Art\Whisper.png') -Destination (Join-Path $backdrops 'river.png')
+Test-OriginalDataPack $beacon 'beacon' 'DRL_BEACON_PASS' -StoryArt
 
 # The shipped example uses built-in themes. Exercise separate image files in a
 # second isolated copy, keeping both the sample folder and the first run intact.

@@ -1,0 +1,23 @@
+{
+  "oak_weapon": {
+    "en": "Ash Spear"
+  },
+  "oak_weapon_desc": {
+    "en": "Hans carved a tiny pine bough into the shaft."
+  },
+  "oak_armor": {
+    "en": "Oak Bracers"
+  },
+  "oak_armor_desc": {
+    "en": "Smooth pieces of oak bound with leather straps."
+  },
+  "oak_greeting": {
+    "en": "Have you seen that gray wolf? It keeps watch over the tracks at the forest edge."
+  },
+  "oak_quest": {
+    "en": "Tracks at the Forest Edge"
+  },
+  "oak_intro": {
+    "en": "Leo, take this sword. If you spot the gray wolf at the forest edge, look at its front paw."
+  }
+}

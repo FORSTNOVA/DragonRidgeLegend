@@ -16,6 +16,7 @@ static class FormationCases
         ModPack Load() => Mods.Load(root, source, map, false);
         var mod = Load();
         Chapter data = mod.Chapter;
+        check(mod.Variant=="B3151988431BC43B","PatrolMod retains its 0.8 save slot");
         ResidentCases.Verify(data,path,check);
         PlanCases.Verify(data,path,check);
         MapCases.Verify(data,path,check);

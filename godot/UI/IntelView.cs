@@ -80,8 +80,9 @@ public partial class Main
                 int idx = count - 1 - (start + row);
                 float ry = 446 + row * 48;
                 var item = Btn("Turn" + row, "", 160, ry, 1120, 40, () => TurnDetail(idx, page));
-                string line = turns[idx];
-                Type(line.Length > 56 ? line[..55] + "…" : line, 12, 3, 1000, 34, 17,
+                string line = Localize(turns[idx]);
+                int limit=English ? 100 : 55;
+                Type(line.Length > limit+1 ? line[..limit] + "…" : line, 12, 3, 1000, 34, 17,
                     row == 0 && page == 0 ? Cream : Fog, H.Left, false, false, item);
                 Type("详情   ›", 1010, 3, 92, 34, 16, Amber, H.Right, false, false, item);
             }

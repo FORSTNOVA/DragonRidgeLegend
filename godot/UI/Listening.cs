@@ -54,7 +54,7 @@ public partial class Main
                 peak = Math.Max(peak,Math.Max(Math.Abs(frame.X),Math.Abs(frame.Y)));
             float db = Mathf.LinearToDb(peak);
             _outputLevel!.Size = new Vector2(484*Math.Clamp((db+80)/80,0,1),14);
-            _outputDb!.Text = db <= -80 ? "低于 -80 dBFS" : $"{db:F1} dBFS";
+            _outputDb!.Text = db <= -80 ? Localize("低于 -80 dBFS") : $"{db:F1} dBFS";
         }
     }
 

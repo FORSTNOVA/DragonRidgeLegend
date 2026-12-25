@@ -77,6 +77,7 @@ public sealed partial class Adventure
 
     private void InnDream()
     {
+        TriggerGraph("inn_rest");
         if (ShouldTrigger("dream","inn_rest")) Schedule("dream");
         else if (Contact && !Known("dream_dragon")) Schedule("dream_dragon");
         else if (HasTear && !Known("dream_goddess")) Schedule("dream_goddess");

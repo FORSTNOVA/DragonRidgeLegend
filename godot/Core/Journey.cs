@@ -1,7 +1,7 @@
 namespace DragonRidge;
 
 public enum Stage { Opening, Village, Forest, Battle, Report, Growth, Story, Answer, Choice, Finale, Weekly, Crossroad }
-public enum Move { Strike, Guard, Potion, Skill, Escape, Wheel, Cry, Counter, Break, Awaken, Vital, Legend, Rally, Recover, Assist }
+public enum Move { Strike, Guard, Potion, Skill, Escape, Wheel, Cry, Counter, Break, Awaken, Vital, Legend, Rally, Recover, Assist, Custom }
 public enum Intent { Attack, Critical, Rush, Poison, Prepare, Heavy, Special, Frenzy, Claws, Barrage, Roar, Breath, FallingFire, Exhaust, Chaos, Hesitate }
 public enum Outcome { Victory, Defeat, Escape }
 public enum Errand { Smith, Study, Inn, Lodge, Shop, NextWeek }

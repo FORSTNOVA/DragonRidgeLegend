@@ -7,8 +7,8 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
 root = Path(__file__).resolve().parent.parent
-files = sorted((root / 'UI').glob('*.cs')) + sorted((root / 'Core').glob('*.cs')) + [root / 'Data' / 'Chapter.json']
-for pack in ['ExampleMod','OriginalMod','PatrolMod']:
+files = sorted((root / 'UI').glob('*.cs')) + sorted((root / 'Core').glob('*.cs')) + [root / 'Data' / name for name in ['Chapter.json','English.json']]
+for pack in ['ExampleMod','OriginalMod','PatrolMod','BeaconMod']:
     files += sorted((root / 'Docs' / pack).rglob('*.json'))
 def display_text(path):
     source = path.read_text(encoding='utf-8-sig')

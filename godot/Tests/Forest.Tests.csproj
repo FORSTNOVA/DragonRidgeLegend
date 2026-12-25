@@ -8,10 +8,13 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Core/*.cs" />
+    <None Include="../Docs/StorySkills.md" Link="StorySkills.md" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="../Data/English.json" Link="English.json" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../Data/Chapter.json" Link="Chapter.json" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../Data/Synth.json" Link="Synth.json" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../Data/Bindings.json" Link="Bindings.json" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../Docs/OriginalMod/**/*.json" Link="OriginalMod/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="../Docs/BeaconMod/**/*.json" Link="BeaconMod/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../Docs/PatrolMod/**/*.json" Link="PatrolMod/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../Clips/skill_last_stand.ogv" Link="skill_last_stand.ogv" CopyToOutputDirectory="PreserveNewest"/>
     <None Update="Fixtures/*.json" CopyToOutputDirectory="PreserveNewest"/>

@@ -6,13 +6,24 @@ namespace DragonRidge;
 
 public partial class Main
 {
-    private void ReachView(Move move, Action<bool> select, Action cancel)
+    private void ReachView(Move move, string actor, Action<bool> select, Action cancel)
     {
         Modal("Reach", 800, 402);
 
-        string moveName = _game.Describe(move).Name;
-        int cost = _game.Cost(move);
-        double backPercent = Math.Round(_game.BackRate(move) * 100d, 1);
+        string moveName;
+        int cost;
+        if (move == Move.Custom)
+        {
+            var art = _game.Art(actor);
+            moveName = art.Name;
+            cost = art.Cost;
+        }
+        else
+        {
+            moveName = _game.Describe(move).Name;
+            cost = _game.Cost(move);
+        }
+        double backPercent = Math.Round(_game.BackRate(move, actor) * 100d, 1);
 
         Type("选择目标排", 352, 224, 240, 40, 28, Cream, H.Left, true);
         Type($"{moveName}  ·  耗能 {cost}", 596, 230, 492, 32, 19, Amber, H.Right, true);

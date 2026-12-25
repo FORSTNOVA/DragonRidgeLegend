@@ -97,7 +97,7 @@ public partial class Main
         int gold = Hero.Gold;
         Require(gold == _data.Hero.Gold + 100 && Adventure.Load(_data,_save).S.Gold == gold, "developer gold");
         await Command("mood 101","DevConsole");
-        Require(Hero.Mood == 100 && _page.GetNode<RichTextLabel>("Transcript").Text.Contains("0 到 100"), "invalid input");
+        Require(Hero.Mood == 100 && _page.GetNode<RichTextLabel>("Transcript").Text.Contains(Localize("心情和疲劳必须在 0 到 100 之间。")), "invalid input");
         await Command("event blade","Playback");
         await Press("Back","DevConsole");
         Require(!_game.P.HasBlade && !_game.Known("blade"), "preview granted item or story credit");
@@ -127,7 +127,7 @@ public partial class Main
         await Issue(Move.Guard);
         Require(_game.Can(Move.Awaken),"accelerated awakening cooldown");
         await Issue(Move.Awaken);
-        Require(_game.Round == 5 && _played.SetEquals([Move.Awaken]) && main.SequenceEqual(File.ReadAllBytes(_mainSave)),
+        Require(_game.Round == 5 && _game.Effects.ShownClips.SetEquals([_data.Cinematics[Move.Awaken].Key]) && main.SequenceEqual(File.ReadAllBytes(_mainSave)),
             "recast lost the battle or mutated the main save");
         GD.Print("DRL_CLIP_PASS skip,repeat,round=5,main=unchanged");
     }

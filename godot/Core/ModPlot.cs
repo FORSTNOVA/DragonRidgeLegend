@@ -45,6 +45,7 @@ public static partial class Mods
         private readonly HashSet<string> inserted = [];
         private readonly Dictionary<string,string> voices = [];
         private readonly Dictionary<string,string> tails = [];
+        private readonly Dictionary<string,List<string>> continuations = [];
 
         // Consume only the graph fields handled here. The regular binding reader
         // still checks names, choices, conditions and any unknown properties.
@@ -108,6 +109,19 @@ public static partial class Mods
                         dest.Add(key,item.DeepClone());
                         inserted.Add(row.Table+"."+section+"."+key);
                         nodes.Remove(key);
+                    }
+                    else if (section=="nodes" && key=="node_end" && item.ContainsKey("nextStory") &&
+                        !JsonNode.DeepEquals(item["nextStory"],existing!["nextStory"]))
+                    {
+                        string target=Identifier(item["nextStory"],origin+".nextStory");
+                        if (!NewGraphs(entries,map).Any(e=>e.Id==target))
+                            throw new InvalidDataException($"Unknown nextStory {target} in {origin}.");
+                        if (!continuations.TryGetValue(target,out var scenes))
+                            continuations.Add(target,scenes=[]);
+                        // Elena's end is shared by the two responses, not the question.
+                        if (row.Table=="Scenario_Elena") scenes.AddRange(["polite","challenge"]);
+                        else scenes.Add(routes[0].Scene);
+                        item.Remove("nextStory");
                     }
                     else if (section=="midNodes" && (string)existing!["type"]! == "condition")
                     {

@@ -1,0 +1,109 @@
+{
+  "story_beacon": {
+    "storyKey": "story_beacon",
+    "chapter": 1,
+    "nameKey": "beacon_title",
+    "triggerType": "manual",
+    "triggerCondition": "not_flag|beacon_done",
+    "repeat": true,
+    "art": "Whisper",
+    "startNode": "river",
+    "nodes": {
+      "river": {
+        "type": "cutscene",
+        "duration": "0",
+        "textKey": "beacon_river",
+        "next": "hans"
+      },
+      "hans": {
+        "type": "dialogue",
+        "speaker": "npc_hans",
+        "textKey": "beacon_hans",
+        "next": "choice"
+      },
+      "choice": {
+        "type": "branch",
+        "textKey": "beacon_ask",
+        "choices": [
+          {
+            "textKey": "beacon_fire",
+            "next": "light"
+          },
+          {
+            "textKey": "beacon_song",
+            "condition": "flag|woods_entered",
+            "next": "sing"
+          },
+          {
+            "textKey": "beacon_wait",
+            "next": "quit"
+          }
+        ]
+      },
+      "light": {
+        "type": "action",
+        "action": "clear_flag|beacon_song|set_flag|beacon_lit",
+        "next": "lesson"
+      },
+      "sing": {
+        "type": "action",
+        "action": "clear_flag|beacon_lit|set_flag|beacon_song",
+        "next": "lesson"
+      },
+      "lesson": {
+        "type": "action",
+        "action": "learn_skill|skill_lantern|set_quest|quest_lantern",
+        "next": "ready"
+      },
+      "ready": {
+        "type": "dialogue",
+        "speaker": "npc_hans",
+        "textKey": "beacon_ready",
+        "next": "duel"
+      },
+      "duel": {
+        "type": "battle",
+        "enemyKey": "river_wisp",
+        "next": "win",
+        "defeatNode": "failure",
+        "escapeNode": "retreat"
+      },
+      "win": {
+        "type": "action",
+        "action": "set_flag|beacon_done|give_gold|25",
+        "next": "link"
+      },
+      "failure": {
+        "type": "cutscene",
+        "textKey": "beacon_loss",
+        "next": "quit"
+      },
+      "retreat": {
+        "type": "cutscene",
+        "textKey": "beacon_escape",
+        "next": "quit"
+      },
+      "quit": {
+        "type": "end"
+      },
+      "link": {
+        "type": "end",
+        "nextStory": "scenario_wake"
+      }
+    },
+    "midNodes": {
+      "arrival": {
+        "type": "cutscene",
+        "triggerType": "zone_enter|woods|first",
+        "triggerCondition": "flag|beacon_done",
+        "textKey": "beacon_woods",
+        "next": "resume"
+      },
+      "resume": {
+        "type": "action",
+        "action": "clear_quest|quest_forest_start",
+        "next": "quit"
+      }
+    }
+  }
+}

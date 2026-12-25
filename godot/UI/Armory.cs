@@ -71,7 +71,7 @@ public partial class Main
     {
         int[] stock = weapon ? _game.WeaponStock : _game.ArmorStock;
         int current = weapon ? _game.WeaponBonus : _game.ArmorBonus;
-        string stat = weapon ? "攻击" : "防御";
+        string stat = English ? (weapon ? "ATK" : "DEF") : (weapon ? "攻击" : "防御");
         string worn = weapon ? _game.WeaponName : _game.ArmorName;
         float x = compact && !weapon ? 734 : 142;
         int width = compact ? 564 : 1156;

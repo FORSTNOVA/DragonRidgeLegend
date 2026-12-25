@@ -27,7 +27,7 @@ public record ScenarioGate(string When,string Condition,bool Custom)
         Permits=Predicate(Condition,scene,chapter,scene=="elena" && !Custom);
     }
 
-    internal static Func<Adventure,bool> Predicate(string condition,string scene,Chapter chapter,bool useElenaChance)
+    internal static Func<Adventure,bool> Predicate(string condition,string scene,Chapter chapter,bool useElenaChance,bool allowRandom=true)
     {
         var parts = condition.Length == 0 ? [] : condition.Split('|');
         InvalidDataException Invalid() => new($"Invalid triggerCondition in {scene}: {condition}.");
@@ -42,7 +42,12 @@ public record ScenarioGate(string When,string Condition,bool Custom)
                     bool required=parts[i]=="flag";
                     gates.Add(game=>game.Flag(arg)==required);
                     break;
-                case "random" when double.TryParse(arg,NumberStyles.Float,CultureInfo.InvariantCulture,out double chance)
+                case "level_at_least" or "level_below" when int.TryParse(arg,NumberStyles.None,CultureInfo.InvariantCulture,out int level)
+                    && level is >=1 and <=9999:
+                    bool minimum=parts[i]=="level_at_least";
+                    gates.Add(game=>(game.S.Level>=level)==minimum);
+                    break;
+                case "random" when allowRandom && double.TryParse(arg,NumberStyles.Float,CultureInfo.InvariantCulture,out double chance)
                     && chance is >= 0 and <= 1:
                     if (useElenaChance) chance=chapter.ElenaChance;
                     gates.Add(game=>game.ScenarioRoll(chance));

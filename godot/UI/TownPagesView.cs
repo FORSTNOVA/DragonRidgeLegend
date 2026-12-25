@@ -116,8 +116,9 @@ public partial class Main
             {
                 int index = start + i;
                 float ry = 154 + i * stepY;
-                string flat = events[index].Replace("\r", "").Replace("\n", " ");
-                string preview = flat.Length > 44 ? flat[..44] + "…" : flat;
+                string flat = Localize(events[index]).Replace("\r", "").Replace("\n", " ");
+                int limit=English ? 88 : 44;
+                string preview = flat.Length > limit ? flat[..limit] + "…" : flat;
 
                 var row = Btn("Event" + i, "", 138, ry, 1164, rowH,
                     () => ReadDispatch(index, page), false, 18, true);

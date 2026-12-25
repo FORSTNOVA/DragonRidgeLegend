@@ -120,11 +120,32 @@ public static class OriginalSave
                 _ => "按原版区域倍率，从当前城镇继续。"
             });
             notes.Add("原版未保存完整敌方战局，不接续战斗。");
-            notes.Add("技能、被动依等级重算，清除临时状态和冷却。");
+            notes.Add("原版技能和被动依等级重算，清除临时状态和冷却。");
+            if (P.Story.Learned.Count>0) notes.Add($"已保留 {P.Story.Learned.Count} 项模组战技和被动。");
             notes.Add("出战场次从导入后统计，保留原版累计击杀。");
             notes.Add("任务进度按剧情标记重算，随机数按导入进度生成。");
             game.ValidateState("原版存档");
             return new(game,format,notes.ToArray());
+        }
+
+        // Story-taught skills and early unlocks cannot be inferred from level.
+        private void LearnedSkills(string field,bool passive)
+        {
+            var seen=new HashSet<string>();
+            foreach (var item in ArrayField(hero,field))
+            {
+                string id=Text(item,"hero."+field);
+                if (!seen.Add(id)) throw new InvalidDataException($"原版存档战技重复 {id}");
+                bool stock=passive ? id is "passive_shield_block" or "passive_battle_instinct" or
+                    "passive_bloodlust" or "passive_dragon_heritage" or "passive_fatal_chain" or "passive_indomitable_will"
+                    : data.Extra.Targets.ContainsKey(id);
+                if (!stock)
+                {
+                    if (!data.Extra.Arts.TryGetValue(id,out var art) || (art.Category=="passive")!=passive)
+                        throw new InvalidDataException($"请检查模组与战技分类 hero.{field} / {id}");
+                    P.Story.Learned.Add(id);
+                }
+            }
         }
 
         private void Hero()
@@ -154,6 +175,8 @@ public static class OriginalSave
                     throw new InvalidDataException($"未知或重复的天赋 {key}");
             }
 
+            LearnedSkills("skills",false);
+            LearnedSkills("passives",true);
             int weapon = Gear("weaponKey",game.Map.Weapons);
             P.Armor = Gear("armorKey",game.Map.Armor);
             bool blade = weapon == game.Map.Weapons.Length;

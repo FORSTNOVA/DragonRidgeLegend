@@ -16,7 +16,7 @@ public partial class Main
         Emblem(72, 54, 15);
         Type("辉石学院", 104, 24, 240, 50, 38, Cream, H.Left, true);
 
-        string sub = $"{_game.Date}  ·  已过 {Hero.Week} 周";
+        string sub = $"{Localize(_game.Date)}  ·  已过 {Hero.Week} 周";
         if (_game.Festival != "") sub += $"  ·  {_game.Festival}";
         if (_game.TrainingBonus > 0) sub += $"  ·  训练加成 +{_game.TrainingBonus}%";
         Type(sub, 104, 76, 626, 28, 17, _game.TrainingBonus > 0 ? Mint : Amber);

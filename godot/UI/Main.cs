@@ -11,6 +11,23 @@ public partial class Main : Control
 {
     private Chapter _data = null!;
     private GlossaryIndex _glossary = null!;
+    private EnglishBook _english = null!;
+    private readonly HashSet<string> _observedText = [];
+    private bool _auditEnglish;
+    private readonly HashSet<string> _englishGaps = [];
+    private readonly HashSet<string> _englishOverflows = [];
+    private string Localize(string text)
+    {
+        if (!English) return text;
+        var result = _english.Show(text);
+        if (_smoke && _observedText.Add(text))
+        {
+            if (EnglishBook.HasChinese(result)) _englishGaps.Add($"{_view} | {text} → {result}");
+            if (_auditEnglish)
+                GD.Print("DRL_EN_TEXT ", System.Text.Json.JsonSerializer.Serialize(new[]{_view, text, result}));
+        }
+        return result;
+    }
     private Adventure _game = null!;
     private Journey Hero => _game.S;
     private Control _page = null!;
@@ -41,7 +58,8 @@ public partial class Main : Control
         string bindings = Godot.FileAccess.GetFileAsString("res://Data/Bindings.json");
         var pack = Mods.Load(root, chapter, bindings, _safeMode);
         _data = pack.Chapter;
-        _glossary = new GlossaryIndex(_data.Catalog);
+        _glossary = new GlossaryIndex(_english.Bind(_data.Catalog));
+        if (_english.NativeEntries>0) _extensions.Add($"模组原文    {_english.NativeEntries} 条未提供英文");
         _extensions.AddRange(pack.Report);
         _variant = pack.Variant;
         _movieSources = pack.Movies;
@@ -64,6 +82,7 @@ public partial class Main : Control
     public override void _Ready()
     {
         _smoke = OS.GetCmdlineUserArgs().Contains("--forest-test");
+        _auditEnglish = _smoke && OS.GetCmdlineUserArgs().Contains("--audit-english");
         _devtools = OS.GetCmdlineUserArgs().Contains("--devtools");
         // The audio test captures the master bus before its output gain. It
         // must stay silent even when explicitly tested on a hardware driver.
@@ -82,12 +101,12 @@ public partial class Main : Control
         GetWindow().CloseRequested += QuitGame;
         _page = new Control();
         AddChild(_page);
-        MakeBadge();
         _safeMode = OS.GetCmdlineUserArgs().Contains("--safe-mode");
         string root = OS.HasFeature("editor") ? ProjectSettings.GlobalizePath("res://") :
             Path.GetDirectoryName(OS.GetExecutablePath())!;
         try
         {
+            _english=new EnglishBook(Godot.FileAccess.GetFileAsString("res://Data/English.json"));
             Directory.CreateDirectory(folder);
             if (_smoke)
             {
@@ -101,6 +120,8 @@ public partial class Main : Control
                 if (!Directory.Exists(root)) throw new DirectoryNotFoundException(root);
             }
             if (Path.Exists(_prefs)) ReadPreferences();
+            if (_smoke && OS.GetCmdlineUserArgs().Contains("--english")) English=true;
+            MakeBadge();
             _bank = SoundBank.Read(Godot.FileAccess.GetFileAsString("res://Data/Synth.json"));
             LoadCampaign(root);
             LoadCinematics(folder);
@@ -228,6 +249,8 @@ public partial class Main : Control
         _musicBus?.Dispose();
         _primary.Dispose();
         _regular.Dispose();
+        _primaryCompact?.Dispose();
+        _regularCompact?.Dispose();
         foreach (var shade in _shades.Values) shade.Dispose();
         foreach (var type in _types.Values) type.Dispose();
         _silhouette.Dispose();
@@ -283,6 +306,7 @@ public partial class Main : Control
             _outputLevel = null;
             _outputDb = null;
         }
+        _paceBar = null;
         _view = view;
         _backdrop = backdrop;
         if (view is not ("StartupError" or "Listening")) SelectSound(view, backdrop);
@@ -318,16 +342,17 @@ public partial class Main : Control
                 GetTree().Quit(1);
                 return;
             }
+            TickStoryPace(delta);
             Autosave(delta);
             FadeChannels(delta);
             if (_outputLevel != null) UpdateLevel();
-        }
-        if (_badge.Visible)
-        {
-            _badgeTime -= delta;
-            if (_badgeTime <= 0) _badge.Hide();
-            else if (!_still && _badgeTime < .35)
-                _badge.Modulate = new Color(Colors.White, (float)(_badgeTime / .35));
+            if (_badge.Visible)
+            {
+                _badgeTime -= delta;
+                if (_badgeTime <= 0) _badge.Hide();
+                else if (!_still && _badgeTime < .35)
+                    _badge.Modulate = new Color(Colors.White, (float)(_badgeTime / .35));
+            }
         }
         if (!_still)
         {

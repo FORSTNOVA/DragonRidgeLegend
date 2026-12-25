@@ -13,6 +13,9 @@ public record SkillCue(string? Sound, FlareKind Graphic)
 {
     internal static SkillCue Parse(string? sound,string? visual,string origin)
     {
+        // SkillEffects.json calls the Last Stand cue sfx_boss. Its synth track
+        // uses the skill ID, separate from boss death and victory sounds.
+        if (sound=="sfx_boss") sound="sfx_skill_last_stand";
         if (sound!=null && !SoundCue.OneShot(sound))
             throw new InvalidDataException($"Unknown sfxKey {sound} in {origin}.");
         var graphic=visual switch
@@ -40,10 +43,10 @@ public record SkillCue(string? Sound, FlareKind Graphic)
 
 public sealed partial class Adventure
 {
-    public SkillCue? Presentation(Move move)
+    public SkillCue? Presentation(Move move,string actor="")
     {
-        if (!Data.Skills.ContainsKey(move)) return null;
-        string effect=Data.Extra.Effects[AtLevel(move).Key];
+        if (move!=Move.Custom && !Data.Skills.ContainsKey(move)) return null;
+        string effect=move==Move.Custom ? Art(actor).Effect : Data.Extra.Effects[AtLevel(move).Key];
         return Data.Extra.SkillCues.TryGetValue(effect,out var cue) ? cue : null;
     }
 }

@@ -12,6 +12,25 @@ public partial class Main
     private static readonly string[] Channels = ["effects", "music", "ambience"];
     private int[] _volumes = [70, 35, 25];
     private int _width = 1280;
+    private bool _englishUI;
+    private bool English
+    {
+        get => _englishUI;
+        set
+        {
+            _englishUI=value;
+            TranslationServer.SetLocale(value ? "en" : "zh_CN");
+        }
+    }
+
+    private void SwitchLanguage()
+    {
+        English = !English;
+        _badge.QueueFree();
+        MakeBadge();
+        SavePreferences();
+    }
+
     private string _windowLabel => $"窗口  {_width} × {_width*9/16}";
 
     private void ReadPreferences()
@@ -29,7 +48,17 @@ public partial class Main
         _quiet = RequireKey("mute", Variant.Type.Bool).AsBool();
         _still = RequireKey("reduce_motion", Variant.Type.Bool).AsBool();
         // Versions 1–3 stored only these two toggles.
-        if (file.GetSectionKeys("play").Length == 2) return;
+        int count=file.GetSectionKeys("play").Length;
+        if (count is not (2 or 7 or 8)) throw new InvalidDataException($"Unexpected settings in {_prefs}.");
+        English=false;
+        if (count==2) return;
+        if (count==8)
+            English=RequireKey("language",Variant.Type.String).AsString() switch
+            {
+                "zh-CN"=>false,
+                "en"=>true,
+                var code=>throw new InvalidDataException($"Invalid language {code} in {_prefs}.")
+            };
         int Number(string key)
         {
             long value = RequireKey(key, Variant.Type.Int).AsInt64();
@@ -51,13 +80,14 @@ public partial class Main
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             GD.PushError($"DRL_SETTINGS_FAIL {_prefs}: {error}");
-            OS.Alert($"设置未能写入磁盘。请检查空间与写入权限，修复后重新调整设置。\n{_prefs}\n{error.Message}", "设置保存失败");
+            OS.Alert(Localize($"设置未能写入磁盘。请检查空间与写入权限，修复后重新调整设置。\n{_prefs}\n{error.Message}"), Localize("设置保存失败"));
         }
     }
 
     private void WritePreferences()
     {
         using var file = new ConfigFile();
+        file.SetValue("play", "language", English ? "en" : "zh-CN");
         file.SetValue("play", "mute", _quiet);
         file.SetValue("play", "reduce_motion", _still);
         for (int i=0; i<Channels.Length; i++) file.SetValue("play", Channels[i], _volumes[i]);

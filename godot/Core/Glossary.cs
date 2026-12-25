@@ -34,7 +34,7 @@ public sealed class GlossaryIndex
         }).OrderByDescending(x => x.Changed).ThenBy(x => x.Key, StringComparer.Ordinal).ToArray();
     }
 
-    private static string Plain(string text)
+    internal static string Plain(string text)
     {
         var lines = Regex.Replace(text, @"<br\s*/?>", "\n", RegexOptions.IgnoreCase | RegexOptions.NonBacktracking);
         return Regex.Replace(lines, "<[^>]+>", "", RegexOptions.NonBacktracking);

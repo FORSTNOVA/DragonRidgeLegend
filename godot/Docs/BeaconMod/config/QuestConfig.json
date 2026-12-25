@@ -1,0 +1,8 @@
+{
+  "quest_lantern": {
+    "questKey": "quest_lantern",
+    "nameKey": "beacon_quest",
+    "descKey": "beacon_brief",
+    "nextQuest": "quest_forest_start"
+  }
+}

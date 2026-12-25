@@ -1,0 +1,67 @@
+{
+  "scenario_wake": {
+    "scenarioKey": "scenario_wake",
+    "nameKey": "beacon_after",
+    "art": "Dawn",
+    "triggerType": "linked",
+    "startNode": "memory",
+    "nodes": {
+      "memory": {
+        "type": "condition",
+        "condition": "flag|beacon_song",
+        "trueNode": "song",
+        "falseNode": "flame"
+      },
+      "song": {
+        "type": "cutscene",
+        "textKey": "beacon_song_end",
+        "next": "purse"
+      },
+      "purse": {
+        "type": "action",
+        "action": "give_gold|12",
+        "next": "safe"
+      },
+      "flame": {
+        "type": "cutscene",
+        "textKey": "beacon_fire_end",
+        "next": "vial"
+      },
+      "vial": {
+        "type": "action",
+        "action": "give_item|consumable_potion",
+        "next": "safe"
+      },
+      "safe": {
+        "type": "action",
+        "action": "heal|25|learn_skill|passive_rivermist",
+        "next": "guide"
+      },
+      "guide": {
+        "type": "condition",
+        "condition": "flag|woods_entered",
+        "trueNode": "release",
+        "falseNode": "forest"
+      },
+      "release": {
+        "type": "action",
+        "action": "clear_quest|quest_lantern",
+        "next": "thanks"
+      },
+      "forest": {
+        "type": "action",
+        "action": "set_quest|quest_forest_start",
+        "next": "thanks"
+      },
+      "thanks": {
+        "type": "dialogue",
+        "speaker": "npc_hans",
+        "textKey": "beacon_thanks",
+        "next": "end"
+      },
+      "end": {
+        "type": "end"
+      }
+    }
+  }
+}

@@ -80,7 +80,7 @@ public partial class Main
                     Move.Wheel => "sfx_skill_whirlwind_slash",
                     Move.Cry => "sfx_skill_battle_cry",
                     Move.Counter => "sfx_skill_last_stand",
-                    Move.Awaken or Move.Rally or Move.Break or Move.Legend or Move.Vital or Move.Assist => "sfx_skill",
+                    Move.Awaken or Move.Rally or Move.Break or Move.Legend or Move.Vital or Move.Assist or Move.Custom => "sfx_skill",
                     _ => throw new ArgumentOutOfRangeException(nameof(turn.Move))
                 });
                 if (turn.Move is Move.Cry or Move.Rally or Move.Awaken) Play("sfx_status_buff");

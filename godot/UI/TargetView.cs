@@ -14,7 +14,7 @@ public partial class Main
             ? "挥剑"
             : move == Move.Assist
                 ? _game.Member(actor).Skill
-                : _game.Describe(move).Name;
+                : move==Move.Custom ? _game.Art(actor).Name : _game.Describe(move).Name;
 
         // 顶部标题与当前招式
         Type("选择前排目标", 142, 72, 340, 44, 30, Cream, H.Left, true);

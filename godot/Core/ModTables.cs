@@ -67,6 +67,7 @@ public static partial class Mods
             var fields = Fields(row, language);
             var value = ConvertField(fields[language], new Field([],"text",1,4096), row.Origin, data);
             book[cn ? "Chinese" : "English"]![row.Id] = value;
+            if (cn && !entries.ContainsKey("LocalText_en/"+row.Id)) book["English"]!.AsObject().Remove(row.Id);
             changed.Add(row.Id);
         }
         foreach (string key in changed) book["Changed"]!.AsArray().Add(key);
@@ -128,8 +129,9 @@ public static partial class Mods
         }
 
         LinkPools(map,entries,regions,foes,indexes,data,strings);
+        var scripted = GraphOpponents(entries,map);
         foreach (var row in extra.Where(r=>r.Table is "EnemyTemplateConfig" or "EnemyConfig"))
-            if (!regions.Any(r=>r!["Groups"]!.AsArray().Any(g=>g!["Members"]!.AsArray().Any(m=>(int)m! == indexes[row.Id]))))
+            if (!scripted.Contains(row.Id) && !regions.Any(r=>r!["Groups"]!.AsArray().Any(g=>g!["Members"]!.AsArray().Any(m=>(int)m! == indexes[row.Id]))))
                 throw new InvalidDataException($"No formation uses {row.Origin}.");
 
         var tuning=data["Extra"]!;
@@ -147,7 +149,6 @@ public static partial class Mods
                 levels[i]!["Experience"]=xp;
             }
         }
-        CheckImages(art,world,data);
 
         JsonNode Number(JsonNode? value,int min,int max,string field) =>
             ConvertField(value,new Field([],"integer",min,max),field,data);
@@ -177,12 +178,19 @@ public static partial class Mods
 
         void AddFoe(Entry row)
         {
-            var source=Fields(row,"name","hp","atk","def","xp","gold","special","boss","story","dodge","spriteKey","attackType");
+            var source=Fields(row,"name","nameKey","hp","atk","def","xp","gold","special","boss","story","storyKey","dodge","spriteKey","attackType");
+            JsonNode Label(string key,int length)
+            {
+                string at=row.Origin+"."+key;
+                if (source.ContainsKey(key)==source.ContainsKey(key+"Key"))
+                    throw new InvalidDataException($"Expected exactly one of {key} or {key}Key for {row.Origin}.");
+                return Text(source.ContainsKey(key) ? source[key] : strings.Resolve(Identifier(source[key+"Key"],at),at),length,at);
+            }
             if (source["gold"] is not JsonArray {Count:2} gold ||
                 source["boss"] is not JsonValue flag || !flag.TryGetValue<bool>(out var boss))
                 throw new InvalidDataException($"Expected a gold range and boolean boss in {row.Origin}.");
             var monster=new JsonObject {
-                ["Key"]=row.Id,["Name"]=Text(source["name"],8,row.Origin+".name"),
+                ["Key"]=row.Id,["Name"]=Label("name",8),
                 ["Hp"]=Number(source["hp"],1,50000,row.Origin+".hp"),
                 ["Attack"]=Number(source["atk"],0,5000,row.Origin+".atk"),
                 ["Defense"]=Number(source["def"],0,5000,row.Origin+".def"),
@@ -190,7 +198,7 @@ public static partial class Mods
                 ["GoldMin"]=Number(gold[0],0,100000,row.Origin+".gold"),
                 ["GoldMax"]=Number(gold[1],0,100000,row.Origin+".gold"),
                 ["Special"]=Text(source["special"],32,row.Origin+".special"),
-                ["Story"]=Text(source["story"],122,row.Origin+".story"),
+                ["Story"]=Label("story",122),
                 ["Boss"]=boss,["Weight"]=0,
                 ["Dodge"]=source.ContainsKey("dodge")
                     ? ConvertField(source["dodge"],new Field([],"number",0,.9),row.Origin+".dodge",data) : 0

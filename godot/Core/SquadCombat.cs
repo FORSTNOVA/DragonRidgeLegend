@@ -26,7 +26,7 @@ public sealed partial class Adventure
     public bool HasRear => InFormation ? BackProtected : Escorted || P.Formation.Count > 0 && (Foe.Key, Data.Foes[P.Formation[0]].Key) is
         ("bandit_scout", "mountain_bandit") or ("fire_lizard", "fire_lizard");
     public Monster Rear => InFormation ? AtSlot(FirstRear.Slot) : Escorted ? Lizard : EnemyAt(P.Formation[0], Area);
-    private int ReserveDefense => EffectiveDefense(Rear.Defense,Team.ReserveShatter,false);
+    private int ReserveDefense => Effects.Reserve.Reduce(EffectiveDefense(Rear.Defense,Team.ReserveShatter,false));
     public int RearHealth => InFormation ? FirstRear.Health : Escorted ? Dragon.Guards[0].Health : Rear.Hp - Team.ReserveDamage;
     public bool CanReachBack(string key) => HasRear && key is "elena" or "adrian" or "silverwing" or "alwyn";
 
@@ -38,6 +38,7 @@ public sealed partial class Adventure
             Effects.Fallen.Add(P.Formation[0]);
             P.Formation.RemoveAt(0);
             Team.ReserveShatter = Team.ReserveBleed = Team.ReserveDamage = 0;
+            Effects.Reserve=new();
         }
     }
 

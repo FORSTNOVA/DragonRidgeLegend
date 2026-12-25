@@ -1,0 +1,29 @@
+{
+  "drift": {
+    "storyKey": "drift",
+    "nameKey": "quest_name_forest_start",
+    "triggerType": "manual",
+    "startNode": "entry",
+    "nodes": {
+      "entry": {
+        "type": "branch",
+        "choices": [],
+        "next": "cross"
+      },
+      "cross": {
+        "type": "branch",
+        "next": "road"
+      },
+      "road": {
+        "type": "cutscene",
+        "text": "低语森林里还有一盏灯。<br>风停了。",
+        "next": "sign"
+      },
+      "sign": {
+        "type": "dialogue",
+        "speaker": "dialogue_elder_gives_sword",
+        "text": "Turn east at the old oak."
+      }
+    }
+  }
+}

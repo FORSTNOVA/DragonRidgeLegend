@@ -327,7 +327,7 @@ public partial class Main
             {
                 Playback(entry, page, 0);
                 await Frame();
-                var body = _page.GetChildren().OfType<Label>().Single(l => l.Text == entry.Lines[page].Body);
+                var body = _page.GetChildren().OfType<Label>().Single(l => l.Text == Localize(entry.Lines[page].Body));
                 float bottom = body.Position.Y + body.GetCombinedMinimumSize().Y;
                 Require(bottom <= 687 && body.GetLineCount() == body.GetVisibleLineCount(),
                     $"Dialogue overlaps controls in {id} page {page + 1}: bottom={bottom}, lines={body.GetLineCount()} visible={body.GetVisibleLineCount()}.");

@@ -48,7 +48,7 @@ public partial class Main
 
     private void CombatView(string acting)
     {
-        Refresh("Battle", _game.Area.Art, .73f, .66f);
+        Refresh("Battle", _game.BattleArt, .73f, .66f);
         BattleIntro();
         var b = _game.Battle;
         var foe = _game.Foe;
@@ -152,7 +152,7 @@ public partial class Main
         Type("意图    " + _game.Telegraph, 971, 131, 218, 41, 19, Amber);
         Type(signal, 1172, 131, 195, 41, 18, Coral, H.Right);
 
-        Center($"{_game.Area.Name}    /    {_game.PhaseName}", 505, 39, 430, 40, 21, Cream, true);
+        Center($"{_game.BattlePlace}    /    {_game.PhaseName}", 505, 39, 430, 40, 21, Cream, true);
         Divider(608, 89, 224);
         Center($"第 {_game.Round} 回合", 522, 97, 396, 52, 33, Cream, true);
         if (wound > 0)
@@ -172,9 +172,8 @@ public partial class Main
         Btn("Pause", "菜单", 1269, 209, 124, 47, () => Options(true), false, 17, true, Key.Escape);
         Box(46, 594, 1348, 179, .95f);
         Type("战  况", 79, 608, 90, 40, 22, Amber, H.Left, true);
-        string narration = b.Log.Length == 0 ? foe.Story.Replace("\n\n", " ").Replace('\n', ' ') : b.Log;
-        if (narration.Length > 58) narration = narration[..55] + "…";
-        _feed = Type(narration, 186, 610, 1179, 37, 19, Cream);
+        _feed = Type("", 186, 610, 1179, 37, 19, Cream);
+        ShowFeed(b.Log.Length == 0 ? foe.Story : b.Log);
         Line(79, 658, 1282);
         int low = _game.StrikePreview(0), high = _game.StrikePreview(5);
         var first = _game.Describe(Move.Skill);
@@ -190,18 +189,31 @@ public partial class Main
         Command(Move.Guard, _game.GuardName, "shield", guard, 1, Key.Key2);
         Command(Move.Potion, _data.Schedule.PotionName, "potion", $"恢复 {_game.PotionHeal}  ·  剩 {Hero.Potions}", 2, Key.Key3);
         if (!_game.ShowArts) Command(Move.Skill, first.Name, "skill", skill, 3, Key.Key4);
-        else Inlay("Arts", "战斗技能", 856, 674, 245, 80, "skill", $"可用 {_game.Arts.Count(a => _game.Can(a.Move))} 招",
+        else Inlay("Arts", "战斗技能", 856, 674, 245, 80, "skill", $"可用 {_game.Arts.Count(a => _game.Can(a.Move)) + _game.ModArts.Count(a => _game.ArtState(a)=="")} 招",
                 Techniques, false, !_game.MustRecover, Key.Key4, "4");
         Command(Move.Escape, "撤退", "flee", _game.EscapePercent == 0 ? "首领战不可撤退" : $"成功率 {_game.EscapePercent}%", 4, Key.Key5);
+    }
+
+    private void ShowFeed(string message)
+    {
+        _feed.Text=Excerpt(message,58,55,1179,19);
+        _feed.TooltipText=Localize(message);
+        _feed.MouseFilter=MouseFilterEnum.Pass;
     }
 
     private void Techniques()
     {
         Modal("Arts", 1100, 640);
-        Type("战斗技能", 230, 128, 356, 53, 34, Cream, H.Left, true);
+        Type("战斗技能", 230, 128, 180, 53, 34, Cream, H.Left, true);
+        ArtButton();
         Type($"攻击 {_game.AttackNow}      敌防御 {_game.EnemyDefense}       能量 {_game.Battle.Energy} / {_game.Rules.EnergyMax}",
             620, 134, 579, 44, 21, Mint, H.Right);
-        Line(232, 201, 974);
+        if (_game.ArtStatus.Length > 0)
+        {
+            Line(232, 190, 974);
+            Type(_game.ArtStatus, 232, 194, 974, 28, 15, Amber);
+        }
+        else Line(232, 201, 974);
         Key[] keys = [Key.Key1, Key.Key2, Key.Key3, Key.Key4, Key.Key5, Key.Key6, Key.Key7, Key.Key8, Key.Key9];
         var arts = _game.Arts;
         for (int i = 0; i < arts.Length; i++)
@@ -211,14 +223,14 @@ public partial class Main
             bool enabled = state == "";
             var button = Btn(art.Move.ToString(), "", 228 + i % 3 * 334, 228 + i / 3 * 123, 316, 108,
                 () => { Combat(); TakeTurn(art.Move); }, enabled, 20, enabled, keys[i]);
-            button.TooltipText = _game.SkillText(art.Move);
+            button.TooltipText = Localize(_game.SkillText(art.Move));
             var inside = Surface(button, 0, 0, 316, 108);
             Type($"{i + 1}   {art.Name}", 17, 10, 193, 44, 22, enabled ? Cream : Fog, H.Left, true, false, inside);
             Type(enabled ? $"{_game.Cost(art.Move)} 能量" : state, 174, 13, 124, 38, 16,
                 enabled ? Mint : Amber, H.Right, false, false, inside);
             Type(art.Description, 17, 56, 286, 37, 16, enabled ? Cream : Fog, H.Left, false, false, inside);
         }
-        if (_game.CanAimRear(Move.Legend))
+        if (_game.CanAimRear(Move.Legend, ""))
             Btn("LegendRear", _game.Describe(Move.Legend).Name + "  ·  全力贯穿后排", 228, 619, 464, 58,
                 () => { Combat(); TakeTurn(Move.Legend, "", true); }, false, 19, _game.Can(Move.Legend), Key.R);
         else Type("悬停查看说明。远程战技可选择目标排。", 230, 625, 483, 51, 18, Fog);
@@ -226,9 +238,9 @@ public partial class Main
         Btn("Back", "返回战斗", 964, 619, 244, 58, Combat, false, 20, true, Key.Escape);
     }
 
-    private static void Meter(ColorRect bar, Label label, string name, int value, int max, int width)
+    private void Meter(ColorRect bar, Label label, string name, int value, int max, int width)
     {
-        label.Text = $"{name}  {value} / {max}";
+        label.Text = $"{Localize(name)}  {value} / {max}";
         bar.CreateTween().TweenProperty(bar, "size:x", (float)width * value / max, .12);
     }
 
@@ -240,19 +252,19 @@ public partial class Main
 
     private void TakeTurn(Move move, string ally = "", bool rear = false)
     {
-        if (move != Move.Legend && _game.CanAimRear(move))
+        if (move != Move.Legend && _game.CanAimRear(move, ally))
         {
-            ReachView(move,back => { Combat(); ChooseTarget(move,ally,back); },Combat);
+            ReachView(move, ally, back => { Combat(); ChooseTarget(move, ally, back); }, Combat);
             return;
         }
-        ChooseTarget(move,ally,rear);
+        ChooseTarget(move, ally, rear);
     }
 
     private void ChooseTarget(Move move, string ally, bool rear)
     {
         void Select(int index)
         {
-            CombatView(ally);
+            CombatView(move == Move.Assist ? ally : "");
             ResolveTurn(move, ally, rear, index);
         }
         if (_game.InFormation && _game.FormationTargets(move, ally, rear) is { Length: > 1 } targets)
@@ -289,7 +301,11 @@ public partial class Main
         string enemyAction = unit == null ? _game.Telegraph : unit.Action;
         int initialHp = Hero.Health, capacity = _game.MaxHealth, enemyCapacity = _game.Foe.Hp;
         bool upgraded = (move is Move.Skill or Move.Wheel or Move.Cry) && _game.Enhanced(move);
-        var cue = _game.Presentation(move);
+        var cue = _game.Presentation(move,ally);
+        bool customSelf=move==Move.Custom && _game.Art(ally).Target=="self";
+        string skillId = move == Move.Custom ? ally : _data.Skills.ContainsKey(move) ? _game.AtLevel(move).Key : "";
+        var presentation = PresentationFor(move, skillId);
+        string subtitle = presentation == null ? "" : move == Move.Custom ? _game.Art(ally).Name : _game.Describe(move).Name;
         bool hitReserve = _game.AimAtEscort(move, ally, rear);
         var attackerArt = unit == null ? _opponent : _rankActors[unit.Slot];
         var targetArt = unit != null ? attackerArt : hitReserve ? _game.Airborne ? _guards[guard] : _reserve : _opponent;
@@ -298,20 +314,29 @@ public partial class Main
         var foe = unit == null ? _game.Foe : unit.Foe;
         int blessings = _game.G.Blessings;
         var before = Progress();
-        var turn = move == Move.Assist ? _game.Assist(ally, rear, guard) : _game.Act(move, rear, guard);
+        var turn = move switch
+        {
+            Move.Assist=>_game.Assist(ally,rear,guard),
+            Move.Custom=>_game.Cast(ally,rear,guard),
+            _=>_game.Act(move,rear,guard)
+        };
+        // Commit the per-battle playback record together with the turn.
+        bool firstClip = presentation != null && !_still && !turn.Events.Interrupted &&
+            state.ShownClips.Add(presentation.Key);
         if (!Commit()) return;
         void StrikeLanded()
         {
-            _feed.Text = turn.ActionText;
+            ShowFeed(turn.ActionText);
             if (attackerArt == _opponent) Meter(_foeBar, _foeText, "生命", turn.Events.TargetHealth, enemyCapacity, 394);
             Meter(_energyBar, _energyText, "能量", turn.EnergyAfterMove, _game.Rules.EnergyMax, 124);
-            _streak.Text = $"连击 {encounter.Combo}";
+            _streak.Text = Localize($"连击 {encounter.Combo}");
             var focus = Focus(targetArt);
             float scale = ImpactScale(targetArt);
             if (cue is { Graphic:var graphic } && graphic!=FlareKind.Default)
                 DrawGraphic(graphic,focus,upgraded,scale);
             else switch (move)
             {
+                case Move.Custom:
                 case Move.Skill: Flare(FlareKind.Power,focus,upgraded,scale); break;
                 case Move.Wheel: Flare(FlareKind.Whirlwind,focus,upgraded,scale); break;
                 case Move.Break: Flare(FlareKind.Break,focus,scale:scale); break;
@@ -320,7 +345,7 @@ public partial class Main
         }
         void ResponseLanded()
         {
-            _feed.Text = turn.Summary;
+            ShowFeed(turn.Summary);
             int remaining = Hero.Report?.Outcome == Outcome.Defeat ? 0 : Hero.Health;
             Meter(_hpBar, _hpText, "生命", remaining, capacity, 394);
             Meter(_energyBar, _energyText, "能量", encounter.Energy, _game.Rules.EnergyMax, 124);
@@ -360,12 +385,12 @@ public partial class Main
         }
         else if (!_still)
         {
-            if (_data.Cinematics.TryGetValue(move, out var presentation))
+            if (presentation != null)
             {
                 Control focus = move == Move.Awaken ? _player : targetArt;
-                await ShowCinematic(move, state);
+                if (firstClip) await ShowCinematic(move, presentation, subtitle);
                 if (_closing) return;
-                if (cue is null or { Graphic:FlareKind.Default })
+                if (_data.Cinematics.ContainsKey(move) && cue is (null or { Graphic:FlareKind.Default }))
                     _page.AddChild(new CrestBurst { Art = move, Position = Focus(focus) });
                 if (presentation.Freeze > 0) await WaitFor(presentation.Freeze / 1000d);
             }
@@ -382,22 +407,28 @@ public partial class Main
                     Meter(_hpBar, _hpText, "生命", initialHp + turn.Heal, capacity, 394);
                 }
             }
-            else if (move is Move.Strike or Move.Skill or Move.Wheel or Move.Vital or Move.Legend or Move.Break or Move.Counter)
+            else if (move==Move.Custom && !customSelf || move is Move.Strike or Move.Skill or Move.Wheel or Move.Vital or Move.Legend or Move.Break or Move.Counter)
             {
                 if (move is Move.Vital or Move.Legend or Move.Break) Play("sfx_slash");
                 await Clash(true, hitReserve ? turn.Splash : turn.Damage, turn.Critical, move != Move.Strike,
                     StrikeLanded, _player, targetArt);
+                if (turn.Heal>0)
+                {
+                    Pop(PlayerX, $"+{turn.Heal}", Mint);
+                    Meter(_hpBar,_hpText,"生命",initialHp+turn.Heal,capacity,394);
+                }
             }
             else
             {
                 var sign = move switch
                 {
+                    Move.Custom => _game.Art(ally).Name,
                     Move.Guard => $"防御 +{_game.GuardBonus}", Move.Potion => $"+{turn.Heal}",
                     Move.Cry => $"怒吼 +{turn.Heal}", Move.Awaken => _game.Describe(move).Name, Move.Rally => "鼓舞", Move.Recover => "恢复行动",
                     Move.Escape => Hero.Report is {Outcome: Outcome.Escape} ? "脱离战斗" : "撤退失败",
                     _ => throw new ArgumentOutOfRangeException(nameof(move))
                 };
-                _feed.Text = turn.ActionText;
+                ShowFeed(turn.ActionText);
                 Meter(_energyBar, _energyText, "能量", turn.EnergyAfterMove, _game.Rules.EnergyMax, 124);
                 if (turn.Heal != 0) Meter(_hpBar, _hpText, "生命", initialHp + turn.Heal, capacity, 394);
                 var center = Focus(_player);
@@ -405,6 +436,7 @@ public partial class Main
                     DrawGraphic(graphic,center,upgraded,1);
                 else switch (move)
                 {
+                    case Move.Custom: Flare(FlareKind.Blessing,center); break;
                     case Move.Guard: Flare(FlareKind.Guard,center); break;
                     case Move.Potion: Flare(FlareKind.Restore,center); break;
                     case Move.Cry: Flare(FlareKind.Cry,center,upgraded); break;
@@ -427,7 +459,7 @@ public partial class Main
                 if (turn.Received == 0 && !turn.Dodged)
                 {
                     Pop(attackerArt.Position.X, enemyAction, Amber);
-                    _feed.Text = turn.Summary;
+                    ShowFeed(turn.Summary);
                 }
                 else
                 {
@@ -536,12 +568,12 @@ public partial class Main
         var foe = _data.Foes[r.Monster];
         bool victory = r.Outcome == Outcome.Victory;
         bool loss = r.Outcome == Outcome.Defeat;
-        _backdrop = _game.Area.Art;
+        _backdrop = _game.BattleArt;
         Modal("Report", 824, 641);
         Emblem(720, 162, 92);
         Center(victory ? "战斗胜利" : loss ? "力竭倒下" : "安全撤退", 374, 215, 692, 75, 48, victory ? Amber : Cream, true);
         string opponent = victory && _game.Effects.Fallen.Count > 1 ? $"{foe.Name} 等 {_game.Effects.Fallen.Count} 个敌人" : foe.Name;
-        Center($"{_game.Area.Name}    /    {opponent}    /    {r.Rounds} 回合", 377, 298, 686, 45, 21, Fog);
+        Center($"{_game.BattlePlace}    /    {opponent}    /    {r.Rounds} 回合", 377, 298, 686, 45, 21, Fog);
         Divider(450, 358, 540);
         if (victory)
         {

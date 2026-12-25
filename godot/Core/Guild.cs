@@ -127,7 +127,11 @@ public sealed partial class Adventure
     private double PassiveValue(string key)
     {
         var ability = Data.Guild.Passives[key];
-        return S.Level >= ability.Level ? ability.Value : 0;
+        double value=S.Level>=ability.Level ? ability.Value : 0;
+        foreach (var passive in Data.Passives)
+            if (passive.Effect==key && Unlocked(passive))
+                value=key is "comboCritBoost" or "deathSave" ? Math.Max(value,passive.Value) : value+passive.Value;
+        return key is "dodgeBonus" or "healOnKill" or "combatShield" ? Math.Min(1,value) : value;
     }
     public bool Joined(string key) => G.Lineup.ContainsKey(key);
 
@@ -155,7 +159,7 @@ public sealed partial class Adventure
         {
             if (!G.Lineup.Keys.ToHashSet().SetEquals(Team.Allies.Keys) ||
                 Team.Switches is < 0 or > 2 || Team.DeathSaves < 0 || Team.DeathSaves > SecondChances ||
-                Team.Shield < 0 || Team.Shield > ShieldCapacity ||
+                Team.Shield < 0 || Team.Shield > (Data.HasBarrier ? Math.Max(MaxHealth,ShieldCapacity) : ShieldCapacity) ||
                 Team.ReserveDamage < 0 || Team.ReserveDamage > 0 && (!HasRear || RearHealth <= 0) ||
                 Team.ReserveShatter < 0 || Team.ReserveShatter > Duration(Move.Break,"defReduceDuration") ||
                 Team.ReserveShatter > 0 && (!HasRear || Escorted || InFormation) ||

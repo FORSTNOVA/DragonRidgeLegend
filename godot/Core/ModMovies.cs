@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Nodes;
 using System.Security.Cryptography;
 
 namespace DragonRidge;
@@ -12,7 +13,7 @@ namespace DragonRidge;
 public static partial class Mods
 {
     private static Dictionary<string,ModMovie> LinkMovies(Bindings map,Dictionary<string,Entry> entries,
-        Dictionary<string,string> movies)
+        Dictionary<string,string> movies,JsonObject data)
     {
         var table=map.Tables["SkillCinematicConfig"];
         var builtins=table.Where(p=>p.Key!="_comment").ToDictionary(p=>(string)p.Value.Source["file"]!,p=>p.Key);
@@ -26,27 +27,46 @@ public static partial class Mods
             {
                 var row=entry.Value.AsObject();
                 if (row.ContainsKey("file")) file=ExtensionFiles.Text(row["file"],entry.Origin);
-                if (row.ContainsKey("muted"))
-                {
-                    if (row["muted"] is not System.Text.Json.Nodes.JsonValue flag || !flag.TryGetValue(out muted))
-                        throw new InvalidDataException($"Expected a boolean muted in {entry.Origin}.");
-                }
+                if (row.ContainsKey("muted")) muted=Muted(row,entry.Origin);
             }
+            result.Add(key,new ModMovie(Source(file,key),muted));
+        }
+        foreach (var entry in entries.Values.Where(e=>e.Table=="SkillCinematicConfig" && !table.ContainsKey(e.Id)))
+        {
+            string id=entry.Id, at=entry.Origin;
+            if (!data["Extra"]!["Targets"]!.AsObject().ContainsKey(id) &&
+                (data["Extra"]!["Arts"]![id] is not JsonObject art || (string)art["Category"]! == "passive"))
+                throw new InvalidDataException($"A cinematic requires a playable skill in {at}.");
+            var row=Section(entry.Value,at,"file","muted","flash","flashDuration","shake","freeze");
+            string file=ExtensionFiles.Text(row["file"],at+".file");
+            if (row.ContainsKey("flash")!=row.ContainsKey("flashDuration"))
+                throw new InvalidDataException($"Supply both flash and flashDuration in {at}.");
+            var (color,alpha)=row.ContainsKey("flash") ? Rgba(row["flash"],at) : ("000000",0f);
+            var cue=new Cinematic(id,color,alpha,Amount(row,"flashDuration",at,0,1500),
+                Amount(row,"shake",at,0,12),Amount(row,"freeze",at,0,800));
+            result.Add(id,new ModMovie(Source(file,id),row.ContainsKey("muted") && Muted(row,at),cue));
+        }
+
+        static bool Muted(JsonObject row,string at) =>
+            row["muted"] is JsonValue flag && flag.TryGetValue<bool>(out var value)
+                ? value : throw new InvalidDataException($"Expected a boolean muted in {at}.");
+
+        string Source(string file,string id)
+        {
             if (movies.TryGetValue(file,out var path))
             {
-                result.Add(key,new ModMovie(path,muted));
                 unused.Remove(file);
+                return path;
             }
-            else if (builtins.TryGetValue(file,out var target))
-                result.Add(key,new ModMovie($"res://Clips/{target}.ogv",muted));
-            else throw new InvalidDataException($"Missing assets/skillvfx/{file} for {key} in {entry!.Origin}.");
+            if (builtins.TryGetValue(file,out var target)) return $"res://Clips/{target}.ogv";
+            throw new InvalidDataException($"Missing assets/skillvfx/{file} in {entries["SkillCinematicConfig/"+id].Origin}.");
         }
         if (unused.Count>0) throw new InvalidDataException("Unreferenced skill cinematic: "+movies[unused.First()]);
         return result;
     }
 }
 
-public record ModMovie(string Source,bool Muted)
+public record ModMovie(string Source,bool Muted,Cinematic? Extra=null)
 {
     internal static void ValidateSource(string path)
     {

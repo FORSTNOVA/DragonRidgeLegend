@@ -12,6 +12,7 @@ namespace DragonRidge;
 public record Dialogue(string Voice, string Body)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? After { get; init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool Literal { get; init; }
 }
 public record Monster(string Key, int Weight, string Name, int Hp, int Attack, int Defense,
     int Experience, int GoldMin, int GoldMax, string Special, string Story, int Frame, string Atlas,
@@ -60,6 +61,8 @@ public record CampaignOptions(string Shopkeeper, string Innkeeper, string Potion
     Dictionary<int,string> Leads, Dictionary<string,string> Links, Quest[] Requests,
     Plan[] Plans, Dictionary<string,PlanGate> Requirements,
     Dictionary<string,ScenarioGate> Scenarios, Dictionary<string,Interlude> Interludes,
+    Dictionary<string,GraphStep> Graphs, Dictionary<string,GraphHook> Hooks,
+    Dictionary<string,ModArt> Arts, Dictionary<string,ArtProgram> Programs,
     Dictionary<string,double> Visits, int ElenaAlways, string[] OpeningArt, string[] ClassicFoes,
     Dictionary<string,string> Aim, Dictionary<string,int> Costs, string[] Once, Dictionary<string,int[]> Bonuses,
     Dictionary<string,int> Patience, Dictionary<string,int> Residents,
@@ -185,15 +188,24 @@ internal static class Documents
                 foreach (var property in contract.Properties)
                 {
                     // New optional fields must also be omitted in campaigns that never used them.
-                    if (contract.Type==typeof(Trail) && property.Name==nameof(Trail.Story))
+                    if (property.PropertyType==typeof(Wounds))
+                        property.ShouldSerialize = (_,value) => ((Wounds)value!).Marks.Count>0;
+                    else if (contract.Type==typeof(CombatState) && property.Name==nameof(CombatState.ShownClips))
+                        property.ShouldSerialize = (owner,_) => ((CombatState)owner).ShownClips.Count>0;
+                    else if (property.PropertyType==typeof(ArtTimers))
+                        property.ShouldSerialize = (_,value) => ((ArtTimers)value!).Used;
+                    else if (contract.Type==typeof(Trail) && property.Name==nameof(Trail.Story))
                         property.ShouldSerialize = (owner,_) => ((Trail)owner).Story.Used;
                     else if (contract.Type==typeof(Trail) && property.Name==nameof(Trail.RegionalWins))
                         property.ShouldSerialize = (owner,_) => ((Trail)owner).RegionalWins.Count > 0;
                     else if (contract.Type==typeof(GuildState) && property.Name==nameof(GuildState.Scores))
                         property.ShouldSerialize = (owner,_) => ((GuildState)owner).Scores.Count > 0;
+                    else if (contract.Type==typeof(StoryProgress) && property.Name==nameof(StoryProgress.Learned))
+                        property.ShouldSerialize = (owner,_) => ((StoryProgress)owner).Learned.Count>0;
                     else if (property.Set != null && property.PropertyType != typeof(OriginalRecord) &&
-                        property.PropertyType != typeof(EnemyLine) &&
-                        !(contract.Type==typeof(Dialogue) && property.Name==nameof(Dialogue.After)) &&
+                        property.PropertyType != typeof(EnemyLine) && property.PropertyType != typeof(GraphState) &&
+                         property.PropertyType != typeof(ScriptFight) &&
+                        !(contract.Type==typeof(Dialogue) && property.Name is nameof(Dialogue.After) or nameof(Dialogue.Literal)) &&
                         !(contract.Type==typeof(OriginalRecord) && property.Name==nameof(OriginalRecord.Task)) &&
                         !(contract.Type==typeof(SquadBattle) && property.Name==nameof(SquadBattle.ReserveShatter)) &&
                         !(contract.Type==typeof(CombatState) && property.Name==nameof(CombatState.SpentArts)) &&

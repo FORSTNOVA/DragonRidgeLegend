@@ -1,0 +1,89 @@
+{
+  "beacon_title": {
+    "zh-CN": "渡灯人"
+  },
+  "beacon_river": {
+    "zh-CN": "渡口最后一盏灯灭了。河面却多了一条发光的船，船桨自己打着拍子。"
+  },
+  "beacon_hans": {
+    "zh-CN": "那是我父亲的船。他走了十年，每逢大雾，它还是会来接我。<br>今夜船上有东西。你听，桨声多了一拍。"
+  },
+  "beacon_ask": {
+    "zh-CN": "掌心里还剩一粒火种。"
+  },
+  "beacon_fire": {
+    "zh-CN": "点亮船头的灯"
+  },
+  "beacon_song": {
+    "zh-CN": "敲桨应和那多出的一拍"
+  },
+  "beacon_wait": {
+    "zh-CN": "等雾散去，改日再来"
+  },
+  "beacon_ready": {
+    "zh-CN": "听见了吗？趁两拍之间的空当，连出两剑。<br>习得战技「引灯双斩」。战斗时按 4，再按 X，打开模组战技。"
+  },
+  "beacon_loss": {
+    "zh-CN": "河水冰冷。远处，船桨依然敲着那一拍。"
+  },
+  "beacon_escape": {
+    "zh-CN": "你松开缆绳。汉斯朝你点点头，替你留着那盏灯。"
+  },
+  "beacon_woods": {
+    "zh-CN": "树梢传来熟悉的节拍。这一次，一拍也不多。"
+  },
+  "beacon_after": {
+    "zh-CN": "归航"
+  },
+  "beacon_song_end": {
+    "zh-CN": "多出的一拍变成一声笑。汉斯也笑了。船头一轻，船往上游划去。"
+  },
+  "beacon_fire_end": {
+    "zh-CN": "灯光静静照亮两张相似的脸。汉斯站在岸上，向船尾的老人挥了挥手。"
+  },
+  "beacon_thanks": {
+    "zh-CN": "船到家了。往后你走夜路，河上的雾会护着你。"
+  },
+  "name_skill_lantern": {
+    "zh-CN": "引灯双斩"
+  },
+  "desc_skill_lantern": {
+    "zh-CN": "先破甲，再连斩两次。点灯时额外灼烧，拍桨时则吸取生命。"
+  },
+  "name_skill_lantern_ii": {
+    "zh-CN": "引灯三叠"
+  },
+  "desc_skill_lantern_ii": {
+    "zh-CN": "破甲后连斩三次，点灯附加灼烧，拍桨吸取生命。"
+  },
+  "name_skill_anchor": {
+    "zh-CN": "系舟"
+  },
+  "desc_skill_anchor": {
+    "zh-CN": "回复两成生命，获得护盾并净化中毒和灼烧。每战一次。"
+  },
+  "name_skill_tide": {
+    "zh-CN": "回潮"
+  },
+  "desc_skill_tide": {
+    "zh-CN": "攻击所有敌人。对生命不足一半的目标追加一次穿甲攻击。"
+  },
+  "name_passive_rivermist": {
+    "zh-CN": "烟波"
+  },
+  "desc_passive_rivermist": {
+    "zh-CN": "开战时获得最大生命值 8% 的护盾。"
+  },
+  "name_river_wisp": {
+    "zh-CN": "迷途河灵"
+  },
+  "lore_river_wisp": {
+    "zh-CN": "迷途太久的河灵。它轻轻拍打船身，模仿渡船靠岸时的声音。"
+  },
+  "beacon_quest": {
+    "zh-CN": "最后一盏灯"
+  },
+  "beacon_brief": {
+    "zh-CN": "击退迷途河灵，送渡船回家。"
+  }
+}

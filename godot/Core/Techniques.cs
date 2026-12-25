@@ -7,7 +7,7 @@ public record Technique(Move Move, string Name, string Description, int Level, i
 
 public sealed partial class Adventure
 {
-    private SkillStep AtLevel(Move move)
+    internal SkillStep AtLevel(Move move)
     {
         var ranks = Data.Skills[move];
         return ranks[^1].Level <= S.Level ? ranks[^1] : ranks[0];
@@ -18,29 +18,32 @@ public sealed partial class Adventure
     // Only one whirlwind debuff can be active in an encounter. The saved duration
     // remains on its original property so pre-mod campaigns resume deterministically.
     public string Reach(Move move) => Data.Extra.Targets[AtLevel(move).Key];
-    public bool CanAimRear(Move move) => HasRear && Data.Skills.ContainsKey(move) &&
-        Reach(move) is "ranged" or "magic" or "pierce";
-    public double BackRate(Move move) => move == Move.Legend ? 1 : Reach(move) switch
+    private string TargetOf(Move move,string actor) => move==Move.Custom ? Art(actor).Target : Reach(move);
+    public bool CanAimRear(Move move,string actor="") => HasRear && (move==Move.Custom || Data.Skills.ContainsKey(move)) &&
+        TargetOf(move,actor) is "ranged" or "magic" or "pierce";
+    public double BackRate(Move move,string actor="") => move == Move.Legend ? 1 : TargetOf(move,actor) switch
     {
         "magic" or "ranged" => .7, "pierce" => .8, _ => 1
     };
     private bool Sweeps(Move move) => move is Move.Skill or Move.Wheel or Move.Counter && Reach(move) == "aoe";
     private bool HitOne(Move move, string actor) => move == Move.Assist ? actor != "lina" :
-        move == Move.Strike || Data.Skills.ContainsKey(move) && Reach(move) is not ("self" or "aoe");
+        move == Move.Strike || (move==Move.Custom || Data.Skills.ContainsKey(move)) && TargetOf(move,actor) is not ("self" or "aoe");
 
     public bool VenomWheel => Data.Extra.Ailments[AtLevel(Move.Wheel).Key] == "poison";
+    private string AilmentKey => VenomWheel ? "poison" : "bleed";
     public string AilmentName => VenomWheel ? "中毒" : "流血";
     private double AilmentRate => VenomWheel ? Data.Extra.EnemyPoison : Rules.EnemyBleedDmgPercent;
     private long BleedLimit => (long)Effects.TotalRounds * Duration(Move.Wheel, "debuffDuration");
     public bool CanExecute => ExecuteAt(0);
     public int ExecuteLimit => (int)Math.Ceiling((Airborne ? Lizard.Hp : Foe.Hp) * Power(Move.Vital, "executeThreshold")) - 1;
     public bool ExecuteAt(int guard) => (Airborne ? Dragon.Guards[guard].Health : Battle.Health) <= ExecuteLimit;
-    public bool ShowArts => S.Level >= 3 || Data.Skills.Any(p => p.Key != Move.Skill && S.Level >= p.Value[0].Level);
+    public bool ShowArts => Data.Extra.Arts.Count>0 || S.Level >= 3 || Data.Skills.Any(p => p.Key != Move.Skill && S.Level >= p.Value[0].Level);
     public Technique[] Arts => Data.Skills.Keys.Select(Describe).ToArray();
 
     public Technique Describe(Move move)
     {
         var rank = AtLevel(move);
+        if (Data.Extra.Programs.ContainsKey(rank.Key)) return new(move,rank.Name,SkillText(move),rank.Level,rank.Cooldown);
         double Effect(string name) => rank.Values[name];
         string description = move switch
         {
@@ -84,7 +87,11 @@ public sealed partial class Adventure
             return "已施放";
         if (art.Move == Move.Skill && Battle.Cooldown > 0) return $"冷却 {Battle.Cooldown}";
         if (Effects.Timers.TryGetValue(art.Move, out int turns)) return $"冷却 {turns}";
-        if (art.Move == Move.Counter && S.Health >= MaxHealth * Power(Move.Counter, "hpThresholdPercent")) return "生命过高";
+        if (Data.Extra.Programs.TryGetValue(AtLevel(art.Move).Key,out var plan))
+        {
+            if (plan.Below>0 && S.Health>=MaxHealth*plan.Below) return "生命过高";
+        }
+        else if (art.Move == Move.Counter && S.Health >= MaxHealth * Power(Move.Counter, "hpThresholdPercent")) return "生命过高";
         return Battle.Energy < Cost(art.Move) ? "能量不足" : "";
     }
 
@@ -95,7 +102,7 @@ public sealed partial class Adventure
         return move switch
         {
             Move.Strike or Move.Guard => true,
-            Move.Recover or Move.Assist => false,
+            Move.Recover or Move.Assist or Move.Custom => false,
             Move.Escape => EscapePercent > 0,
             Move.Potion => S.Potions > 0 && S.Health < MaxHealth,
             _ => SkillState(Describe(move)) == ""
@@ -105,6 +112,13 @@ public sealed partial class Adventure
     private void TickSkills()
     {
         int step = Effects.Awake > 0 ? 1 + Duration(Move.Awaken, "cdAccel") : 1;
+        step+=(int)Buff("haste");
+        var extra=Effects.Arts.Cooldown;
+        foreach (var id in extra.Keys.ToArray())
+        {
+            if (extra[id]<=step) extra.Remove(id);
+            else extra[id]-=step;
+        }
         Battle.Cooldown = Math.Max(0, Battle.Cooldown - step);
         var timers = Effects.Timers;
         foreach (var move in timers.Keys.ToArray())
@@ -121,12 +135,12 @@ public sealed partial class Adventure
             int value = ArmedAttack;
             if (Effects.Cry > 0) value = (int)(value * (1 + Power(Move.Cry,"buffMultiplier")));
             if (Effects.Awake > 0) value = (int)(value * (1 + Power(Move.Awaken,"atkBuff")));
-            return Bless(value);
+            return Bless((int)(value*(1+Buff("atk"))));
         }
     }
 
-    public int DefenseNow => Effects.Awake > 0 ? (int)(Defense * (1 + Power(Move.Awaken,"defBuff"))) : Defense;
-    public int EnemyDefense => EffectiveDefense(Math.Max(0, Foe.Defense + Effects.Armor), Effects.Shatter, Exhausted);
+    public int DefenseNow => (int)((Effects.Awake > 0 ? (int)(Defense * (1 + Power(Move.Awaken,"defBuff"))) : Defense)*(1+Buff("def")));
+    public int EnemyDefense => Effects.Wounds.Reduce(EffectiveDefense(Math.Max(0, Foe.Defense + Effects.Armor), Effects.Shatter, Exhausted));
     private int EffectiveDefense(int defense, int shatter, bool exhausted)
     {
         if (exhausted) defense /= 2;
@@ -180,13 +194,12 @@ public sealed partial class Adventure
         if (move is Move.Skill or Move.Wheel or Move.Counter)
             roll = Data.Extra.Bonuses.TryGetValue(AtLevel(move).Key,out var limits)
                 ? limits[0] + Draw(limits[1]-limits[0]+1) : Draw(5);
-        return SkillImpact(move, scale, defense, rallied, roll, back);
+        return SkillImpact(move, RallyPower(scale), defense, rallied, roll, back);
     }
 
-    private string TechniqueTurn(Move move, bool rear, int guard, out int damage, out int heal, out int splash)
+    private void Pay(Move move)
     {
-        var art = AtLevel(move);
-        double Effect(string name) => art.Values[name];
+        var art=AtLevel(move);
         Battle.Energy -= Cost(move);
         if (Data.Extra.Once.Contains(art.Key))
         {
@@ -195,6 +208,13 @@ public sealed partial class Adventure
         }
         if (move == Move.Skill) Battle.Cooldown = art.Cooldown;
         else if (art.Cooldown > 0) Effects.Timers.Add(move, art.Cooldown);
+    }
+
+    private string TechniqueTurn(Move move, bool rear, int guard, out int damage, out int heal, out int splash)
+    {
+        var art = AtLevel(move);
+        double Effect(string name) => art.Values[name];
+        Pay(move);
         splash = heal = damage = 0;
         switch (move)
         {

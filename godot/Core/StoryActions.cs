@@ -10,9 +10,12 @@ public sealed class StoryProgress
 {
     public HashSet<string> Flags { get; set; } = [];
     public HashSet<string> Awards { get; set; } = [];
+    public HashSet<string> Learned { get; set; } = [];
     public string Quest { get; set; } = "";
     public int AssignedAt { get; set; }
-    internal bool Used => Flags.Count!=0 || Awards.Count!=0 || Quest.Length!=0;
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public GraphState? Graph { get; set; }
+    internal bool Used => Learned.Count!=0 || Graph!=null || Flags.Count!=0 || Awards.Count!=0 || Quest.Length!=0;
 }
 
 public sealed partial record Chapter
@@ -20,6 +23,7 @@ public sealed partial record Chapter
     internal Dictionary<string,List<Action<Adventure>>> Commands { get; } = [];
     internal Dictionary<string,Func<Adventure,bool>> Conditions { get; } = [];
     internal HashSet<string> ScriptFlags { get; } = [];
+    private readonly Dictionary<string,string> _clearedFlags=[];
     internal HashSet<string> ScriptAwards { get; } = [];
     internal HashSet<string> ScriptQuests { get; } = [];
     internal HashSet<string> Meetings { get; } = [];
@@ -33,6 +37,13 @@ public sealed partial record Chapter
         BindPages("Opening",Opening);
         BindPages("Forest",Forest);
         BindPages("Growth",Growth);
+        foreach (var (key,step) in Extra.Graphs)
+            if (step.Type=="action") BindActions(step.Value,key);
+        foreach (var (name,source) in _clearedFlags)
+            if (!ScriptFlags.Contains(name))
+                throw new InvalidDataException($"Unknown or reserved clear_flag {name} at {source}.");
+        BindGraphs();
+        BindArts();
         foreach (var (trigger,part) in Extra.Interludes) part.Bind(trigger,this);
         var assigned=Extra.Leads.Values.Concat(Extra.Links.Values).Concat(ScriptQuests).ToHashSet();
         foreach (var quest in Extra.Requests)
@@ -59,54 +70,87 @@ public sealed partial record Chapter
     private void BindPages(string scene,Dialogue[] pages)
     {
         for (int i=0;i<pages.Length;i++)
+            if (pages[i].After is string text) BindActions(text,$"{scene}, page {i+1}");
+    }
+
+    private void BindActions(string text,string origin)
+    {
+        if (Commands.ContainsKey(text)) return;
+        var commands=new List<Action<Adventure>>();
+        Commands.Add(text,commands);
+        var parts=text.Split('|');
+        if (parts.Length%2!=0 || parts.Length>64)
+            throw new InvalidDataException($"Expected 1 to 32 action pairs at {origin}.");
+        for (int j=0;j<parts.Length;j+=2)
         {
-            var page=pages[i];
-            if (page.After is not string text || Commands.ContainsKey(text)) continue;
-            var commands=new List<Action<Adventure>>();
-            Commands.Add(text,commands);
-            var parts=text.Split('|');
-            string origin=$"{scene}, page {i+1}";
-            if (parts.Length%2!=0 || parts.Length>64)
-                throw new InvalidDataException($"Expected 1 to 32 action pairs at {origin}.");
-            for (int j=0;j<parts.Length;j+=2)
+            string op=parts[j], id=parts[j+1];
+            InvalidDataException Invalid() => new($"Invalid story action {op}|{id} at {origin}.");
+            if (!Regex.IsMatch(id,@"^[A-Za-z0-9_-]{1,96}$",RegexOptions.NonBacktracking)) throw Invalid();
+            Action<Adventure> run;
+            switch (op)
             {
-                string op=parts[j], id=parts[j+1];
-                InvalidDataException Invalid() => new($"Invalid story action {op}|{id} at {origin}.");
-                if (!Regex.IsMatch(id,@"^[A-Za-z0-9_-]{1,96}$",RegexOptions.NonBacktracking)) throw Invalid();
-                Action<Adventure> run;
-                switch (op)
-                {
-                    case "set_flag":
-                    case "unlock_zone":
-                        if (op=="unlock_zone" && !World.Regions.Any(r=>r.Key==id)) throw Invalid();
-                        string flag=op=="unlock_zone" ? "zone_"+id+"_unlocked" : id;
-                        if (ScriptFlags.Add(flag) && !Conditions.TryAdd(flag,a=>a.P.Story.Flags.Contains(flag)))
-                            throw new InvalidDataException($"Reserved story flag {flag} at {origin}.");
-                        run=a=>a.P.Story.Flags.Add(flag);
-                        break;
-                    case "set_quest":
-                        if (!World.Quests.Concat(Extra.Requests).Any(q=>q.Key==id)) throw Invalid();
+                case "set_flag":
+                case "unlock_zone":
+                    if (op=="unlock_zone" && !World.Regions.Any(r=>r.Key==id)) throw Invalid();
+                    string flag=op=="unlock_zone" ? "zone_"+id+"_unlocked" : id;
+                    if (ScriptFlags.Add(flag) && !Conditions.TryAdd(flag,a=>a.P.Story.Flags.Contains(flag)))
+                        throw new InvalidDataException($"Reserved story flag {flag} at {origin}.");
+                    run=a=>a.P.Story.Flags.Add(flag);
+                    break;
+                case "clear_flag":
+                    _clearedFlags.TryAdd(id,origin);
+                    run=a=>a.P.Story.Flags.Remove(id);
+                    break;
+                case "set_quest" or "clear_quest":
+                    if (!World.Quests.Concat(Extra.Requests).Any(q=>q.Key==id)) throw Invalid();
+                    if (op=="set_quest")
+                    {
                         ScriptQuests.Add(id);
                         run=a=>{a.P.Story.Quest=id; a.P.Story.AssignedAt=a.S.Level;};
+                    }
+                    else run=a=>
+                    {
+                        if (a.P.Story.Quest==id)
+                        {
+                            a.P.Story.Quest="";
+                            a.P.Story.AssignedAt=0;
+                        }
+                    };
+                    break;
+                case "learn_skill":
+                    if (!Extra.Arts.TryGetValue(id,out var skill)) throw Invalid();
+                    Lessons.Add(id);
+                    run=a=>a.LearnArt(skill);
+                    break;
+                case "give_item":
+                    if (id is "consumable_potion" or "health_potion")
+                    {
+                        run=a=>a.GivePotion();
                         break;
-                    case "give_item":
-                        var items=World.Weapons.Select((weapon,index)=>(weapon,index))
-                            .Where(item=>item.weapon.Key==id || item.weapon.Id==id).ToArray();
-                        if (items.Length!=1) throw Invalid();
-                        int tier=items[0].index+1;
-                        run=a=>a.EquipGift(tier);
-                        break;
-                    case "achieve":
-                        var awards=Awards.Where(x=>x.Id==id || x.Key==id).ToArray();
-                        if (awards.Length!=1) throw Invalid();
-                        string key=awards[0].Key;
-                        ScriptAwards.Add(key);
-                        run=a=>a.P.Story.Awards.Add(key);
-                        break;
-                    default: throw Invalid();
-                }
-                commands.Add(run);
+                    }
+                    var items=World.Weapons.Select((gear,index)=>(gear,tier:index+1,weapon:true))
+                        .Concat(World.Armor.Select((gear,index)=>(gear,tier:index+1,weapon:false)))
+                        .Where(item=>item.gear.Key==id || item.gear.Id==id).ToArray();
+                    if (items.Length!=1) throw Invalid();
+                    var item=items[0];
+                    run=a=>a.EquipGift(item.tier,item.weapon);
+                    break;
+                case "give_gold":
+                case "heal":
+                    if (!int.TryParse(id,System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,
+                        out int amount) || amount is <1 or >99999) throw Invalid();
+                    run=a=>a.Reward(op,amount);
+                    break;
+                case "achieve":
+                    var awards=Awards.Where(x=>x.Id==id || x.Key==id).ToArray();
+                    if (awards.Length!=1) throw Invalid();
+                    string key=awards[0].Key;
+                    ScriptAwards.Add(key);
+                    run=a=>a.P.Story.Awards.Add(key);
+                    break;
+                default: throw Invalid();
             }
+            commands.Add(run);
         }
     }
 }
@@ -144,16 +188,45 @@ public sealed partial class Adventure
         }
     }
 
-    internal void EquipGift(int tier)
+    internal void LearnArt(ModArt art)
     {
-        WearWeapon(tier);
-        RecordEvent($"获赠并装备了{WeaponName}。");
+        if (P.Story.Learned.Add(art.Key)) RecordEvent($"习得战技「{art.Name}」。");
+    }
+
+    internal void Reward(string op,int amount)
+    {
+        if (op=="give_gold")
+        {
+            S.Gold=checked(S.Gold+amount);
+            RecordEvent($"获得 {amount} 金币。");
+        }
+        else RecordEvent($"恢复 {Heal(amount)} 点生命。");
+    }
+
+    internal void GivePotion()
+    {
+        if (S.Potions==Data.PotionLimit) RecordEvent("药水已满，无法再收下药水。");
+        else
+        {
+            S.Potions++;
+            RecordEvent("获得一瓶治疗药水。");
+        }
+    }
+
+    internal void EquipGift(int tier,bool weapon)
+    {
+        if (weapon) WearWeapon(tier);
+        else P.Armor=tier;
+        RecordEvent($"获赠并装备了{(weapon ? WeaponName : ArmorName)}。");
     }
 
     private void ValidateStory(string file)
     {
+        ValidateGraph(file);
         var story=P.Story;
-        if (!story.Flags.IsSubsetOf(Data.ScriptFlags) || !story.Awards.IsSubsetOf(Data.ScriptAwards) ||
+        bool available=S.Original==null ? story.Learned.IsSubsetOf(Data.Lessons) :
+            story.Learned.All(k=>k!=null && Data.Extra.Arts.ContainsKey(k));
+        if (!available || !story.Flags.IsSubsetOf(Data.ScriptFlags) || !story.Awards.IsSubsetOf(Data.ScriptAwards) ||
             (story.Quest.Length==0 ? story.AssignedAt!=0 :
                 !Data.ScriptQuests.Contains(story.Quest) || story.AssignedAt<1 || story.AssignedAt>S.Level))
             throw new InvalidDataException($"Invalid story actions in {file}.");

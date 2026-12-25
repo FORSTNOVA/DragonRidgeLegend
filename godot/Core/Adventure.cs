@@ -12,7 +12,7 @@ public sealed partial class Adventure
     public Balance Rules => Data.Tuning;
     private int ExtraLevels => Math.Max(0, S.Level - Data.Levels.Length);
     public int LevelLimit => S.Original is null ? Data.Extra.MaxLevel : OriginalRecord.LevelLimit;
-    public bool HasTraveled => S.Visits > 0 || P.Entered.Count > 0;
+    public bool HasTraveled => P.Entered.Count > 0;
     // LevelSystem.checkLevelUp grants 10 HP, 2 ATK and 1 DEF per level beyond LevelCurve.
     public Rank Rank => RankAt(S.Level);
     private Rank RankAt(int level) => level <= Data.Levels.Length ? Data.Levels[level - 1] :
@@ -87,7 +87,6 @@ public sealed partial class Adventure
     internal void ValidateState(string path)
     {
         ValidateTrail(path);
-        ValidateStory(path);
         var s = S;
         var chapter = Data;
         if (!Enum.IsDefined(s.Stage) || s.Level < 1 || s.Level > LevelLimit ||
@@ -107,9 +106,11 @@ public sealed partial class Adventure
             throw new InvalidDataException($"Invalid encounter in {path}.");
         if (s.Report is { } r && (r.Monster < 0 || r.Monster >= chapter.Foes.Length || r.Rounds < 1 || !Enum.IsDefined(r.Outcome)))
             throw new InvalidDataException($"Invalid battle report in {path}.");
+        ValidateStory(path);
         ValidateLine(path);
         ValidateGuild(path);
         ValidateLegacy(path);
+        ValidateArts(path);
         if (s.Original is { } original && (original.Minutes < 0 ||
             original.Kills < 0 || original.Kills > L.Kills-S.Wins ||
             original.Task is { } task && (task.Name.Length is 0 or > 18 || task.Brief is { Length: 0 or > 112 }) ||
@@ -130,27 +131,36 @@ public sealed partial class Adventure
 
     public void ReadPage(bool skip = false)
     {
+        if (StoryBranch) throw new InvalidOperationException("Choose a story route before continuing.");
         var pages=Pages;
         int count = pages.Length;
         int end = skip ? count : S.Page + 1;
         for (int i=S.Page;i<end;i++)
             if (pages[i].After is string text)
                 foreach (var command in Data.Commands[text]) command(this);
-        if (!skip && S.Page + 1 < count) S.Page++;
+        if (skip && S.Stage==Stage.Story && Data.Extra.Graphs.TryGetValue(CurrentScene,out var node) && node.Type=="branch")
+            S.Page=count-1;
+        else if (!skip && S.Page + 1 < count) S.Page++;
         else
         {
             S.Page = 0;
             switch (S.Stage)
             {
                 case Stage.Forest:
+                    AfterScene("Forest");
+                    ZoneStories("woods",true);
                     MeetElena("woods", true);
                     ChooseGroup();
-                    TriggerInterlude("enemy_encounter|"+Data.Foes[P.Formation[0]].Key);
+                    EncounterStories();
                     PlayQueue(Stage.Battle);
                     break;
                 case Stage.Story: EndScene(); break;
                 case Stage.Growth: PlayQueue(Stage.Village); break;
-                case Stage.Opening: S.Stage = Stage.Village; break;
+                case Stage.Opening:
+                    AfterScene("Opening");
+                    TriggerGraph("game_start");
+                    PlayQueue(Stage.Village);
+                    break;
                 default: throw new InvalidOperationException("Unexpected dialogue stage.");
             }
         }
@@ -214,6 +224,8 @@ public sealed partial class Adventure
                 S.Gold -= PotionPrice;
                 S.Potions++;
                 Announce($"购入一瓶{Data.Schedule.PotionName}。战斗中使用可恢复 {PotionHeal} 点生命。");
+                TriggerGraph("item_purchased|consumable_potion");
+                PlayQueue(Stage.Village);
                 break;
             case Errand.NextWeek:
                 S.Week++;
@@ -236,7 +248,8 @@ public sealed partial class Adventure
             _ => throw new InvalidDataException("Unknown outcome.")
         });
         S.Report = null;
-        if (report.Outcome == Outcome.Victory) AfterVictory(report);
+        if (P.Story.Graph?.Fight is { } fight) FinishScriptFight(fight,report);
+        else if (report.Outcome == Outcome.Victory) AfterVictory(report);
         else
         {
             // The goddess revives the hero after every defeat. EndScene records

@@ -12,6 +12,7 @@ public static partial class Mods
     // description bindings, then resolve these fields against the final tables.
     private static JsonNode ScalarFields(Entry entry, JsonNode patch,Row template)
     {
+        if (IsSequence(entry)) return new JsonObject(); // Compiled as a complete replacement by CompileArts.
         if (entry.Table=="NpcDialogue" && patch is JsonObject news && news["conditionalDialogues"] is JsonObject conditions)
         {
             var partial=news.DeepClone().AsObject();

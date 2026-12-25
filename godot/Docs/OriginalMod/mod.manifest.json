@@ -9,6 +9,7 @@
     "GeneratedData_Npc/NpcDialogue.json",
     "GeneratedData_Story/QuestConfig.json",
     "GeneratedData_Story/DialogueConfig.json",
-    "GeneratedData_Loc/LocalText_zh-CN.json"
+    "GeneratedData_Loc/LocalText_zh-CN.json",
+    "GeneratedData_Loc/LocalText_en.json"
   ]
 }

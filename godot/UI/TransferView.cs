@@ -16,7 +16,7 @@ public partial class Main
         Box(696, 28, 696, 74, .86f);
         Rect(698, 38, 4, 54, Amber);
         Type("当前文件", 718, 36, 120, 24, 15, Amber, H.Left, true);
-        Type(file, 718, 60, 656, 34, 20, Cream);
+        Type(file, 718, 60, 656, 34, 20, Cream, literal:true);
 
         Line(48, 118, 1344);
 

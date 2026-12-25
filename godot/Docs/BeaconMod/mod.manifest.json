@@ -1,0 +1,18 @@
+{
+  "name": "渡灯人 · The Last Ferryman",
+  "version": "1.0.0",
+  "priority": 12,
+  "files": [
+    "Story_Beacon.json",
+    "Scenario_Wake.json",
+    "QuestConfig.json",
+    "SkillConfig.json",
+    "SkillEffects.json",
+    "SkillCinematicConfig.json",
+    "EnemyConfig.json",
+    "HeroConfig.json",
+    "GameParams.json",
+    "LocalText_zh-CN.json",
+    "LocalText_en.json"
+  ]
+}

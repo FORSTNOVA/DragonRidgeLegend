@@ -15,9 +15,9 @@ public partial class Main
     {
         await Frame();
         var source=_movieSources["skill_dragon_awakening"];
-        string video=_clips[Move.Awaken].File;
+        string video=_clips[_data.Cinematics[Move.Awaken].Key].File;
         Require(source.Muted && !video.StartsWith("res://",StringComparison.Ordinal) &&
-            File.Exists(video) && _clips[Move.Legend].File.EndsWith("wind.ogv",StringComparison.Ordinal),"external movie registration");
+            File.Exists(video) && _clips[_data.Cinematics[Move.Legend].Key].File.EndsWith("wind.ogv",StringComparison.Ordinal),"external movie registration");
         if (source.Source.EndsWith(".mp4",StringComparison.Ordinal))
         {
             var again=source.Prepare(Path.GetDirectoryName(video)!,null);
@@ -33,7 +33,7 @@ public partial class Main
         await Issue(Move.Awaken);
         _skipNextCinematic=true;
         await Issue(Move.Legend);
-        Require(_game.Round==3 && !_skipNextCinematic && _playing==null && _played.SetEquals([Move.Awaken,Move.Legend]),
+        Require(_game.Round==3 && !_skipNextCinematic && _playing==null && _game.Effects.ShownClips.SetEquals([_data.Cinematics[Move.Awaken].Key,_data.Cinematics[Move.Legend].Key]),
             "external movie interrupted combat");
         await Reload("Battle");
         Require(_game.Round==3 && _game.Effects.UltimateUsed,"external movie replay lost effects");
@@ -69,7 +69,11 @@ public partial class Main
         await Press("Pause","Options");
         await Press("Records","Collection");
         await Press("NextPage","Collection");
-        bool Labelled(string value) => _page.FindChildren("*", "Label", true, false).OfType<Label>().Any(l=>l.Text==value);
+        bool Labelled(string value)
+        {
+            string expected=English ? _english.Show(value) : value;
+            return _page.FindChildren("*", "Label", true, false).OfType<Label>().Any(l=>l.Text==expected);
+        }
         Require(Labelled("初领肩章") && Labelled("隐藏成就") && !Labelled("踏入林间"),"hidden achievement revealed");
         await Press("PrevPage","Collection");
         await Press("Prizes","Prizes");
@@ -354,7 +358,7 @@ public partial class Main
             ((AtlasTexture)_opponent.GetChildren().OfType<TextureRect>().Single().Texture).Atlas==_art["enemies/ash_wolf"],
             "new foe and original battle art after reload");
         Require(_mainSave.EndsWith("."+_variant+".json",StringComparison.Ordinal),"isolated original package slot");
-        GD.Print("DRL_ORIGINAL_MOD_PASS 9 tables, 5 images, four optional effects, two stock pages, new gear, dialogue, creature and reload");
+        GD.Print("DRL_ORIGINAL_MOD_PASS 10 tables, 5 images, four optional effects, two stock pages, new gear, dialogue, creature and reload");
     }
 
     private async Task CheckExtensions()

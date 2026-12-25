@@ -175,7 +175,7 @@ public static partial class Mods
                     }
                 }
             }
-            if (hooks.Count>0)
+            if (hooks.Count>0 || NewGraphs(entries,map).Any())
                 scenes.Add("level_2",new JsonObject { ["Title"]="成长 · 第 2 级", ["Art"]="Ashford",
                     ["Lines"]=data["Growth"]!.DeepClone() });
         }

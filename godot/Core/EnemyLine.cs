@@ -8,7 +8,10 @@ namespace DragonRidge;
 // The focused enemy lives in Encounter. Each of the other seats owns only its
 // enemy-specific state. Moving focus never moves the hero's timers or energy.
 public sealed record EnemyState(int Slot, int Health, int Armor, int Bleed, int Shatter, int Rage,
-    Intent Intent, int Power);
+    Intent Intent, int Power)
+{
+    public Wounds Wounds { get; init; }=new();
+}
 public sealed class EnemyLine
 {
     public required int Group { get; init; }
@@ -32,7 +35,7 @@ public sealed partial class Adventure
           Data.Foes[group.Members[1]].Key == "mountain_bandit");
 
     private EnemyState CaptureEnemy(int slot) => new(slot,Battle.Health,Effects.Armor,Effects.Bleed,
-        Effects.Shatter,Effects.EnrageAttack,Battle.Intent,Battle.Power);
+        Effects.Shatter,Effects.EnrageAttack,Battle.Intent,Battle.Power) { Wounds=Effects.Wounds };
 
     private void Activate(EnemyState next)
     {
@@ -44,6 +47,7 @@ public sealed partial class Adventure
         Effects.Armor = next.Armor;
         Effects.Bleed = next.Bleed;
         Effects.Shatter = next.Shatter;
+        Effects.Wounds=next.Wounds;
         Effects.EnrageAttack = next.Rage;
     }
 
@@ -63,6 +67,7 @@ public sealed partial class Adventure
         {
             Battle.Monster = Layout.Members[slot];
             Battle.Health = Foe.Hp;
+            Effects.Wounds=new();
             Plan(false);
             Line.Others.Add(CaptureEnemy(slot));
         }
@@ -71,7 +76,7 @@ public sealed partial class Adventure
     }
 
     private int UnitDefense(EnemyState unit) =>
-        EffectiveDefense(Math.Max(0,AtSlot(unit.Slot).Defense + unit.Armor),unit.Shatter,false);
+        unit.Wounds.Reduce(EffectiveDefense(Math.Max(0,AtSlot(unit.Slot).Defense + unit.Armor),unit.Shatter,false));
 
     public EnemyView[] FormationViews() =>
         Line.Others.Append(CaptureEnemy(Line.Lead)).OrderBy(u => u.Slot)
@@ -89,17 +94,19 @@ public sealed partial class Adventure
         return [units[0]];
     }
 
-    private void HitLine(Move move,string actor,int damage,TurnEvents events,ref string log)
+    private void HitLine(Move move,string actor,int damage,CastResult? cast,TurnEvents events,ref string log)
     {
         foreach (var unit in Line.Others.OrderBy(u => u.Slot).ToArray())
         {
             int hit = actor == "lina" ? damage : 0;
             int bleed = unit.Bleed;
-            if (Sweeps(move))
+            if (cast!=null) hit=cast.Against(unit.Wounds);
+            else if (Sweeps(move))
             {
                 hit = Hit(move,Power(move,"damageMultiplier"),UnitDefense(unit));
                 if (move == Move.Wheel) bleed += Duration(move,"debuffDuration");
             }
+            hit+=HurtOverTime(unit.Wounds,AtSlot(unit.Slot),events,ref log);
             if (bleed > 0)
             {
                 hit += Math.Max(1,(int)(AtSlot(unit.Slot).Hp * AilmentRate));

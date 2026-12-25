@@ -57,7 +57,7 @@ public partial class Main
         {
             Name = "Query",
             Text = query,
-            PlaceholderText = "搜索键名或中英文词条",
+            PlaceholderText = Localize("搜索键名或中英文词条"),
             CaretBlink = true,
         }, 0, 0, 532, 48);
         input.MouseFilter = Control.MouseFilterEnum.Stop;
@@ -110,9 +110,10 @@ public partial class Main
                 if (isSelected)
                     Rect(58, ry + 6, 4, 48, Amber);
 
+                string name=English && entry.English is string translation ? translation : entry.Chinese;
                 string summary = entry.Changed
-                    ? $"{entry.Section} · 模组 · {SummarizeGlossary(entry.Chinese, 14)}"
-                    : $"{entry.Section} · {SummarizeGlossary(entry.Chinese, 18)}";
+                    ? $"{entry.Section} · 模组 · {SummarizeGlossary(name, English ? 30 : 14)}"
+                    : $"{entry.Section} · {SummarizeGlossary(name, English ? 34 : 18)}";
 
                 Button rowBtn = Btn($"Row{row}", summary, 66, ry, 496, 60,
                     () => Glossary(back, group, query, itemIndex), isSelected, 18);
@@ -164,20 +165,20 @@ public partial class Main
             margin.AddChild(content);
 
             string badge = current.Changed ? $"{current.Section}  ·  模组词条" : $"{current.Section}  ·  原版词条";
-            AddGlossaryLabel(content, badge, 22, current.Changed ? Mint : Amber, true, TextServer.AutowrapMode.WordSmart);
+            AddGlossaryLabel(content, Localize(badge), 22, current.Changed ? Mint : Amber, true, TextServer.AutowrapMode.WordSmart);
             AddGlossaryRule(content);
 
-            AddGlossaryLabel(content, "词条键名", 15, Fog, false, TextServer.AutowrapMode.WordSmart);
+            AddGlossaryLabel(content, Localize("词条键名"), 15, Fog, false, TextServer.AutowrapMode.WordSmart);
             AddGlossaryLabel(content, current.Key, 17, Lilac, false, TextServer.AutowrapMode.Arbitrary);
             AddGlossaryRule(content);
 
-            AddGlossaryLabel(content, "中文原文", 15, Fog, false, TextServer.AutowrapMode.WordSmart);
+            AddGlossaryLabel(content, Localize("中文原文"), 15, Fog, false, TextServer.AutowrapMode.WordSmart);
             AddGlossaryLabel(content, current.Chinese, 20, Cream, false, TextServer.AutowrapMode.WordSmart);
 
             if (current.English is { Length: > 0 } english)
             {
                 AddGlossaryRule(content);
-                AddGlossaryLabel(content, "英文对照", 15, Fog, false, TextServer.AutowrapMode.WordSmart);
+                AddGlossaryLabel(content, Localize("英文对照"), 15, Fog, false, TextServer.AutowrapMode.WordSmart);
                 AddGlossaryLabel(content, english, 19, Fog, false, TextServer.AutowrapMode.WordSmart);
             }
         }

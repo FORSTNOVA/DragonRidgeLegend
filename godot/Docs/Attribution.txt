@@ -1,10 +1,11 @@
-龙脊传说 · 龙之契约     Dragon Ridge Legend    0.8.0
+龙脊传说 · 龙之契约     Dragon Ridge Legend    0.9.0
 
 原项目 https://github.com/huang1huang/DragonRidgeLegend
 快照 79907236f44f0f2c309e9e80a44cf35a7af241a3
 原项目 package.json 标注作者为 DragonRidge Studio，授权为 MIT。
 本地重构沿用该项目的中文剧情、城镇与区域、敌人和成长数据，以及同伴入队、居民交谈、每周事件的原文与规则。
 本次移植补写了居民回忆的第二句、雷纳德的问候与部分路线衔接对白。归途篇沿用原版六种终局文本，并加入誓愿与归隐的可玩入口。Godot 版的运行时、界面、背景与人物图集单独制作。
+织梦篇沿用原版已有的英文词条，补译内置剧情和界面。「渡灯人」和「风的试炼」为本次移植编写的双语模组示例。
 强力战技演出取自原项目 DragonRidgeLegend_Data/StreamingAssets/assets/skillvfx/，由 Tools/Clips.ps1 仅转换画面。
 三个片段分别对应 skill_dragon_awakening、skill_last_stand、skill_legend_strike。
 

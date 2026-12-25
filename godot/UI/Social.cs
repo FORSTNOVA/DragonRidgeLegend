@@ -67,7 +67,7 @@ public partial class Main
             float y = 118 + slot * (rowH + gap);
 
             var item = Btn($"Npc_{person.Key}", "", 48, y, 318, rowH, () => Social(index), i == selected, 17, true);
-            item.TooltipText = _game.ResidentRole(person.Key);
+            item.TooltipText = Localize(_game.ResidentRole(person.Key));
             var inner = Surface(item, 0, 0, 318, rowH);
 
             if (i == selected)
@@ -97,7 +97,7 @@ public partial class Main
 
         Box(644, 118, 748, 232, .89f);
         var nameLabel = Type(npc.Name, 668, 128, 286, 38, 28, Cream, H.Left, true);
-        nameLabel.TooltipText = _game.ResidentRole(npc.Key);
+        nameLabel.TooltipText = Localize(_game.ResidentRole(npc.Key));
         nameLabel.MouseFilter = Control.MouseFilterEnum.Pass;
         Type(npc.Title, 958, 136, 164, 30, 18, Amber);
         Type(_game.ResidentAge(npc.Key), 1126, 136, 98, 30, 17, Fog);

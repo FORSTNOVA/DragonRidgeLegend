@@ -1,0 +1,15 @@
+{
+  "river_wisp": {
+    "nameKey": "name_river_wisp",
+    "storyKey": "lore_river_wisp",
+    "baseHp": "64",
+    "baseAtk": "4",
+    "baseDef": "6",
+    "xpReward": "20",
+    "goldMin": "5",
+    "goldMax": "9",
+    "special": "0",
+    "boss": "0",
+    "spriteKey": "shadow_slime"
+  }
+}

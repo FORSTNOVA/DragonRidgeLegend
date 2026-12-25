@@ -27,6 +27,10 @@ public sealed class CombatState
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public EnemyLine? Line { get; set; }
+    public HashSet<string> ShownClips { get; set; } = [];
+    public ArtTimers Arts { get; set; }=new();
+    public Wounds Wounds { get; set; }=new();
+    public Wounds Reserve { get; set; }=new();
     public int Phase { get; set; } = 1;
     public int Excess { get; set; }
     public int Frenzy { get; set; }

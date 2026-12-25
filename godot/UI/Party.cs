@@ -15,7 +15,7 @@ public partial class Main
 
         // 顶部标题与队伍概览
         Type("同行伙伴", 48, 24, 340, 52, 40, Cream, H.Left, true);
-        Type($"{_game.Town.Name}  ·  {_game.Date}", 50, 78, 520, 30, 18, Amber);
+        Type($"{_game.Town.Name}  ·  {Localize(_game.Date)}", 50, 78, 520, 30, 18, Amber);
 
         int joinedCount = _game.G.Lineup.Count;
 

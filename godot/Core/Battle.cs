@@ -12,7 +12,11 @@ public sealed partial class Adventure
         var template = Data.Foes[index];
         // The original boss creates summons from fixed template stats after regional scaling.
         if (template.Key == "fire_lizard") return template;
-        double scale = L.Classic ? zone.Scale : 1;
+        // startScriptedBattle promotes these two legacy rows to phase bosses.
+        bool scripted=P.Story.Graph?.Fight!=null;
+        if (scripted && template.Key is "enemy_dark_knight" or "enemy_dragon_boss")
+            template=template with { Key=Chapter.EncounterKey(template.Key) };
+        double scale = L.Classic && !scripted ? zone.Scale : 1;
         if (Data.Extra.Scaled) scale *= 1 + (Math.Min(Data.Extra.MaxLevel, S.Level) - 1) * Data.Extra.LevelScaling;
         if (scale == 1) return template;
         return template with {
@@ -110,6 +114,8 @@ public sealed partial class Adventure
             log = "火蜥蜴已倒下。奈萨里奥俯冲而来！";
         }
         Effects.Armor = Effects.EnrageAttack = 0;
+        Effects.Wounds=Effects.Reserve;
+        Effects.Reserve=new();
         Effects.Shatter = Team.ReserveShatter;
         Team.ReserveShatter = 0;
         Effects.Bleed = Team.ReserveBleed;
@@ -161,6 +167,7 @@ public sealed partial class Adventure
             Effects.Phase = 3;
             Dragon.Guards.Clear();
             Effects.Shatter = Effects.Bleed = 0;
+            Effects.Wounds=new();
             Dragon.Sequence = 0;
             int threshold = Foe.Hp * 26 / 100;
             Effects.Excess += threshold - remaining;
@@ -217,6 +224,7 @@ public sealed partial class Adventure
     private void RecordTurn(string log)
     {
         Effects.TotalRounds++;
+        TickBuffs();
         Effects.Cry = Math.Max(0, Effects.Cry - 1);
         Effects.Awake = Math.Max(0, Effects.Awake - 1);
         L.Turns.Add($"第 {Effects.TotalRounds} 回合  ·  {log}。");
@@ -238,13 +246,13 @@ public sealed partial class Adventure
         return turn;
     }
 
-    private Exchange Resolve(Move move, string actor, bool rear, int guard)
+    private Exchange Resolve(Move move, string source, bool rear, int guard)
     {
-        bool pick = ChooseGuard(move, actor, rear);
+        bool pick = ChooseGuard(move, source, rear);
         int slot = 0;
         if (InFormation)
         {
-            var targets = FormationTargets(move, actor, rear);
+            var targets = FormationTargets(move, source, rear);
             if ((uint)guard >= targets.Length) throw new ArgumentOutOfRangeException(nameof(guard), guard, "Unreachable seat.");
             slot = targets[guard].Slot;
         }
@@ -259,7 +267,18 @@ public sealed partial class Adventure
         var (venom,burn,ticks) = StartTurn();
         if (S.Health == 0) return Interrupted(move,venom,burn,ticks);
         if (InFormation) Focus(slot);
-        switch (move)
+        CastResult? cast=null;
+        string actor=move==Move.Assist ? source : "hero";
+        string artId=move==Move.Custom ? source : Data.Skills.ContainsKey(move) ? AtLevel(move).Key : "";
+        if (Data.Extra.Programs.TryGetValue(artId,out var program))
+        {
+            cast=ExecuteArt(move,artId,rear,guard,program,out log);
+            dealt=cast.Against(Effects.Wounds);
+            splash=cast.Against(Escorted ? Dragon.Guards[guard].Wounds : Effects.Reserve);
+            healed=cast.Healed;
+            crit=cast.Critical;
+        }
+        else switch (move)
         {
             case Move.Assist:
                 log = AssistTurn(actor, rear, out dealt, out splash, out healed);
@@ -312,7 +331,7 @@ public sealed partial class Adventure
                 break;
         }
 
-        if (Airborne && !Sweeps(move) && actor != "lina")
+        if (cast==null && Airborne && !Sweeps(move) && actor != "lina")
         {
             // The dragon stays the primary health bar. Flip melee and ranged destinations.
             (dealt, splash) = (splash, dealt);
@@ -323,6 +342,11 @@ public sealed partial class Adventure
         int energyAfterMove = Math.Min(Rules.EnergyMax, b.Energy);
         int direct = dealt;
         events.BleedTick = !escaped && (Effects.Bleed > 0 || Team.ReserveBleed > 0 || Dragon.Guards.Any(g => g.Bleed > 0));
+        if (!escaped)
+        {
+            dealt+=HurtOverTime(Effects.Wounds,Foe,events,ref log);
+            if (Effects.Reserve.Marks.Count>0) splash+=HurtOverTime(Effects.Reserve,Rear,events,ref log);
+        }
         if (Effects.Bleed > 0 && !escaped)
         {
             int bleed = Math.Max(1, (int)(Foe.Hp * AilmentRate));
@@ -336,8 +360,8 @@ public sealed partial class Adventure
             Team.ReserveBleed--;
         }
         var front = Dragon.Guards.ToArray();
-        if (InFormation && !escaped) HitLine(move, actor, direct, events, ref log);
-        else if (Escorted) HitEscorts(front, move, actor, splash, guard, ref log);
+        if (InFormation && !escaped) HitLine(move, actor, direct, cast, events, ref log);
+        else if (Escorted) HitEscorts(front, move, actor, splash, guard, cast, events, ref log);
         else if (splash > 0)
         {
             log += $"，{Rear.Name}受到 {splash} 点伤害" + (splash >= RearHealth ? "倒下" : "");
@@ -469,6 +493,9 @@ public sealed partial class Adventure
         L.Criticals = 0;
         P.Formation.Clear();
         Effects.Line = null;
+        Effects.Arts=new();
+        Effects.Wounds=new();
+        Effects.Reserve=new();
         G.Battle = new SquadBattle();
         S.Report = new Report(outcome, Battle.Monster, Effects.TotalRounds, xp, gold, drops, promotion, Battle.Log);
         S.Fight = null;

@@ -54,7 +54,7 @@ public static partial class Mods
                 foreach (string folder in Directory.GetDirectories(directory).Order(StringComparer.Ordinal))
                 {
                     string kind=Path.GetFileName(folder);
-                    if (kind is not ("zones" or "enemies" or "npc" or "weapons"))
+                    if (kind is not ("zones" or "enemies" or "npc" or "weapons" or "story"))
                         throw new InvalidDataException($"Unknown images folder {folder}.");
                     ReadFolder(ExtensionFiles.Child(directory,kind,true),kind);
                 }

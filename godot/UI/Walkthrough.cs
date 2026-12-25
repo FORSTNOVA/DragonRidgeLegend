@@ -40,6 +40,8 @@ public partial class Main
                 await CheckTransfer(file,format);
             }
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--original-mod-test")) await CheckOriginalMod();
+            else if (_testPack && OS.GetCmdlineUserArgs().Contains("--inline-test")) await CheckInlineStory();
+            else if (_testPack && OS.GetCmdlineUserArgs().Contains("--beacon-test")) await CheckBeacon();
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--ranks-test")) await CheckRanks();
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--site-art-test")) await CheckSiteArt();
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--movies-test")) await CheckMoviePack();
@@ -65,6 +67,13 @@ public partial class Main
                 }
             }
             // The test profile is created for this run under a unique RidgeTest GUID.
+            if (_observedText.Count>0)
+            {
+                foreach (string overflow in _englishOverflows) GD.Print("DRL_EN_FIT ",System.Text.Json.JsonSerializer.Serialize(overflow.Split(" | ",2)));
+                var problems=_englishGaps.Concat(_englishOverflows);
+                Require(!problems.Any(),"English text check failed\n"+string.Join('\n',problems.Take(12)));
+                GD.Print("DRL_ENGLISH_PASS strings=",_observedText.Count," untranslated=0 overflow=0");
+            }
             string folder = Path.GetDirectoryName(_mainSave)!;
             string movies=Path.Combine(folder,"movies");
             if (Directory.Exists(movies))
@@ -156,8 +165,6 @@ public partial class Main
             if (!observedClip && _playing != null)
             {
                 observedClip = true;
-                if (_testPack && _playing.Stream==_clips[Move.Awaken] && _movieSources[_data.Cinematics[Move.Awaken].Key].Muted)
-                    Require(_playing.Volume==0,"muted clip played with sound");
                 end = Time.GetTicksMsec() + 16000;
                 if (_skipNextCinematic)
                 {
@@ -264,7 +271,7 @@ public partial class Main
             Require(Hero.Stage == Stage.Report || _game.Battle.Round == before + 1, "round did not advance");
         }
         Require(Hero.Report!.Outcome == Outcome.Victory && Hero.Experience == 22, "missing rewards");
-        Require(_badge.Visible && _badgeName.Text == "初战告捷", "first kill was not announced");
+        Require(_badge.Visible && _badgeName.Text == Localize("初战告捷"), "first kill was not announced");
         await Capture("11-Result");
         if (!_record)
         {

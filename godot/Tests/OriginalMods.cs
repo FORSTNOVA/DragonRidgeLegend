@@ -30,6 +30,8 @@ static class OriginalMods
         }
         var mod=Load();
         var data=mod.Chapter;
+        check(mod.Variant=="81D942D45B614278" && data.Catalog.English["oak_weapon"]=="Ash Spear",
+            "bilingual OriginalMod retains its 0.8 save slot");
         var a=Adventure.Begin(data,1499);
         check(a.Pages[4].Body.Contains("前爪") && a.Map.Quests[0].Name=="林边的脚印" &&
             a.Greeting("hans").Contains("灰狼") && data.Conversations[1].Lines["default"]==a.Greeting("hans"),
@@ -113,6 +115,6 @@ static class OriginalMods
         foreach (string folder in Directory.GetDirectories(root,"*",SearchOption.AllDirectories).OrderByDescending(x=>x.Length))
             Directory.Delete(folder);
         Directory.Delete(root);
-        Console.WriteLine("PASS original nine-table expansion, shop, battle, transfer, references, inert Lua, invalid packs");
+        Console.WriteLine("PASS original ten-table expansion, shop, battle, transfer, references, inert Lua, invalid packs");
     }
 }

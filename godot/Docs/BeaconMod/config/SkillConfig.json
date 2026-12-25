@@ -1,0 +1,62 @@
+{
+  "skill_lantern": {
+    "key": "skill_lantern",
+    "nameKey": "name_skill_lantern",
+    "descKey": "desc_skill_lantern",
+    "unlockLevel": "1",
+    "learnBy": "story",
+    "cooldown": "1",
+    "energyCost": 20,
+    "category": "active",
+    "targetTag": "pierce",
+    "upgradeKey": "skill_lantern_ii",
+    "upgradeLevel": 5,
+    "effectKey": "eff_lantern"
+  },
+  "skill_lantern_ii": {
+    "key": "skill_lantern_ii",
+    "nameKey": "name_skill_lantern_ii",
+    "descKey": "desc_skill_lantern_ii",
+    "unlockLevel": "5",
+    "triggerCondition": "flag|beacon_done",
+    "cooldown": "1",
+    "energyCost": 18,
+    "category": "upgrade",
+    "targetTag": "pierce",
+    "replaces": "skill_lantern",
+    "effectKey": "eff_lantern_ii"
+  },
+  "skill_anchor": {
+    "key": "skill_anchor",
+    "nameKey": "name_skill_anchor",
+    "descKey": "desc_skill_anchor",
+    "unlockLevel": "1",
+    "cooldown": "0",
+    "category": "active",
+    "targetTag": "self",
+    "energyCost": 10,
+    "oncePerBattle": true,
+    "effectKey": "eff_anchor"
+  },
+  "skill_tide": {
+    "key": "skill_tide",
+    "nameKey": "name_skill_tide",
+    "descKey": "desc_skill_tide",
+    "unlockLevel": "3",
+    "cooldown": "2",
+    "category": "active",
+    "targetTag": "aoe",
+    "energyCost": 30,
+    "effectKey": "eff_tide"
+  },
+  "passive_rivermist": {
+    "key": "passive_rivermist",
+    "nameKey": "name_passive_rivermist",
+    "descKey": "desc_passive_rivermist",
+    "unlockLevel": "1",
+    "learnBy": "story",
+    "category": "passive",
+    "effect": "combatShield",
+    "value": 0.08
+  }
+}

@@ -14,10 +14,57 @@ public partial class Main
         Refresh("Title", "Dawn", 0, .35f, .82f);
         Corners(26, 26, 1388, 758, 53);
         var saved = Path.Exists(_save);
+        var lang = Btn("Language", "English  F2", 1204, 46, 176, 42, () => { SwitchLanguage(); TitleScreen(); }, false, 16, true, Key.F2);
+        if (English) lang.Text = "简体中文  F2";
         Emblem(315, 102, 108);
-        Center(_data.Cover.Title, 44, 152, 542, 116, Math.Min(96,520/_data.Cover.Title.Length), new Color("fff0c6"), true);
-        var latin=string.Join(" ",_data.Cover.English.ToUpperInvariant().ToCharArray());
-        Center(latin, 30, 272, 570, 30, Math.Min(17,820/latin.Length), Amber, true);
+        if (English)
+        {
+            var title = _data.Cover.English.Trim();
+            var lines = title.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (lines.Length == 1 && title.Length > 11)
+            {
+                var words = title.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (words.Length > 1)
+                {
+                    string bestTop = words[0], bestBot = string.Join(" ", words, 1, words.Length - 1);
+                    int bestMax = int.MaxValue, bestDiff = int.MaxValue;
+                    for (int i = 1; i < words.Length; i++)
+                    {
+                        var top = string.Join(" ", words, 0, i);
+                        var bot = string.Join(" ", words, i, words.Length - i);
+                        int max = Math.Max(top.Length, bot.Length);
+                        int diff = Math.Abs(top.Length - bot.Length);
+                        if (max < bestMax || (max == bestMax && (diff < bestDiff || (diff == bestDiff && top.Length >= bot.Length))))
+                        {
+                            bestTop = top;
+                            bestBot = bot;
+                            bestMax = max;
+                            bestDiff = diff;
+                        }
+                    }
+                    lines = [bestTop, bestBot];
+                }
+            }
+            if (lines.Length >= 2)
+            {
+                var top = lines[0];
+                var bot = lines.Length == 2 ? lines[1] : string.Join(" ", lines, 1, lines.Length - 1);
+                int size = Math.Clamp(660 / Math.Max(top.Length, bot.Length), 26, 56);
+                Center(top, 44, 166, 542, 66, size, new Color("fff0c6"), true);
+                Center(bot, 44, 232, 542, 66, size, new Color("fff0c6"), true);
+            }
+            else
+            {
+                int size = Math.Clamp(660 / title.Length, 32, 68);
+                Center(title, 44, 192, 542, 92, size, new Color("fff0c6"), true);
+            }
+        }
+        else
+        {
+            Center(_data.Cover.Title, 44, 152, 542, 116, Math.Min(96, 520 / _data.Cover.Title.Length), new Color("fff0c6"), true);
+            var latin = string.Join(" ", _data.Cover.English.ToUpperInvariant().ToCharArray());
+            Center(latin, 30, 272, 570, 30, Math.Min(17, 820 / latin.Length), Amber, true);
+        }
         Divider(114, 326, 402);
         Center(_data.Cover.Subtitle, 35, 340, 560, 38, 21, Cream, true);
         void NewRun()
@@ -40,7 +87,7 @@ public partial class Main
         int bottom = saved ? 642 : 616;
         Btn("Options", "设置", 159, bottom, 148, extraH, () => Options(false), false, 19, true, Key.O);
         Btn("Exit", "退出", 323, bottom, 148, extraH, QuitGame, false, 19, true, Key.Escape);
-        Type("列阵篇    /    " + ProjectSettings.GetSetting("application/config/version").AsString(), 57, 735, 410, 30, 17, new Color("d7cdb9"));
+        Type("织梦篇    /    " + ProjectSettings.GetSetting("application/config/version").AsString(), 57, 735, 410, 30, 17, new Color("d7cdb9"));
         if (_variant != "") Type("模组进度    /    " + _variant, 460, 735, 520, 30, 16, Mint, H.Center);
         if (_safeMode) Type("安全模式", 460, 735, 520, 30, 16, Amber, H.Center);
         if (_devtools) Type("开发档   ·   城镇和战斗按 ` 打开控制台", 914, 735, 342, 30, 16, Amber, H.Right);
@@ -72,6 +119,8 @@ public partial class Main
     {
         Modal("Options", 1040, 628);
         Center(fromGame ? "旅途小憩" : "游戏设置", 240, 114, 960, 48, 34, Amber, true);
+        var lang = Btn("Language", "English  F2", 1024, 114, 176, 42, () => { SwitchLanguage(); Options(fromGame); }, false, 16, true, Key.F2);
+        if (English) lang.Text = "简体中文  F2";
         Center(fromGame ? $"{ModeTitle}   ·   当前旅程已自动保存" : $"当前模式   ·   {ModeTitle}",
             240, 162, 960, 30, 18, Mint);
         Line(240, 200, 960);
@@ -145,13 +194,21 @@ public partial class Main
         Type((story ? "旅  途    /    " : "") + chapter, 68, 39, 850, 48, 26, Cream, H.Left, true);
         Line(68, 99, 291);
         Btn("Pause", "菜单", 1088, 41, 116, 52, () => Options(true), false, 18, true, Key.Escape);
-        Btn("Skip", "跳过本段", 1222, 41, 157, 52, () => Advance(() => _game.ReadPage(true)), false, 18, true, Key.S);
+        if (!_game.StoryBranch)
+            Btn("Skip", "跳过本段", 1222, 41, 157, 52, () => Advance(() => _game.ReadPage(true)), false, 18, true, Key.S);
         string speaker = text.Voice != "旁白" || story ? text.Voice : woods ? "低语森林" : view == "Dawn" ? "龙脊峰" : "阿什福德村";
         DialogueCard(text with { Voice = speaker }, page, _game.Pages.Length, oath);
-        if (!oath) Type("空格  /  回车    继续", 114, 692, 580, 44, 16, Fog);
+        if (_game.StoryBranch)
+        {
+            StoryChoices();
+            return;
+        }
+        if (story && _data.Extra.Graphs.TryGetValue(_game.CurrentScene,out var step) && step.Duration>0)
+            StoryPace(step.Duration);
+        else if (!oath) Type("空格  /  回车    继续", 114, 692, 580, 44, 16, Fog);
         string instruction = !last ? "下一句" : woods ? "迎 战" : opening ? "进入村庄" : "继 续";
         if (last && story)
-            instruction = _game.CurrentScene is "elena" or "cave_elena" ? "回 应" : Hero.Path.Queue.Count > 1 ? "下一段" :
+            instruction = _data.Extra.Graphs.ContainsKey(_game.CurrentScene) ? "继续" : _game.CurrentScene is "elena" or "cave_elena" ? "回 应" : Hero.Path.Queue.Count > 1 ? "下一段" :
                 Hero.Path.Resume switch
                 {
                     Stage.Battle => "迎 战", Stage.Village => "返回城镇", Stage.Finale => "尾 声",
@@ -180,6 +237,6 @@ public partial class Main
         Type(label, 113, 525 + inset, 650, 49, 30, Amber, H.Left, true);
         Type($"{page + 1:00}   /   {count:00}", 1132, 534 + inset, 190, 36, 18, Fog, H.Right);
         Line(113, 585 + inset, oath ? 952 : 1209);
-        Type(line.Body, 113, 599 + inset, oath ? 970 : 1207, oath || engraved ? 45 : 95, 23, Cream, H.Left, false, true);
+        Type(line.Body, 113, 599 + inset, oath ? 970 : 1207, oath || engraved ? 45 : 95, 23, Cream, H.Left, false, true, literal:line.Literal);
     }
 }

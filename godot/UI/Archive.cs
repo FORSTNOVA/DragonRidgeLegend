@@ -38,7 +38,7 @@ public partial class Main
     private void NotifyAwards()
     {
         var fresh = _data.Awards.Where(a => _book.Earned.Contains(a.Key) && !_shown.Contains(a.Key)).ToArray();
-        _badgeName.Text = fresh.Length == 1 ? fresh[0].Name : $"{fresh[0].Name}  等 {fresh.Length} 项";
+        _badgeName.Text = Localize(fresh.Length == 1 ? fresh[0].Name : $"{fresh[0].Name}  等 {fresh.Length} 项");
         _shown.UnionWith(_book.Earned);
         _badgeTime = 3.5;
         _badge.Modulate = Colors.White;

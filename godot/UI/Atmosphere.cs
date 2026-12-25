@@ -22,7 +22,8 @@ public partial class Main
 
         bool customTown=art.StartsWith("ModTown_",StringComparison.Ordinal);
         bool customZone=art.StartsWith("ModZone_",StringComparison.Ordinal);
-        string motif = art switch
+        // Scripted duels can use any story illustration, including indoor scenes.
+        string motif = view == "Battle" ? (_game.Foe.Boss ? "boss" : "battle") : art switch
         {
             "Ashford" => "ashford", "Boulder" or "Mine" => "boulder",
             "Luminara" or "Sanctuary" or "Shrine" or "Ruins" or "Dream" => "luminara",
@@ -33,7 +34,6 @@ public partial class Main
             _ when customZone => "woods",
             _ => throw new ArgumentOutOfRangeException(nameof(art),art,"Missing landscape.")
         };
-        if (view == "Battle") motif = _game.Foe.Boss ? "boss" : "battle";
         bool outside = customTown || customZone || art is "Ashford" or "Boulder" or "Luminara" or "Capital" or "Whisper" or "Wilds"
             or "Plains" or "Pass" or "Road" or "Peak" or "Ruins";
         return new(motif, _game.Season, outside && _game.Raining, outside && _game.Night, outside);

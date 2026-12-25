@@ -21,6 +21,14 @@ void Check(bool condition, string note)
     checks++;
     if (!condition) throw new Exception("FAILED: " + note);
 }
+if (args is ["--extensions"])
+{
+    GraphCases.Verify(path,Check);
+    ArtCases.Verify(path,Check);
+    EnglishCases.Verify(chapter,path,Check);
+    Console.WriteLine($"PASS {checks} extension checks");
+    return;
+}
 Adventure BeginFight(uint seed)
 {
     var a = Adventure.Begin(chapter, seed);
@@ -165,8 +173,11 @@ OriginalMods.Verify(path, Check);
 FormationCases.Verify(path, Check);
 AdvancedMods.Verify(chapter, path, Check);
 CatalogCases.Verify(chapter, path, Check);
+EnglishCases.Verify(chapter,path,Check);
 PlotCases.Verify(chapter, path, Check);
 ActionCases.Verify(path,Check);
+GraphCases.Verify(path,Check);
+ArtCases.Verify(path,Check);
 InterludeCases.Verify(path,Check);
 NamespaceCases.Verify(path,Check);
 ProgressCases.Verify(path, Check);

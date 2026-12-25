@@ -8,6 +8,7 @@ namespace DragonRidge;
 
 public partial class Main
 {
+
     private void VisitFacility(bool palace)
     {
         _game.VisitPlace(palace);
@@ -53,7 +54,7 @@ public partial class Main
             string id = notes[i].Id;
             bool read = _game.Known(id);
             var body = _game.Map.Scenes[id].Lines[0].Body;
-            var title = body.Length > 34 ? body[..34] + "…" : body;
+            var title = Excerpt(body, 34, 34, 769f, 19);
             var button = Btn("Note" + i, "", 253, 245 + 78 * (i-start), 934, 64,
                 () => Advance(() => _game.ReadTown(id)));
             var inner = Surface(button, 0, 0, 934, 64);
@@ -77,6 +78,8 @@ public partial class Main
         Rect(0, 0, 1440, 810, new Color(Ink, .3f));
         Emblem(77, 69, 55);
         Type("旅途手记", 121, 34, 493, 65, 38, Cream, H.Left, true);
+        if (_game.ManualStories.Length>0)
+            Btn("Stories","模组故事    M",920,38,260,56,() => StoryShelf(),true,20,true,Key.M);
         Btn("Back", "返回城镇", 1204, 38, 178, 56, Village, false, 20, true, Key.Escape);
         Box(59, 125, 609, 622, .93f);
         Corners(68, 134, 591, 604);
@@ -150,8 +153,7 @@ public partial class Main
         {
             var button = Btn("Memory" + row, "", 252, 182 + row * 57, 933, 50, () => Playback(entry, 0, page));
             Type(entry.Title, 24, 3, 290, 44, 19, Cream, H.Left, false, false, button);
-            string excerpt = entry.Lines[0].Body.Replace('\n', ' ');
-            if (excerpt.Length > 27) excerpt = excerpt[..26] + "…";
+            string excerpt = Excerpt(entry.Lines[0].Body, 27, 26, 455f, 16);
             Type(excerpt, 320, 3, 455, 44, 16, Fog, H.Left, false, false, button);
             Type($"{entry.Lines.Length} 页     ›", 782, 3, 122, 44, 17, Amber, H.Right, false, false, button);
             row++;

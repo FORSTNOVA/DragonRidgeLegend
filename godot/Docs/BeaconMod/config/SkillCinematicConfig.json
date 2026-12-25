@@ -1,0 +1,16 @@
+{
+  "skill_lantern": {
+    "file": "skill_last_stand.mp4",
+    "muted": true,
+    "flash": "rgba(220,180,95,0.20)",
+    "flashDuration": 220,
+    "shake": 2,
+    "freeze": 80
+  },
+  "skill_anchor": {
+    "file": "skill_dragon_awakening.mp4",
+    "muted": true,
+    "flash": "rgba(82,174,200,0.18)",
+    "flashDuration": 280
+  }
+}

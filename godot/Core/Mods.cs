@@ -100,6 +100,7 @@ public static partial class Mods
             {
                 string path = ExtensionFiles.Child(package.Directory, file);
                 string table = Path.GetFileNameWithoutExtension(path);
+                if (IsGraphTable(table)) map.Tables.TryAdd(table,[]);
                 if (!path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || !map.Tables.ContainsKey(table))
                     throw new InvalidDataException($"Unsupported table {path}.");
                 var contents = ExtensionFiles.ObjectFile(path);
@@ -125,6 +126,8 @@ public static partial class Mods
         var strings=new Strings(map,entries);
         AddSites(data,map,entries,strings,art);
         var poolKeys = PoolKeys(entries);
+        poolKeys.UnionWith(GraphOpponents(entries,map).Where(id=>
+            map.Tables["EnemyConfig"].ContainsKey(id) || entries.ContainsKey("EnemyConfig/"+id)));
         var plot = new Plot(map,entries,strings);
         var records = new Dictionary<string,List<Change>>();
         foreach (var entry in declared)
@@ -169,7 +172,11 @@ public static partial class Mods
                     throw new InvalidDataException($"Unknown town for {entry.Origin}.");
                 ReadNotices(data,entry,new Row(new JsonArray(),[]),effective);
             }
-            else if (entry.Table is not ("LocalText_zh-CN" or "LocalText_en" or "WeaponConfig" or "ArmorConfig" or "EnemyTemplateConfig" or "EnemyConfig" or "SkillEffects" or "DialogueConfig"
+            else if (IsGraphTable(entry.Table))
+            {
+                if (entry.Value is not JsonObject) throw new InvalidDataException($"Expected a story graph in {entry.Origin}.");
+            }
+            else if (entry.Table is not ("LocalText_zh-CN" or "LocalText_en" or "WeaponConfig" or "ArmorConfig" or "EnemyTemplateConfig" or "EnemyConfig" or "SkillConfig" or "SkillEffects" or "SkillCinematicConfig" or "DialogueConfig"
                 or "AchievementConfig" or "AchievementReward" or "CalendarEvents" or "TitleConfig" or "EnemyPoolConfig"
                 or "NpcConfig" or "NpcDialogue" or "NpcSchedule" or "ActivityConfig"
                 or "LevelNarrative" or "QuestConfig" or "TownConfig" or "ZoneConfig"))
@@ -223,13 +230,16 @@ public static partial class Mods
         LinkActivities(data,map,entries,strings);
         LinkQuests(data,map,entries,strings);
         ApplyAdditions(data,map,entries,strings,art,targets,poolKeys);
+        CompileArts(data,map,entries,strings);
         LinkEffects(data,map,entries);
         var slotTitles=LinkProgress(data,map,entries,strings);
         LinkScenarios(data,map,entries,targets);
         ApplyCatalog(data, map, entries);
         plot.Compile(data,passages);
+        plot.CompileGraphs(data,art);
+        CheckImages(art,data["World"]!,data);
         LinkAreaGreetings(data,map,entries,strings);
-        var clips=LinkMovies(map,entries,movies);
+        var clips=LinkMovies(map,entries,movies,data);
         strings.CheckReferences();
         string json = data.ToJsonString();
         string variant = SaveNamespace(data,targets,map,baseline,slotTitles);
@@ -306,6 +316,17 @@ public static partial class Mods
         return (width,height);
     }
 
+    private static (string Color,float Alpha) Rgba(JsonNode? input,string origin)
+    {
+        var match=Regex.Match(ExtensionFiles.Text(input,origin),
+            @"^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*([0-9.]+)\s*\)$",RegexOptions.NonBacktracking);
+        if (!match.Success || !byte.TryParse(match.Groups[1].Value,out byte r) || !byte.TryParse(match.Groups[2].Value,out byte g) ||
+            !byte.TryParse(match.Groups[3].Value,out byte b) || !float.TryParse(match.Groups[4].Value,NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture,out float a) || a is <0 or >1)
+            throw new InvalidDataException($"Invalid cinematic rgba in {origin}.");
+        return ($"{r:x2}{g:x2}{b:x2}",a);
+    }
+
     private static void ReadFields(Row row, JsonNode? original, JsonNode? input, string field, string file,
         string key, JsonObject data, List<Change> changes, Strings strings)
     {
@@ -334,14 +355,9 @@ public static partial class Mods
             }
             if (rule.Kind=="rgba")
             {
-                var match=Regex.Match(ExtensionFiles.Text(input,origin),
-                    @"^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*([0-9.]+)\s*\)$",RegexOptions.NonBacktracking);
-                if (!match.Success || !byte.TryParse(match.Groups[1].Value,out byte r) || !byte.TryParse(match.Groups[2].Value,out byte g) ||
-                    !byte.TryParse(match.Groups[3].Value,out byte b) || !float.TryParse(match.Groups[4].Value,NumberStyles.AllowDecimalPoint,
-                        CultureInfo.InvariantCulture,out float a) || a is <0 or >1)
-                    throw new InvalidDataException($"Invalid cinematic rgba in {origin}.");
-                changes.Add(new(file,key,rule.Paths[0],$"{r:x2}{g:x2}{b:x2}"));
-                changes.Add(new(file,key,rule.Paths[1],a));
+                var (color,alpha)=Rgba(input,origin);
+                changes.Add(new(file,key,rule.Paths[0],color));
+                changes.Add(new(file,key,rule.Paths[1],alpha));
             }
             else if (rule.Kind=="passage")
                 changes.Add(new(file,key,rule.Paths[0],Paginate(input,rule,origin),rule.Paths.Length));
@@ -351,6 +367,9 @@ public static partial class Mods
         else if (!JsonNode.DeepEquals(input, original))
             throw new InvalidDataException($"Structural field cannot be changed: {origin}.");
     }
+
+    internal static string[] Passages(string value) =>
+        Paginate(value,new Field([],"passage",1,4096),"localization").Select(p=>(string)p!).ToArray();
 
     private static JsonArray Paginate(JsonNode? input, Field rule, string origin)
     {

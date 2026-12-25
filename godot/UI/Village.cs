@@ -12,7 +12,7 @@ public partial class Main
         Refresh("Village", _game.Town.Art, .81f, .94f, .35f);
         Type(_game.Town.Name, 55, 32, 515, 65, 43, Cream, H.Left, true);
         string sky = (_game.Raining ? "    雨" : "") + (_game.Night ? "    夜" : "");
-        Type(_game.Date + sky, 59, 102, 682, 37, 21, Amber);
+        Type(Localize(_game.Date) + sky, 59, 102, 682, 37, 21, Amber);
         Box(799, 41, 434, 66, .89f);
         ArtDraw(c =>
         {
@@ -106,7 +106,7 @@ public partial class Main
         Box(70, 314, 1300, 355, .91f);
         var pool=Type("可能遭遇", 107, 328, 130, 50, 27, Amber, H.Left, true);
         pool.MouseFilter=Control.MouseFilterEnum.Stop;
-        pool.TooltipText = _data.Extra.Terms["pool_name_" + region.Key];
+        pool.TooltipText = Localize(_data.Extra.Terms["pool_name_" + region.Key]);
         string risk = _game.Risk(region);
         DrawMapTag(_page,risk,242,339,68,30,RiskColor(risk));
         Type($"你 Lv. {Hero.Level}    /    推荐 Lv. {region.Level}", 334, 334, 278, 41, 17, FantasySkin.IvoryWarm);
@@ -165,7 +165,7 @@ public partial class Main
         Type($"生命 {monster.Hp}     攻击 {monster.Attack}     防御 {monster.Defense}     经验 {monster.Experience}",
             665, 300, 478, 38, 18, Mint);
         Type($"招式   {_game.AbilityName(monster)}", 665, 340, 463, 36, 18, Amber);
-        string story = monster.Story.Replace("\n\n", "\n");
+        string story = Localize(monster.Story).Replace("\n\n", "\n");
         Type(story, 665, 390, 499, 170, story.Length > 102 ? 17 : 18, Cream, H.Left, false, true);
         Btn("Back", "返 回", 907, 579, 228, 56, back, true, 20, true, Key.Escape, Key.Enter);
     }

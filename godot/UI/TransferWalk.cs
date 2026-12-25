@@ -38,6 +38,8 @@ public partial class Main
             await Frame();
             var window=GetNode<FileDialog>("OriginalFile");
             Require(window.Visible && _locked,"file picker");
+            if (English) Require(window.Title.StartsWith("Select the original") && window.Filters.Single().EndsWith("Original saves"),
+                "file picker language");
             return window;
         }
         var cancel=await Browse();
@@ -50,6 +52,8 @@ public partial class Main
         picker.GetOkButton().EmitSignal(BaseButton.SignalName.Pressed);
         await Frame();
         Require(!_locked && _view=="Transfer" && _transfer.Source==format && _transfer.Game.Contact && _transfer.Game.S.Level==13,"read selected file");
+        Require(_page.FindChildren("*","Label",true,false).OfType<Label>().Any(l=>l.Text==Path.GetFileName(file)),
+            "import must preserve the original filename");
         await Capture("02-Import");
         await Shortcut(Key.Right,"Transfer");
         Require(_transferPage==1,"preview notes");

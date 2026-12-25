@@ -106,7 +106,7 @@ public partial class Main
             ? "挥剑"
             : move == Move.Assist
                 ? _game.Member(actor).Skill
-                : _game.Describe(move).Name;
+                : move==Move.Custom ? _game.Art(actor).Name : _game.Describe(move).Name;
 
         Type("选择目标", 142, 72, 340, 44, 30, Cream, H.Left, true);
         Type($"当前招式  ·  {actionName}", 500, 78, 798, 34, 21, Amber, H.Right, true);

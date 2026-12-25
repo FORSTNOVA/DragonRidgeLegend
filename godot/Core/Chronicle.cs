@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
@@ -34,7 +35,7 @@ public sealed partial class Adventure
     internal void RecordVictory(Region zone,int index)
     {
         P.Defeated.Add(index);
-        if (Data.SharedFoes.Contains(index) && zone.Roster().Contains(index))
+        if (Data.SharedFoes.Contains(index) && P.Entered.Contains(zone.Key) && zone.Roster().Contains(index))
         {
             if (!P.RegionalWins.TryGetValue(zone.Key,out var wins)) P.RegionalWins.Add(zone.Key,wins=[]);
             wins.Add(index);
@@ -98,12 +99,15 @@ public sealed partial class Adventure
             if (!RegionExists(region) || !p.Entered.Contains(region) || kills is not { Count:>0 } ||
                 !kills.IsSubsetOf(Data.SharedFoes) || !kills.IsSubsetOf(p.Defeated) || !kills.IsSubsetOf(Zone(region).Roster()))
                 throw new InvalidDataException($"Invalid wins for {region} in {file}.");
-        bool Queued(string id) => StoryExists(id) || id!=null && Data.Extra.Interludes.ContainsKey(id);
         if (!p.Defeated.All(ValidIndex) || !p.Read.All(StoryExists) || !p.Queue.All(Queued) ||
+            p.Queue.Skip(S.Stage==Stage.Story ? 1 : 0).Any(Data.Extra.Graphs.ContainsKey) ||
             S.Stage is Stage.Story or Stage.Crossroad && p.Queue.Count>0 && !StoryExists(p.Queue[0]))
             throw new InvalidDataException($"Unknown encounter or story reference in {file}.");
         bool EarnedScene(string id)
         {
+            if (Data.Extra.Hooks.TryGetValue(id,out var hook))
+                return hook.Trigger.StartsWith("level_up|",StringComparison.Ordinal) &&
+                    int.Parse(hook.Trigger.AsSpan(9),System.Globalization.CultureInfo.InvariantCulture)<S.Level;
             if (id.StartsWith("gate|",StringComparison.Ordinal)) id=Data.Extra.Interludes[id].TrueScene;
             return id == "blade" && p.HasBlade ||
                 id == "way_vow" && S.Level > 3 || id == "way_warning" && S.Level > 7 ||
@@ -179,6 +183,8 @@ public sealed partial class Adventure
         get
         {
             if (P.Endings.Count != 0) return "主线已完成。可在旅途手记中回看结局。";
+            if (TrackingStoryQuest(LatestLead))
+                return Map.Quests.Concat(Data.Extra.Requests).Single(q=>q.Key==P.Story.Quest).Brief;
             if (S.Level < 3) return $"在低语森林历练至 3 级    击败敌种 {HuntCount(Zone("woods"))}/{Zone("woods").Roster().Length}";
             if (!Defeated("dark_mage")) return "进入暗影洞窟，追踪暗法师泽拉斯";
             if (S.Level < 5) return "在洞窟或东部荒野历练至 5 级，前往磐石镇";
@@ -287,17 +293,24 @@ public sealed partial class Adventure
     {
         P.Resume = resume;
         S.Page = 0;
-        ResolveInterludes();
+        if (AdvanceGraph()) return;
         if (P.Queue.Count > 0) S.Stage = Branch(CurrentScene) ? Stage.Crossroad : Stage.Story;
         else if (resume == Stage.Battle) StartBattle();
         else S.Stage = resume;
     }
 
-    private void EndScene()
+    private void EndScene(string choice="")
     {
         string id = CurrentScene;
         P.Queue.RemoveAt(0);
         if (!Known(id)) P.Read.Add(id);
+        if (Data.Extra.Graphs.TryGetValue(id,out var step))
+        {
+            string next=step.Type=="branch" ? choice : step.Next;
+            if (next.Length>0) P.Queue.Insert(0,next);
+            else Script.DefeatedEnemy="";
+        }
+        else AfterScene(id);
         if (id is "elena" or "cave_elena") S.Stage = Stage.Answer;
         else PlayQueue(P.Resume);
     }
@@ -349,6 +362,7 @@ public sealed partial class Adventure
     {
         if (S.Stage != Stage.Village || !CanTravel(index)) throw new InvalidOperationException("Town locked.");
         Arrive(index);
+        TriggerGraph("town_enter|"+Town.Key);
         Announce($"你抵达了{Town.Name}。可以在旅途手记中查看当地见闻。");
         PlayQueue(Stage.Village);
     }
@@ -370,6 +384,8 @@ public sealed partial class Adventure
         S.Gold -= GearPrice(armor);
         G.Bargain = false;
         Announce($"换上{armor.Name}，防御 +{armor.Bonus}。");
+        TriggerGraph("item_purchased|"+armor.Id);
+        PlayQueue(Stage.Village);
     }
 
     public bool WeaponUpgrade(int tier) => Map.Weapons[tier-1].Bonus > WeaponBonus ||
@@ -384,6 +400,7 @@ public sealed partial class Adventure
         S.Gold -= GearPrice(weapon);
         G.Bargain = false;
         EquipWeapon(tier);
+        TriggerGraph("item_purchased|"+weapon.Id);
         Announce($"换上{weapon.Name}，攻击 +{weapon.Bonus}。");
         PlayQueue(Stage.Village);
     }
@@ -442,6 +459,7 @@ public sealed partial class Adventure
             S.Stage = Stage.Forest;
             return;
         }
+        ZoneStories(id,first);
         MeetElena(id, first);
         if (first && id != "woods" && (L.Cycle == 1 || id is not ("cavern" or "peak"))) Schedule("visit_" + id);
         Discover(id);
@@ -453,7 +471,7 @@ public sealed partial class Adventure
         }
         else ChooseGroup();
         string enemy = Data.Foes[P.Formation[0]].Key;
-        TriggerInterlude("enemy_encounter|"+enemy);
+        EncounterStories();
         if (enemy == "shadow_knight") Schedule("mordred_intro");
         if (enemy == "netharion")
         {
@@ -463,13 +481,40 @@ public sealed partial class Adventure
         PlayQueue(Stage.Battle);
     }
 
-    private void AfterVictory(Report report)
+    private void ZoneStories(string zone,bool first)
+    {
+        string when="zone_enter|"+zone;
+        TriggerGraph(when);
+        TriggerGraph(when+(first ? "|first" : "|repeat"));
+    }
+
+    private void EncounterStories()
+    {
+        TriggerInterlude("enemy_encounter|"+Data.Foes[P.Formation[0]].Key);
+    }
+
+    private void QueueVictories()
     {
         // Multiple promotions can already be waiting in the saved battle report.
         // Resolve kill events first, as in battle_settlement.js.
-        if (Data.Extra.Interludes.Count>0)
-            P.Queue.InsertRange(0,Effects.Fallen.Select(i=>"enemy_defeated|"+Data.Foes[i].Key)
-                .Where(Data.Extra.Interludes.ContainsKey));
+        var queue=new List<string>();
+        // A scripted duel does not itself generate a map encounter.
+        if (P.Story.Graph?.Fight is null)
+            foreach (int index in Effects.Fallen.Distinct())
+                if (Data.Triggers.TryGetValue("enemy_encounter|"+Chapter.EncounterKey(Data.Foes[index].Key),out var stories))
+                    queue.AddRange(stories);
+        foreach (int index in Effects.Fallen)
+        {
+            string when="enemy_defeated|"+Data.Foes[index].Key;
+            if (Data.Extra.Interludes.ContainsKey(when)) queue.Add(when);
+            if (Data.Triggers.TryGetValue("enemy_defeated|"+Chapter.EncounterKey(Data.Foes[index].Key),out var hooks)) queue.AddRange(hooks);
+        }
+        P.Queue.InsertRange(0,queue);
+    }
+
+    private void AfterVictory(Report report)
+    {
+        QueueVictories();
         var key = Data.Foes[report.Monster].Key;
         if (key == "dark_mage") Schedule("zeras");
         if (key == "shadow_knight") Schedule("mordred_win");
@@ -489,13 +534,14 @@ public sealed partial class Adventure
 
     private void CompleteGrowth(int promoted)
     {
-        if (promoted==2 && Data.Extra.Interludes.Count==0) S.Stage=Stage.Growth;
+        if (promoted==2 && !Map.Scenes.ContainsKey("level_2")) S.Stage=Stage.Growth;
         else PlayQueue(Stage.Village);
     }
 
     private void ScheduleGrowth(int promoted)
     {
-        if (promoted==2 && Data.Extra.Interludes.Count>0) Schedule("level_2");
+        if (promoted==2 && Map.Scenes.ContainsKey("level_2")) Schedule("level_2");
+        if (promoted>0) TriggerGraph("level_up|"+promoted);
         if (promoted>=6) TriggerInterlude("level_up|"+promoted);
         if (promoted is >= 3 and <= 18 && promoted != 9) Schedule("level_" + promoted);
         if (promoted >= 20 && Map.Scenes.ContainsKey("level_"+promoted)) Schedule("level_"+promoted);

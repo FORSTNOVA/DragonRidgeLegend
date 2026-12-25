@@ -29,6 +29,8 @@ async function check(){
     assert.match(zh(result.NpcDialogue.npc_talk_hans.defaultTextKey),/灰狼/);
     assert.match(zh(result.DialogueConfig.dialogue_elder_gives_sword.textKey),/前爪/);
     assert.equal(zh(result.QuestConfig.quest_prologue.nameKey),"林边的脚印");
+    assert.equal(result.LocalText_en[result.QuestConfig.quest_prologue.nameKey].en,"Tracks at the Forest Edge");
+    assert.equal(result.LocalText_en[result.WeaponConfig.weapon_ash.nameKey].en,"Ash Spear");
     const patrol=path.resolve(dir,"../PatrolMod");
     const sample=file=>JSON.parse(fs.readFileSync(path.join(patrol,file),"utf8"));
     window.gameAPI.listMods=async()=>[{name:"PatrolMod",manifest:sample("mod.manifest.json")}];
@@ -165,8 +167,83 @@ async function check(){
     battle.startEncounter(0,"woods","ashford");
     assert.deepEqual(Array.from(battle.currentEnemies,e=>e.hp),[47,40]);
     console.log("PASS original ConfigLoader + BattleSystem, PatrolMod ranks, legacy weights and split slime stats");
+    const beacon=file=>JSON.parse(fs.readFileSync(path.join(dir,"../BeaconMod",file),"utf8"));
+    window.gameAPI.listMods=async()=>[{name:"BeaconMod",manifest:beacon("mod.manifest.json")}];
+    window.gameAPI.getModConfig=async(name,file)=>{
+        assert.equal(name,"BeaconMod");
+        return beacon(path.join("config",file));
+    };
+    await mods.init();
+    cfg.configs=await mods.applyOverrides(baseline);
+    const engine=window.StoryEng, skills=window.SkillSys;
+    // Electron auto-registers eight stories. Exercise its actual node traversal
+    // with the additional tables explicitly registered from ConfigLoader.
+    engine.stories.story_beacon=cfg.getById("Story_Beacon","story_beacon");
+    engine.stories.scenario_wake=cfg.getById("Scenario_Wake","scenario_wake");
+    const river=engine.startStory("story_beacon");
+    assert.equal(river.type,"cutscene");
+    assert.equal(river.duration,"0");
+    const hans=engine.advance(river.next), choices=engine.advance(hans.next).choices;
+    assert.equal(hans.speaker,"npc_hans");
+    for(const [language,label] of [["zh-CN","渡灯人"],["en","The Last Ferryman"]]){
+        cfg.locale=language;
+        await cfg.loadLocText();
+        assert.equal(cfg.get(engine.activeStory.nameKey),label);
+    }
+    assert.equal(cfg.get(choices[0].textKey),"Light the bow lantern");
+    assert.equal(choices.length,3);
+    const light=engine.advance(choices[0].next), lesson=engine.advance(light.next);
+    assert.equal(lesson.action.split("|")[1],"skill_lantern");
+    const duel=engine.advance(engine.advance(lesson.next).next);
+    assert.equal(duel.type,"battle");
+    const wisp=battle.startScriptedBattle(duel.enemyKey);
+    assert.deepEqual([wisp.key,wisp.name,wisp.hp,wisp.def],["river_wisp","Lost Wisp",64,6]);
+    const finalNode=engine.advance(engine.advance(duel.next).next);
+    assert.equal(engine.startStory(finalNode.nextStory).type,"condition");
+    const lantern=skills.getSkillDef("skill_lantern");
+    assert.equal(lantern.targetTag,"pierce");
+    assert.equal(skills._getEnergyCost(lantern),20);
+    assert.equal(skills.getEffectiveSkillDef(lantern.key,{skills:["skill_lantern_ii"]}).key,"skill_lantern_ii");
+    const program=skills.getSkillEffect(lantern.effectKey);
+    assert.deepEqual(program.steps.map(s=>s.op),["shatter","hit","burn","drain"]);
+    assert.equal(cfg.getById("SkillCinematicConfig",lantern.key).file,"skill_last_stand.mp4");
+    console.log("PASS original ConfigLoader/StoryEngine graph links, scripted enemy, localization, skill and effect lookups");
+    // The same fixture is executed by GraphCases. Keep the original engine
+    // and StoryUI code, supplying only the DOM surface its dialogue needs.
+    const raw=JSON.parse(fs.readFileSync(path.resolve(__dirname,"Fixtures/Story_Drift.json"),"utf8")).drift;
+    const shown=[],clicks=new Set();
+    const box={style:{},addEventListener(event,fn){assert.equal(event,"click");clicks.add(fn)},
+        removeEventListener(event,fn){assert.equal(event,"click");assert.ok(clicks.delete(fn))}};
+    const choicesBox={};
+    const document={getElementById(id){
+        assert.ok(id==="dialog-box"||id==="dialog-choices");
+        return id==="dialog-box"?box:choicesBox;
+    }};
+    window.DRL=context.DRL;
+    window.Renderer={setStory(html){shown.push(html)}};
+    vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,"../../src/ui/story_ui.js"),"utf8"),
+        {...context,document},{timeout:1000});
+    const player=window.StoryUI;
+    engine.stories.drift=raw;
+    cfg.locale="zh-CN";
+    await cfg.loadLocText();
+    assert.ok(player.play(engine.startStory("drift")));
+    assert.equal(player._queue.length,1);
+    assert.equal(shown.length,0);
+    battle.endBattle();
+    player.flushQueue();
+    assert.equal(shown[0],raw.nodes.road.text);
+    assert.equal(clicks.size,1);
+    [...clicks][0]();
+    assert.ok(shown[1].endsWith(raw.nodes.sign.text));
+    assert.ok(shown[1].includes("艾伦长老"));
+    assert.equal(clicks.size,1);
+    [...clicks][0]();
+    assert.equal(clicks.size,0);
+    assert.equal(player._active,false);
+    console.log("PASS original StoryUI inline text, absent/empty choices, named dialogue and terminal line");
     await mods.init(true);
     assert.equal(Object.keys(await mods.applyOverrides({})).length,0);
-    console.log("PASS original ModManager accepted the packaged nine-table expansion and safe mode");
+    console.log("PASS original ModManager accepted the packaged ten-table expansion and safe mode");
 }
 check();

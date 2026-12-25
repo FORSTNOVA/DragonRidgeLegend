@@ -1,0 +1,95 @@
+{
+  "eff_lantern": {
+    "effectKey": "eff_lantern",
+    "type": "sequence",
+    "sfxKey": "sfx_crit",
+    "vfxKey": "vfx_heavy_strike",
+    "steps": [
+      {
+        "op": "shatter",
+        "percent": 0.5,
+        "duration": 2
+      },
+      {
+        "op": "hit",
+        "multiplier": 1.25,
+        "hits": 2
+      },
+      {
+        "op": "burn",
+        "when": "flag|beacon_lit",
+        "duration": 2,
+        "percent": 0.08
+      },
+      {
+        "op": "drain",
+        "when": "flag|beacon_song",
+        "percent": 0.3
+      }
+    ]
+  },
+  "eff_lantern_ii": {
+    "effectKey": "eff_lantern_ii",
+    "type": "sequence",
+    "sfxKey": "sfx_crit",
+    "vfxKey": "vfx_heavy_strike",
+    "steps": [
+      {
+        "op": "shatter",
+        "percent": 0.5,
+        "duration": 2
+      },
+      {
+        "op": "hit",
+        "multiplier": 1.25,
+        "hits": 3
+      },
+      {
+        "op": "burn",
+        "when": "flag|beacon_lit",
+        "duration": 2,
+        "percent": 0.08
+      },
+      {
+        "op": "drain",
+        "when": "flag|beacon_song",
+        "percent": 0.3
+      }
+    ]
+  },
+  "eff_anchor": {
+    "type": "sequence",
+    "sfxKey": "sfx_heal",
+    "vfxKey": "vfx_blessing",
+    "steps": [
+      {
+        "op": "cleanse"
+      },
+      {
+        "op": "heal",
+        "percent": 0.2
+      },
+      {
+        "op": "shield",
+        "percent": 0.25
+      }
+    ]
+  },
+  "eff_tide": {
+    "type": "sequence",
+    "sfxKey": "sfx_skill",
+    "vfxKey": "vfx_whirlwind",
+    "steps": [
+      {
+        "op": "hit",
+        "multiplier": 1.1
+      },
+      {
+        "op": "hit",
+        "when": "target_hp_below|0.5",
+        "multiplier": 1.4,
+        "ignoreDefPercent": 1
+      }
+    ]
+  }
+}

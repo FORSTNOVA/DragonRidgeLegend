@@ -15,9 +15,9 @@ public partial class Main
     {
         _locked = true;
         var picker = new FileDialog {
-            Name = "OriginalFile", Title = "选择原版存档 · Saves 下的 save.json 或浏览器导出文件",
+            Name = "OriginalFile", Title = Localize("选择原版存档 · Saves 下的 save.json 或浏览器导出文件"),
             Access = FileDialog.AccessEnum.Filesystem, FileMode = FileDialog.FileModeEnum.OpenFile,
-            Filters = ["*.json, *.json.bak ; 原版存档"], Exclusive = true
+            Filters = [Localize("*.json, *.json.bak ; 原版存档")], Exclusive = true
         };
         AddChild(picker);
         var saves = Path.Combine(OS.GetEnvironment("APPDATA"),"dragon-ridge-legend","Saves");
@@ -42,7 +42,7 @@ public partial class Main
         catch (Exception error) when (SaveError(error))
         {
             GD.PushError($"DRL_IMPORT_FAIL {file}: {error}");
-            Confirm("无法导入存档","没有写入任何进度。请检查文件和模组。\n"+Shorten(error.Message,32),
+            Confirm("无法导入存档","没有写入任何进度。请检查文件和模组。\n"+Shorten(Localize(error.Message),English ? 88 : 32),
                 "重新选择",SelectOriginal,()=>OpenCabinet(false),"返回");
             return;
         }

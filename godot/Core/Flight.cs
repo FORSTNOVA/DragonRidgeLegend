@@ -9,6 +9,7 @@ public sealed class Hatchling
     public required int Health { get; set; }
     public int Bleed { get; set; }
     public int Shatter { get; set; }
+    public Wounds Wounds { get; set; }=new();
 }
 
 public sealed partial class Adventure
@@ -21,7 +22,7 @@ public sealed partial class Adventure
     public bool Airborne => Escorted && Effects.Phase == 2;
     public string EscortHealth => string.Join(" · ", Dragon.Guards.Select(l => l.Health));
     public int GuardDefense(int index) => DefenseOf(Dragon.Guards[index]);
-    private int DefenseOf(Hatchling guard) => EffectiveDefense(Lizard.Defense, guard.Shatter, false);
+    private int DefenseOf(Hatchling guard) => guard.Wounds.Reduce(EffectiveDefense(Lizard.Defense, guard.Shatter, false));
     private int MeleeDefense(int index) => Airborne ? GuardDefense(index) : EnemyDefense;
     public bool AimAtEscort(Move move, string actor, bool rear) =>
         Airborne ? !rear && HitOne(move,actor) : rear;
@@ -52,6 +53,7 @@ public sealed partial class Adventure
         Battle.Health -= carried;
         Effects.Excess -= carried;
         Effects.Shatter = Effects.Bleed = 0;
+        Effects.Wounds=new();
         Battle.Log = $"魔龙飞至后排，前方有 {Dragon.Guards.Count} 只火蜥蜴。用旋风斩或远程技能打击后排！";
     }
 
@@ -65,7 +67,7 @@ public sealed partial class Adventure
         }
     }
 
-    private void HitEscorts(Hatchling[] guards, Move move, string actor, int damage, int index, ref string log)
+    private void HitEscorts(Hatchling[] guards, Move move, string actor, int damage, int index, CastResult? cast, TurnEvents events, ref string log)
     {
         bool all = Sweeps(move) || actor == "lina";
         int hits = 0, losses = 0;
@@ -73,9 +75,11 @@ public sealed partial class Adventure
         {
             var guard = guards[i];
             int hit = all || i == index ? damage : 0;
-            if (Sweeps(move) && i > 0)
+            if (cast!=null) hit=cast.Against(guard.Wounds);
+            else if (Sweeps(move) && i > 0)
                 hit = Hit(move,Power(move,"damageMultiplier"), DefenseOf(guard));
-            if (move == Move.Wheel && (all || i == index && damage > 0)) guard.Bleed += Duration(move, "debuffDuration");
+            hit+=HurtOverTime(guard.Wounds,Lizard,events,ref log);
+            if (cast==null && move == Move.Wheel && (all || i == index && damage > 0)) guard.Bleed += Duration(move, "debuffDuration");
             if (guard.Bleed > 0)
             {
                 hit += Math.Max(1, (int)(Lizard.Hp * AilmentRate));

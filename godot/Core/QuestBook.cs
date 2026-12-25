@@ -9,15 +9,18 @@ public record QuestPage(string Name,string Brief,string Source,string State,bool
 
 public sealed partial class Adventure
 {
+    private int LatestLead => Data.Extra.Leads.Keys.Where(k=>k>0 && k<=S.Level).DefaultIfEmpty(0).Max();
+    private bool TrackingStoryQuest(int lead) => P.Story.Quest.Length>0 && P.Story.AssignedAt>=lead;
+
     public QuestPage[] QuestPages()
     {
         var tasks = Map.Quests.Concat(Data.Extra.Requests).ToArray();
         var indices = tasks.Select((q,i) => (q.Key,i)).ToDictionary(t => t.Key,t => t.i);
         var leads = Data.Extra.Leads;
-        int level = leads.Keys.Where(k => k > 0 && k <= S.Level).DefaultIfEmpty(0).Max();
+        int level = LatestLead;
         string goal;
         if (Flag("game_completed")) goal = leads.TryGetValue(0,out var ending) ? ending : "quest_game_completed";
-        else if (P.Story.Quest!="" && P.Story.AssignedAt>=level) goal=P.Story.Quest;
+        else if (TrackingStoryQuest(level)) goal=P.Story.Quest;
         else if (level != 0) goal = leads[level];
         else goal = S.Stage == Stage.Opening ? "quest_prologue" : "quest_forest_start";
 

@@ -13,7 +13,7 @@ public static partial class Mods
         var options=data["Extra"]!;
         var links=options["Effects"]!.AsObject();
         var limited=options["Once"]!.AsArray().Select(n=>(string)n!).ToHashSet();
-        foreach (var entry in entries.Values.Where(e=>e.Table=="SkillConfig"))
+        foreach (var entry in entries.Values.Where(e=>e.Table=="SkillConfig" && map.Tables[e.Table].ContainsKey(e.Id)))
         {
             var row=entry.Value.AsObject();
             bool cost=row.ContainsKey("energyCost");
@@ -36,7 +36,10 @@ public static partial class Mods
         }
         options["Once"]=new JsonArray(limited.Order(StringComparer.Ordinal).Select(s=>(JsonNode)s).ToArray());
 
-        foreach (var entry in entries.Values.Where(e=>e.Table=="SkillEffects"))
+        var added=options["Arts"]!.AsObject().Where(p=>(string)p.Value!["Category"]!!="passive")
+            .Select(p=>(string)p.Value!["Effect"]!).ToHashSet();
+        foreach (var entry in entries.Values.Where(e=>e.Table=="SkillEffects" && !IsSequence(e) &&
+            (!added.Contains(e.Id) || links.Any(p=>JsonNode.DeepEquals(p.Value,e.Id)))))
         {
             if (entry.Value is not JsonObject row) throw new InvalidDataException($"Expected an effect in {entry.Origin}.");
             var known=map.Tables[entry.Table].TryGetValue(entry.Id,out var def);
@@ -70,6 +73,12 @@ public static partial class Mods
     private static void LearnEarly(JsonObject data,Entry lesson,string id,int level)
     {
         // An additional LevelCurve grant cannot postpone a SkillConfig unlock.
+        if (data["Extra"]!["Arts"]![id] is JsonObject added)
+        {
+            if ((bool)added["StoryOnly"]!) throw new InvalidDataException($"Story skill {id} cannot be granted by {lesson.Origin}.");
+            added["Level"]=Math.Min(level,(int)added["Level"]!);
+            return;
+        }
         foreach (var (_,ranks) in data["Skills"]!.AsObject())
         {
             var steps=ranks!.AsArray();
@@ -91,13 +100,19 @@ public static partial class Mods
         var effects = map.Tables["SkillEffects"];
         ReadSkillRules(data,map,entries);
         foreach (string key in new[]{"skill_armor_break","skill_vital_strike","skill_legend_strike"})
-            if ((string)data["Extra"]!["Targets"]![key]! == "aoe")
+            if (data["Extra"]!["Programs"]![key]==null && (string)data["Extra"]!["Targets"]![key]! == "aoe")
                 throw new InvalidDataException($"SkillConfig/{key} requires a single target.");
-        var used = new HashSet<string>();
+        var used = data["Extra"]!["Arts"]!.AsObject().Where(p=>(string)p.Value!["Category"]!!="passive")
+            .Select(p=>(string)p.Value!["Effect"]!).ToHashSet();
         foreach (var (skill, node) in data["Extra"]!["Effects"]!.AsObject())
         {
             string reference = (string)node!;
             string original = (string)map.Tables["SkillConfig"][skill].Source["effectKey"]!;
+            if (data["Extra"]!["Programs"]![skill]!=null)
+            {
+                used.Add(reference);
+                continue;
+            }
             if (reference == original) continue;
             var binding = effects[original];
             var link = entries["SkillConfig/" + skill];
