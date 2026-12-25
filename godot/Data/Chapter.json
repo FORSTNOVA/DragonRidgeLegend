@@ -1,4 +1,10 @@
 {
+  "Cover": {
+    "Title": "龙脊传说",
+    "English": "Dragon Ridge Legend",
+    "Subtitle": "一个少年，一把剑，一段成为英雄的旅程——"
+  },
+  "ElenaChance": 0.3,
   "Opening": [
     {
       "Voice": "旁白",
@@ -920,7 +926,13 @@
     "Health": 50,
     "Attack": 5,
     "Gold": 30,
-    "Potions": 3
+    "Potions": 3,
+    "Level": 1,
+    "Experience": 0,
+    "Unarmed": "拳头",
+    "Unarmored": "破布衣",
+    "BaseXp": 50,
+    "XpStep": 40
   },
   "ForestCost": 2,
   "InnCost": 30,
@@ -3259,6 +3271,7 @@
     "Armor": [
       {
         "Id": "armor_1",
+        "Key": "armor_leather_vest",
         "Name": "皮革背心",
         "Description": "猎人常用的轻便护甲。",
         "Price": 35,
@@ -3266,6 +3279,7 @@
       },
       {
         "Id": "armor_2",
+        "Key": "armor_chainmail",
         "Name": "铁锁甲",
         "Description": "铁环编织的锁子甲，提供坚实的防护。",
         "Price": 150,
@@ -3273,6 +3287,7 @@
       },
       {
         "Id": "armor_3",
+        "Key": "armor_plate",
         "Name": "钢板甲",
         "Description": "厚重的精钢板甲，刀枪不入。",
         "Price": 350,
@@ -3280,6 +3295,7 @@
       },
       {
         "Id": "armor_4",
+        "Key": "armor_dragon_scale",
         "Name": "龙鳞铠甲",
         "Description": "用龙鳞打造的传奇铠甲，轻如羽翼坚如龙鳞。",
         "Price": 800,
@@ -3289,6 +3305,7 @@
     "Weapons": [
       {
         "Id": "weapon_1",
+        "Key": "weapon_wooden_sword",
         "Name": "木质训练剑",
         "Description": "艾伦长老年轻时的训练剑，虽然简陋却承载着期望。",
         "Price": 35,
@@ -3296,6 +3313,7 @@
       },
       {
         "Id": "weapon_2",
+        "Key": "weapon_iron_sword",
         "Name": "铁制长剑",
         "Description": "铁匠汉斯精心锻造的利剑，削铁如泥。",
         "Price": 150,
@@ -3303,6 +3321,7 @@
       },
       {
         "Id": "weapon_3",
+        "Key": "weapon_steel_sword",
         "Name": "精钢战剑",
         "Description": "用上等精钢打造，曾是王国精锐士兵的标配。",
         "Price": 350,
@@ -3310,6 +3329,7 @@
       },
       {
         "Id": "weapon_4",
+        "Key": "weapon_hero_blade",
         "Name": "英雄之刃",
         "Description": "传说中的英雄佩剑，剑身上铭刻着古老的符文。",
         "Price": 800,

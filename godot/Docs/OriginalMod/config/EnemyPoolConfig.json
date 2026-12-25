@@ -1,0 +1,40 @@
+{
+  "woods": {
+    "poolKey": "woods",
+    "nameKey": "pool_name_woods",
+    "formations": [
+      {
+        "formationId": "woods_slime",
+        "weight": 40,
+        "front": [
+          "shadow_slime"
+        ],
+        "back": []
+      },
+      {
+        "formationId": "woods_boar",
+        "weight": 35,
+        "front": [
+          "forest_boar"
+        ],
+        "back": []
+      },
+      {
+        "formationId": "woods_scout",
+        "weight": 25,
+        "front": [
+          "goblin_scout"
+        ],
+        "back": []
+      },
+      {
+        "formationId": "ash_guard",
+        "weight": 24,
+        "front": [
+          "ash_wolf"
+        ],
+        "back": []
+      }
+    ]
+  }
+}

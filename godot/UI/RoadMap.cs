@@ -209,6 +209,12 @@ public partial class Main
                 () => selectTown(townIndex), isSelected, 18, true, TownHotkeys[i]);
 
             Control inner = Surface(btn, 0, 0, townW, townH);
+            if (_art.TryGetValue("zones/"+_game.Map.Towns[i].Key+"_card",out var card))
+            {
+                var backdrop=Image(inner,card,1,1,townW-2,townH-2);
+                backdrop.StretchMode=TextureRect.StretchModeEnum.KeepAspectCovered;
+                backdrop.Modulate=new Color(1,1,1,.32f);
+            }
             if (isSelected)
             {
                 inner.Draw += () =>

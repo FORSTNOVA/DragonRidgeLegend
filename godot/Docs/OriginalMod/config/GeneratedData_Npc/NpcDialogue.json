@@ -1,0 +1,10 @@
+{
+  "npc_talk_hans": {
+    "npcKey": "npc_hans",
+    "defaultTextKey": "oak_greeting",
+    "conditionalDialogues": {
+      "obtained_hero_blade": "dialogue_hans_hero_blade_owned",
+      "hero_level_4": "dialogue_hans_level4"
+    }
+  }
+}

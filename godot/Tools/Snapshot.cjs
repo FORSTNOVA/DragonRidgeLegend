@@ -20,7 +20,11 @@ const hero=Object.fromEntries(Object.values(d("HeroConfig")).map(t=>[t.key,t.val
 const moves=Object.values(d("ActivityConfig"));
 const activity=(id)=>moves.find(t=>t.key===id);
 const inn = d("InnConfig").inn_boar_rest;
+const elena=read("GeneratedData_Npc/NpcSchedule").schedule_elena.schedule;
+if(!/^woods\|random\|[\d.]+\|cavern\|always\|peak\|always$/.test(elena))throw Error("Unexpected Elena schedule");
 const chapter={
+    Cover:{Title:text("game_title"),English:read("GeneratedData_Loc/LocalText_en").game_title.en,Subtitle:text("game_subtitle")},
+    ElenaChance:+elena.split("|")[2],
     Opening:story("cinematic_intro_01 cinematic_intro_02 cinematic_intro_03 cinematic_intro_04 dialogue_elder_gives_sword_text dialogue_elder_quote_start_text dialogue_elder_forest_advice_text narrative_departure_village"),
     Forest:story("narrative_forest_first_entry narrative_forest_first_hint"),
     Growth:story("narrative_level2_growth dialogue_elder_level2_text dialogue_elder_forest_continue_text"),
@@ -30,7 +34,9 @@ const chapter={
         return {Key:key,Weight:f.weight,Name:t.name,Hp:t.hp,Attack:t.atk,Defense:t.def,Experience:t.xp,GoldMin:t.gold[0],GoldMax:t.gold[1],Special:t.special,Story:t.story,Frame:frames[key]};
     }),
     Levels:Object.values(d('LevelCurve')).map(t=>({Title:t.titleKey?text(t.titleKey):"",Experience:+t.xpRequired,Health:+t.hpGain,Attack:+t.atkGain,Defense:+t.defGain})),
-    Hero:{Name:hero.heroName,Health:+hero.heroBaseHp,Attack:+hero.heroBaseAtk,Gold:+hero.heroStartGold,Potions:+hero.heroStartPotions},
+    Hero:{Name:hero.heroName,Health:+hero.heroBaseHp,Attack:+hero.heroBaseAtk,Gold:+hero.heroStartGold,Potions:+hero.heroStartPotions,
+        Level:+hero.heroStartLevel,Experience:+hero.heroStartXp,Unarmed:hero.unarmedWeaponName,Unarmored:hero.unarmedArmorName,
+        BaseXp:parameters.baseXpNeeded,XpStep:parameters.xpPerLevelIncrease},
     ForestCost:+activity("act_explore_woods").costAP,InnCost:+inn.baseCost, InnStep:+inn.costPerLevel, InnCap:+inn.maxCost,
     PotionCost:parameters.potionCost,PotionLimit:parameters.maxPotions,DefenseBonus:parameters.defendExtraDef,
     EnergyStart:parameters.energyStart, EnergyCost:parameters.energyCostActive, EnergyGain:parameters.energyGainOnAttack,

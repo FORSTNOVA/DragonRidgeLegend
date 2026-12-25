@@ -11,6 +11,45 @@ public partial class Main
 {
     private bool _testPack;
 
+    private async Task CheckOriginalMod()
+    {
+        _testSeed=1499;
+        await Frame();
+        Require(_variant.Length==16 && _art.Count==5 && _data.Foes.Length==43 &&
+            _data.Opening[4].Body.Contains("前爪") && _data.World.Quests[0].Name=="林边的脚印","original data pack");
+        await Press("New","TrialRules");
+        await Press("Standard","Story");
+        await Press("Skip","Village");
+        await Press("ShopGear","Armory");
+        await Press("WeaponNext","Armory");
+        await Press("ArmorNext","Armory");
+        Require(_game.Greeting("hans").Contains("灰狼") && !_buttons.ContainsKey("Blade"),"second shelf and dialogue");
+        await Capture("AddedStock");
+        await Press("Weapons","Armory");
+        await Shortcut(Key.Right,"Armory");
+        Require(_page.GetChildren().OfType<TextureRect>().Any(i=>i.Texture==_art["weapons/ash"]),"weapon icon");
+        await Shortcut(Key.Left,"Armory");
+        await Press("WeaponNext","Armory");
+        await Press("Weapon4","Village");
+        await Press("ShopGear","Armory");
+        await Press("Remedies","Armory");
+        Require(_page.GetChildren().OfType<TextureRect>().Any(i=>i.Texture==_art["npc/npc_martha"]),"Martha portrait");
+        await Press("Armors","Armory");
+        await Shortcut(Key.Right,"Armory");
+        await Press("Armor5","Village");
+        Require(_game.WeaponBonus==4 && _game.ArmorBonus==1 && Hero.Gold==4,"gear stats");
+        await Press("Explore","Destination");
+        await Press("Depart","Story");
+        await Press("Skip","Battle");
+        await Reload("Battle");
+        Require(_game.Foe.Key=="ash_wolf" && _game.Battle.Health==24 &&
+            ((TextureRect)_page.GetChild(0)).Texture==_art["res://Art/Whisper.png"] &&
+            ((AtlasTexture)_opponent.GetChildren().OfType<TextureRect>().Single().Texture).Atlas==_art["enemies/ash_wolf"],
+            "new foe and original battle art after reload");
+        Require(_mainSave.EndsWith("."+_variant+".json",StringComparison.Ordinal),"isolated original package slot");
+        GD.Print("DRL_ORIGINAL_MOD_PASS 9 tables, 5 images, two stock pages, new gear, dialogue, creature and reload");
+    }
+
     private async Task CheckExtensions()
     {
         await Frame();

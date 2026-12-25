@@ -25,8 +25,9 @@ public sealed partial class Adventure
     public string Greeting(string key)
     {
         bool Match(string f) => f.StartsWith('!') ? !Flag(f[1..]) : Flag(f);
+        int storyLevel=Math.Min(S.Level,Data.Levels.Length);
         return Data.Guild.Greetings[key].First(l =>
-            S.Level >= l.Minimum && S.Level <= l.Maximum && l.Flags.All(Match)).Body;
+            storyLevel >= l.Minimum && storyLevel <= l.Maximum && l.Flags.All(Match)).Body;
     }
 
     public Topic[] Topics(string key)

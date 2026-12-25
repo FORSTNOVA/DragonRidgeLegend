@@ -15,10 +15,11 @@ public partial class Main
         Corners(26, 26, 1388, 758, 53);
         var saved = Path.Exists(_save);
         Emblem(315, 102, 108);
-        Center("龙脊传说", 44, 152, 542, 116, 96, new Color("fff0c6"), true);
-        Center("D R A G O N    R I D G E    L E G E N D", 30, 272, 570, 30, 17, Amber, true);
+        Center(_data.Cover.Title, 44, 152, 542, 116, Math.Min(96,520/_data.Cover.Title.Length), new Color("fff0c6"), true);
+        var latin=string.Join(" ",_data.Cover.English.ToUpperInvariant().ToCharArray());
+        Center(latin, 30, 272, 570, 30, Math.Min(17,820/latin.Length), Amber, true);
         Divider(114, 326, 402);
-        Center("黎 明 守 夜     ·     龙 之 契 约", 35, 340, 560, 38, 21, Cream, true);
+        Center(_data.Cover.Subtitle, 35, 340, 560, 38, 21, Cream, true);
         void NewRun()
         {
             if (saved)
@@ -39,7 +40,7 @@ public partial class Main
         int bottom = saved ? 642 : 616;
         Btn("Options", "设置", 159, bottom, 148, extraH, () => Options(false), false, 19, true, Key.O);
         Btn("Exit", "退出", 323, bottom, 148, extraH, QuitGame, false, 19, true, Key.Escape);
-        Type("四季篇    /    " + ProjectSettings.GetSetting("application/config/version").AsString(), 57, 735, 410, 30, 17, new Color("d7cdb9"));
+        Type("归档篇    /    " + ProjectSettings.GetSetting("application/config/version").AsString(), 57, 735, 410, 30, 17, new Color("d7cdb9"));
         if (_variant != "") Type("模组进度    /    " + _variant, 460, 735, 520, 30, 16, Mint, H.Center);
         if (_safeMode) Type("安全模式", 460, 735, 520, 30, 16, Amber, H.Center);
         if (_devtools) Type("开发档   ·   城镇和战斗按 ` 打开控制台", 914, 735, 342, 30, 16, Amber, H.Right);

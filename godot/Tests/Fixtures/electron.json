@@ -1,0 +1,2097 @@
+[
+  {
+    "hero": {
+      "name": "里奥",
+      "level": 1,
+      "xp": 0,
+      "gold": 30,
+      "maxHp": 57,
+      "hp": 50,
+      "baseAtk": 8,
+      "baseDef": 1,
+      "weaponKey": null,
+      "armorKey": null,
+      "potions": 3,
+      "skills": [],
+      "passives": [],
+      "talents": [],
+      "atkBuff": 0,
+      "stunTurns": 0,
+      "poisonTurns": 0,
+      "bleedTurns": 0,
+      "blessingStacks": 0,
+      "defDebuff": 0,
+      "defDebuffPct": 0,
+      "defDebuffTurns": 0,
+      "defBuff": 0,
+      "_deathSaveUsed": false,
+      "rallyStacks": 0,
+      "_combatShield": 0,
+      "_awakeningTurns": 0,
+      "_awakeningAtkBuff": 0,
+      "_awakeningDefBuff": 0,
+      "_awakeningCdAccel": 0,
+      "stats": {
+        "STR": 5,
+        "INT": 5,
+        "CHA": 5,
+        "CON": 5,
+        "WIL": 5,
+        "AGI": 5
+      },
+      "row": "front",
+      "_curveGainHp": 0,
+      "_curveGainAtk": 0,
+      "_curveGainDef": 0,
+      "_talentGoldSpent": 0,
+      "_respecUsed": false,
+      "_boostTrainUsed": 0,
+      "_boostTrainWeek": 0
+    },
+    "storyState": {
+      "intro_shown": false,
+      "woods_entered": false,
+      "cavern_entered": false,
+      "peak_entered": false,
+      "boulder_mines_entered": false,
+      "boulder_pass_entered": false,
+      "luminara_plains_entered": false,
+      "luminara_ruins_entered": false,
+      "capital_road_entered": false,
+      "capital_underground_entered": false,
+      "eastern_wilds_entered": false,
+      "dragon_shrine_entered": false,
+      "dream_realm_entered": false,
+      "forest_cleared": false,
+      "cavern_cleared": false,
+      "met_elena": false,
+      "met_mordred": false,
+      "met_adrian": false,
+      "met_isabel": false,
+      "met_merlin": false,
+      "met_edmond": false,
+      "met_silas": false,
+      "met_lyra": false,
+      "met_cassandra": false,
+      "met_lilian": false,
+      "met_oldethan": false,
+      "met_elsa": false,
+      "met_said": false,
+      "met_lucius": false,
+      "met_crow": false,
+      "met_ernest": false,
+      "met_cecilia": false,
+      "met_augustus": false,
+      "met_sera": false,
+      "met_ironheart": false,
+      "met_ivy": false,
+      "met_gabriel": false,
+      "met_kingordwin": false,
+      "met_king_reynard": false,
+      "defeated_mordred": false,
+      "defeated_zeras": false,
+      "defeated_shadow_whelp": false,
+      "defeated_void_voice": false,
+      "defeated_wild_guardian": false,
+      "defeated_ancient_dragon_golem": false,
+      "boss_defeated": false,
+      "game_completed": false,
+      "obtained_hero_blade": false,
+      "blade_awakened": false,
+      "dragon_contract": false,
+      "shadow_council_exposed": false,
+      "edmond_sacrificed": false,
+      "allen_sacrificed": false,
+      "netharion_purified": false,
+      "dream_of_dragon": false,
+      "dream_of_goddess": false,
+      "lilian_herb_quest": false,
+      "oldethan_prophecy": false,
+      "elsa_blessing": false,
+      "ancient_text_read": 0,
+      "dragon_scale_collected": 0,
+      "goddess_tear_obtained": false,
+      "shadow_memory_witnessed": false,
+      "hidden_boss_defeated": 0,
+      "cecilia_song_heard": false,
+      "boulder_town_unlocked": false,
+      "luminara_city_unlocked": false,
+      "capital_unlocked": false,
+      "elena_joined": false,
+      "mordred_joined": false,
+      "adrian_joined": false,
+      "focus_sword": false,
+      "focus_scholar": false,
+      "trusted_mordred": false,
+      "saved_village": false,
+      "pursued_dragon": false,
+      "corruption_1": false,
+      "corruption_2": false,
+      "corruption_final": false,
+      "final_destroy": false,
+      "final_absorb": false,
+      "final_purify": false,
+      "exam_failed_A": false,
+      "dragon_defeated": false,
+      "hans_line_stage4": false,
+      "mordred_line_stage4": false,
+      "eileen_line_stage3": false
+    },
+    "scheduleState": {
+      "year": 1,
+      "month": 3,
+      "week": 1,
+      "season": "spring",
+      "totalWeeks": 1,
+      "actionPoints": 10,
+      "patiencePoints": 3,
+      "mood": 100,
+      "fatigue": 0,
+      "darkValue": 0,
+      "careerPath": null,
+      "courseScores": {},
+      "talentPoints": 0,
+      "activitiesDone": [],
+      "firstScheduleWeek": true,
+      "tutorialCompleted": false,
+      "examResults": {},
+      "examUnlocks": {},
+      "examTrainingBonus": 0
+    },
+    "npcRelations": {},
+    "battleLog": [
+      {
+        "msg": "✨ 一段新的传说即将展开……艾尔德兰大陆的命运之轮开始转动。",
+        "cls": "story"
+      }
+    ],
+    "currentTown": "ashford",
+    "party": [],
+    "totalKills": 0,
+    "skillCDs": {},
+    "currentQuest": null,
+    "playTime": 0
+  },
+  {
+    "hero": {
+      "name": "里奥",
+      "level": 4,
+      "xp": 27,
+      "gold": 375,
+      "maxHp": 111,
+      "hp": 32,
+      "baseAtk": 14,
+      "baseDef": 4,
+      "weaponKey": "weapon_hero_blade",
+      "armorKey": "armor_chainmail",
+      "potions": 4,
+      "skills": [
+        "skill_power_strike",
+        "skill_whirlwind",
+        "skill_battle_cry"
+      ],
+      "passives": [],
+      "talents": [],
+      "atkBuff": 0,
+      "stunTurns": 0,
+      "poisonTurns": 0,
+      "bleedTurns": 0,
+      "blessingStacks": 2,
+      "defDebuff": 0,
+      "defDebuffPct": 0,
+      "defDebuffTurns": 0,
+      "defBuff": 0,
+      "_deathSaveUsed": false,
+      "rallyStacks": 0,
+      "_combatShield": 0,
+      "_awakeningTurns": 0,
+      "_awakeningAtkBuff": 0,
+      "_awakeningDefBuff": 0,
+      "_awakeningCdAccel": 0,
+      "stats": {
+        "STR": 24.5,
+        "INT": 5,
+        "CHA": 5,
+        "CON": 5,
+        "WIL": 5,
+        "AGI": 5
+      },
+      "row": "front",
+      "_curveGainHp": 30,
+      "_curveGainAtk": 6,
+      "_curveGainDef": 3,
+      "_talentGoldSpent": 0,
+      "_respecUsed": false,
+      "_boostTrainUsed": 0,
+      "_boostTrainWeek": 0
+    },
+    "storyState": {
+      "intro_shown": true,
+      "woods_entered": true,
+      "cavern_entered": false,
+      "peak_entered": false,
+      "boulder_mines_entered": false,
+      "boulder_pass_entered": false,
+      "luminara_plains_entered": false,
+      "luminara_ruins_entered": false,
+      "capital_road_entered": false,
+      "capital_underground_entered": false,
+      "eastern_wilds_entered": false,
+      "dragon_shrine_entered": false,
+      "dream_realm_entered": false,
+      "forest_cleared": true,
+      "cavern_cleared": false,
+      "met_elena": false,
+      "met_mordred": false,
+      "met_adrian": false,
+      "met_isabel": false,
+      "met_merlin": false,
+      "met_edmond": false,
+      "met_silas": false,
+      "met_lyra": false,
+      "met_cassandra": false,
+      "met_lilian": false,
+      "met_oldethan": false,
+      "met_elsa": false,
+      "met_said": false,
+      "met_lucius": false,
+      "met_crow": false,
+      "met_ernest": false,
+      "met_cecilia": false,
+      "met_augustus": false,
+      "met_sera": false,
+      "met_ironheart": false,
+      "met_ivy": false,
+      "met_gabriel": false,
+      "met_kingordwin": false,
+      "met_king_reynard": false,
+      "defeated_mordred": false,
+      "defeated_zeras": false,
+      "defeated_shadow_whelp": false,
+      "defeated_void_voice": false,
+      "defeated_wild_guardian": false,
+      "defeated_ancient_dragon_golem": false,
+      "boss_defeated": false,
+      "game_completed": false,
+      "obtained_hero_blade": true,
+      "blade_awakened": false,
+      "dragon_contract": false,
+      "shadow_council_exposed": false,
+      "edmond_sacrificed": false,
+      "allen_sacrificed": false,
+      "netharion_purified": false,
+      "dream_of_dragon": false,
+      "dream_of_goddess": false,
+      "lilian_herb_quest": false,
+      "oldethan_prophecy": false,
+      "elsa_blessing": false,
+      "ancient_text_read": 0,
+      "dragon_scale_collected": 0,
+      "goddess_tear_obtained": false,
+      "shadow_memory_witnessed": false,
+      "hidden_boss_defeated": 0,
+      "cecilia_song_heard": false,
+      "boulder_town_unlocked": false,
+      "luminara_city_unlocked": false,
+      "capital_unlocked": false,
+      "elena_joined": false,
+      "mordred_joined": false,
+      "adrian_joined": false,
+      "focus_sword": false,
+      "focus_scholar": false,
+      "trusted_mordred": false,
+      "saved_village": false,
+      "pursued_dragon": false,
+      "corruption_1": false,
+      "corruption_2": false,
+      "corruption_final": false,
+      "final_destroy": false,
+      "final_absorb": false,
+      "final_purify": false,
+      "exam_failed_A": false,
+      "dragon_defeated": false,
+      "hans_line_stage4": false,
+      "mordred_line_stage4": false,
+      "eileen_line_stage3": false,
+      "_zoneClearedEnemies": {
+        "woods": [
+          "暗影史莱姆",
+          "地精斥候",
+          "暗影野猪"
+        ]
+      }
+    },
+    "scheduleState": {
+      "year": 1,
+      "month": 3,
+      "week": 4,
+      "season": "spring",
+      "totalWeeks": 4,
+      "actionPoints": 12,
+      "patiencePoints": 3,
+      "mood": 100,
+      "fatigue": 0,
+      "darkValue": 0,
+      "careerPath": null,
+      "courseScores": {
+        "combat": 6
+      },
+      "talentPoints": 0,
+      "activitiesDone": [],
+      "firstScheduleWeek": true,
+      "tutorialCompleted": false,
+      "examResults": {
+        "4": {
+          "grade": "D",
+          "passed": true,
+          "rewards": {
+            "unlocks": [
+              "woods_zone"
+            ],
+            "trainingBonus": 0.1,
+            "messages": [
+              "低语森林解锁！",
+              "训练效果永久+10%"
+            ]
+          }
+        }
+      },
+      "examUnlocks": {},
+      "examTrainingBonus": 0,
+      "npcInteractWeek": {}
+    },
+    "npcRelations": {},
+    "battleLog": [
+      {
+        "msg": "⚔ 获得了 <span style=\"color:#f0c060;\">英雄之刃</span>——初代勇者塞尔瓦托的佩剑！",
+        "cls": "level"
+      },
+      {
+        "msg": "✨ 一段新的传说即将展开……艾尔德兰大陆的命运之轮开始转动。",
+        "cls": "story"
+      }
+    ],
+    "currentTown": "ashford",
+    "party": [],
+    "totalKills": 14,
+    "skillCDs": {
+      "skill_whirlwind": 1
+    },
+    "currentQuest": null,
+    "playTime": 34
+  },
+  {
+    "hero": {
+      "name": "里奥",
+      "level": 13,
+      "xp": 0,
+      "gold": 375,
+      "maxHp": 342,
+      "hp": 319,
+      "baseAtk": 62,
+      "baseDef": 27,
+      "weaponKey": "weapon_hero_blade",
+      "armorKey": "armor_chainmail",
+      "potions": 4,
+      "skills": [
+        "skill_power_strike_ii",
+        "skill_whirlwind_ii",
+        "skill_armor_break",
+        "skill_battle_cry_ii",
+        "skill_legend_strike",
+        "skill_last_stand_ii"
+      ],
+      "passives": [
+        "passive_shield_block",
+        "passive_battle_instinct",
+        "passive_bloodlust"
+      ],
+      "talents": [
+        "str_t1_sword_mastery"
+      ],
+      "atkBuff": 0,
+      "stunTurns": 0,
+      "poisonTurns": 0,
+      "bleedTurns": 0,
+      "blessingStacks": 2,
+      "defDebuff": 0,
+      "defDebuffPct": 0,
+      "defDebuffTurns": 0,
+      "defBuff": 0,
+      "_deathSaveUsed": false,
+      "rallyStacks": 0,
+      "_combatShield": 0,
+      "_awakeningTurns": 0,
+      "_awakeningAtkBuff": 0,
+      "_awakeningDefBuff": 0,
+      "_awakeningCdAccel": 0,
+      "stats": {
+        "STR": 45,
+        "INT": 28,
+        "CHA": 12,
+        "CON": 51,
+        "WIL": 42,
+        "AGI": 36
+      },
+      "row": "front",
+      "_curveGainHp": 120,
+      "_curveGainAtk": 24,
+      "_curveGainDef": 12,
+      "_talentGoldSpent": 120,
+      "_respecUsed": false,
+      "_boostTrainUsed": 0,
+      "_boostTrainWeek": 0
+    },
+    "storyState": {
+      "intro_shown": true,
+      "woods_entered": true,
+      "cavern_entered": true,
+      "peak_entered": false,
+      "boulder_mines_entered": false,
+      "boulder_pass_entered": false,
+      "luminara_plains_entered": false,
+      "luminara_ruins_entered": true,
+      "capital_road_entered": false,
+      "capital_underground_entered": false,
+      "eastern_wilds_entered": false,
+      "dragon_shrine_entered": false,
+      "dream_realm_entered": false,
+      "forest_cleared": true,
+      "cavern_cleared": false,
+      "met_elena": true,
+      "met_mordred": false,
+      "met_adrian": false,
+      "met_isabel": false,
+      "met_merlin": false,
+      "met_edmond": false,
+      "met_silas": false,
+      "met_lyra": false,
+      "met_cassandra": false,
+      "met_lilian": false,
+      "met_oldethan": false,
+      "met_elsa": false,
+      "met_said": false,
+      "met_lucius": false,
+      "met_crow": false,
+      "met_ernest": false,
+      "met_cecilia": false,
+      "met_augustus": false,
+      "met_sera": false,
+      "met_ironheart": false,
+      "met_ivy": false,
+      "met_gabriel": false,
+      "met_kingordwin": false,
+      "met_king_reynard": false,
+      "defeated_mordred": false,
+      "defeated_zeras": true,
+      "defeated_shadow_whelp": true,
+      "defeated_void_voice": false,
+      "defeated_wild_guardian": false,
+      "defeated_ancient_dragon_golem": false,
+      "boss_defeated": false,
+      "game_completed": false,
+      "obtained_hero_blade": true,
+      "blade_awakened": true,
+      "dragon_contract": true,
+      "shadow_council_exposed": false,
+      "edmond_sacrificed": false,
+      "allen_sacrificed": false,
+      "netharion_purified": false,
+      "dream_of_dragon": true,
+      "dream_of_goddess": false,
+      "lilian_herb_quest": false,
+      "oldethan_prophecy": false,
+      "elsa_blessing": false,
+      "ancient_text_read": 3,
+      "dragon_scale_collected": 1,
+      "goddess_tear_obtained": false,
+      "shadow_memory_witnessed": false,
+      "hidden_boss_defeated": 0,
+      "cecilia_song_heard": false,
+      "boulder_town_unlocked": true,
+      "luminara_city_unlocked": true,
+      "capital_unlocked": false,
+      "elena_joined": true,
+      "mordred_joined": false,
+      "adrian_joined": false,
+      "focus_sword": true,
+      "focus_scholar": false,
+      "trusted_mordred": false,
+      "saved_village": false,
+      "pursued_dragon": false,
+      "corruption_1": false,
+      "corruption_2": false,
+      "corruption_final": false,
+      "final_destroy": false,
+      "final_absorb": false,
+      "final_purify": false,
+      "exam_failed_A": false,
+      "dragon_defeated": false,
+      "hans_line_stage4": false,
+      "mordred_line_stage4": false,
+      "eileen_line_stage3": false,
+      "_zoneClearedEnemies": {
+        "woods": [
+          "暗影史莱姆",
+          "地精斥候",
+          "暗影野猪"
+        ]
+      },
+      "str_above_20": true,
+      "str_above_30": true,
+      "str_above_35": true,
+      "str_above_40": true,
+      "str_above_45": true,
+      "agi_above_20": true,
+      "agi_above_30": true,
+      "agi_above_35": true,
+      "con_above_20": true,
+      "con_above_30": true,
+      "con_above_35": true,
+      "con_above_40": true,
+      "con_above_45": true,
+      "con_above_50": true,
+      "int_above_20": true,
+      "wil_above_20": true,
+      "wil_above_30": true,
+      "wil_above_35": true,
+      "wil_above_40": true
+    },
+    "scheduleState": {
+      "year": 1,
+      "month": 6,
+      "week": 1,
+      "season": "summer",
+      "totalWeeks": 13,
+      "actionPoints": 4,
+      "patiencePoints": 2,
+      "mood": 100,
+      "fatigue": 0,
+      "darkValue": 10,
+      "careerPath": null,
+      "courseScores": {
+        "combat": 6,
+        "magic": 9
+      },
+      "talentPoints": 0,
+      "activitiesDone": [],
+      "firstScheduleWeek": true,
+      "tutorialCompleted": false,
+      "examResults": {
+        "4": {
+          "grade": "D",
+          "passed": true,
+          "rewards": {
+            "unlocks": [
+              "woods_zone"
+            ],
+            "trainingBonus": 0.1,
+            "messages": [
+              "低语森林解锁！",
+              "训练效果永久+10%"
+            ]
+          }
+        },
+        "8": {
+          "grade": "C",
+          "passed": true,
+          "rewards": {
+            "unlocks": [
+              "cavern_zone",
+              "talent_t1"
+            ],
+            "trainingBonus": 0.1,
+            "messages": [
+              "暗影洞窟解锁！",
+              "天赋树Tier1解锁！",
+              "训练效果永久+10%"
+            ]
+          }
+        },
+        "12": {
+          "grade": "B",
+          "passed": false
+        }
+      },
+      "examUnlocks": {},
+      "examTrainingBonus": 0,
+      "npcInteractWeek": {
+        "npc_elena": 1
+      }
+    },
+    "npcRelations": {
+      "npc_elder_allen": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_hans": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_martha": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_mia": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_old_tom": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_gareth": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_lilian": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_oldethan": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_elsa": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_isabel": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_garrick": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_elena": {
+        "affection": 53,
+        "affinity": 2.3,
+        "unlockedEvents": [
+          "event_first_memory",
+          "event_confession"
+        ],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_mordred": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_lyra": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_said": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_lucius": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_crow": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_ernest": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_cecilia": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_merlin": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_edmond": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_silas": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_adrian": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_cassandra": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_elara": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_augustus": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_sera": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_ironheart": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_ivy": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_king_ordwin": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_reynard": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_klaude": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_gabriel": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_otto": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_netharion": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_zeras": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_mystery_voice": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      }
+    },
+    "battleLog": [
+      {
+        "msg": "🤝 艾琳娜加入了队伍！——辉石学院法师 / E级冒险者",
+        "cls": "story"
+      },
+      {
+        "msg": "⚔ 获得了 <span style=\"color:#f0c060;\">英雄之刃</span>——初代勇者塞尔瓦托的佩剑！",
+        "cls": "level"
+      },
+      {
+        "msg": "✨ 一段新的传说即将展开……艾尔德兰大陆的命运之轮开始转动。",
+        "cls": "story"
+      }
+    ],
+    "currentTown": "luminara",
+    "party": [],
+    "totalKills": 47,
+    "skillCDs": {
+      "skill_whirlwind": 1
+    },
+    "currentQuest": {
+      "key": "quest_cavern_cleared",
+      "name": "洞窟"
+    },
+    "playTime": 111
+  },
+  {
+    "hero": {
+      "name": "里奥",
+      "level": 20,
+      "xp": 0,
+      "gold": 375,
+      "maxHp": 468,
+      "hp": 468,
+      "baseAtk": 76,
+      "baseDef": 34,
+      "weaponKey": "weapon_hero_blade",
+      "armorKey": "armor_chainmail",
+      "potions": 4,
+      "skills": [
+        "skill_power_strike_ii",
+        "skill_whirlwind_ii",
+        "skill_armor_break",
+        "skill_battle_cry_ii",
+        "skill_legend_strike",
+        "skill_last_stand_ii",
+        "skill_dragon_awakening",
+        "skill_vital_strike",
+        "skill_pre_battle_rally"
+      ],
+      "passives": [
+        "passive_shield_block",
+        "passive_battle_instinct",
+        "passive_bloodlust",
+        "passive_dragon_heritage",
+        "passive_fatal_chain",
+        "passive_indomitable_will"
+      ],
+      "talents": [
+        "str_t1_sword_mastery"
+      ],
+      "atkBuff": 0,
+      "stunTurns": 0,
+      "poisonTurns": 0,
+      "bleedTurns": 0,
+      "blessingStacks": 2,
+      "defDebuff": 0,
+      "defDebuffPct": 0,
+      "defDebuffTurns": 0,
+      "defBuff": 0,
+      "_deathSaveUsed": false,
+      "rallyStacks": 0,
+      "_combatShield": 0,
+      "_awakeningTurns": 0,
+      "_awakeningAtkBuff": 0,
+      "_awakeningDefBuff": 0,
+      "_awakeningCdAccel": 0,
+      "stats": {
+        "STR": 45,
+        "INT": 28,
+        "CHA": 12,
+        "CON": 51,
+        "WIL": 42,
+        "AGI": 36
+      },
+      "row": "front",
+      "_curveGainHp": 190,
+      "_curveGainAtk": 38,
+      "_curveGainDef": 19,
+      "_talentGoldSpent": 120,
+      "_respecUsed": false,
+      "_boostTrainUsed": 0,
+      "_boostTrainWeek": 0
+    },
+    "storyState": {
+      "intro_shown": true,
+      "woods_entered": true,
+      "cavern_entered": true,
+      "peak_entered": true,
+      "boulder_mines_entered": false,
+      "boulder_pass_entered": false,
+      "luminara_plains_entered": false,
+      "luminara_ruins_entered": true,
+      "capital_road_entered": false,
+      "capital_underground_entered": true,
+      "eastern_wilds_entered": false,
+      "dragon_shrine_entered": false,
+      "dream_realm_entered": false,
+      "forest_cleared": true,
+      "cavern_cleared": false,
+      "met_elena": true,
+      "met_mordred": false,
+      "met_adrian": false,
+      "met_isabel": false,
+      "met_merlin": false,
+      "met_edmond": false,
+      "met_silas": false,
+      "met_lyra": false,
+      "met_cassandra": false,
+      "met_lilian": false,
+      "met_oldethan": false,
+      "met_elsa": false,
+      "met_said": false,
+      "met_lucius": false,
+      "met_crow": false,
+      "met_ernest": false,
+      "met_cecilia": false,
+      "met_augustus": false,
+      "met_sera": false,
+      "met_ironheart": false,
+      "met_ivy": false,
+      "met_gabriel": false,
+      "met_kingordwin": false,
+      "met_king_reynard": false,
+      "defeated_mordred": true,
+      "defeated_zeras": true,
+      "defeated_shadow_whelp": true,
+      "defeated_void_voice": true,
+      "defeated_wild_guardian": true,
+      "defeated_ancient_dragon_golem": true,
+      "boss_defeated": true,
+      "game_completed": true,
+      "obtained_hero_blade": true,
+      "blade_awakened": true,
+      "dragon_contract": true,
+      "shadow_council_exposed": false,
+      "edmond_sacrificed": false,
+      "allen_sacrificed": false,
+      "netharion_purified": true,
+      "dream_of_dragon": true,
+      "dream_of_goddess": false,
+      "lilian_herb_quest": false,
+      "oldethan_prophecy": false,
+      "elsa_blessing": false,
+      "ancient_text_read": 3,
+      "dragon_scale_collected": 1,
+      "goddess_tear_obtained": false,
+      "shadow_memory_witnessed": true,
+      "hidden_boss_defeated": 0,
+      "cecilia_song_heard": false,
+      "boulder_town_unlocked": true,
+      "luminara_city_unlocked": true,
+      "capital_unlocked": true,
+      "elena_joined": true,
+      "mordred_joined": false,
+      "adrian_joined": false,
+      "focus_sword": true,
+      "focus_scholar": false,
+      "trusted_mordred": false,
+      "saved_village": false,
+      "pursued_dragon": false,
+      "corruption_1": false,
+      "corruption_2": false,
+      "corruption_final": false,
+      "final_destroy": false,
+      "final_absorb": false,
+      "final_purify": true,
+      "exam_failed_A": false,
+      "dragon_defeated": true,
+      "hans_line_stage4": false,
+      "mordred_line_stage4": false,
+      "eileen_line_stage3": false,
+      "_zoneClearedEnemies": {
+        "woods": [
+          "暗影史莱姆",
+          "地精斥候",
+          "暗影野猪"
+        ]
+      },
+      "str_above_20": true,
+      "str_above_30": true,
+      "str_above_35": true,
+      "str_above_40": true,
+      "str_above_45": true,
+      "agi_above_20": true,
+      "agi_above_30": true,
+      "agi_above_35": true,
+      "con_above_20": true,
+      "con_above_30": true,
+      "con_above_35": true,
+      "con_above_40": true,
+      "con_above_45": true,
+      "con_above_50": true,
+      "int_above_20": true,
+      "wil_above_20": true,
+      "wil_above_30": true,
+      "wil_above_35": true,
+      "wil_above_40": true
+    },
+    "scheduleState": {
+      "year": 1,
+      "month": 8,
+      "week": 1,
+      "season": "summer",
+      "totalWeeks": 21,
+      "actionPoints": 12,
+      "patiencePoints": 3,
+      "mood": 100,
+      "fatigue": 0,
+      "darkValue": 10,
+      "careerPath": null,
+      "courseScores": {
+        "combat": 6,
+        "magic": 9
+      },
+      "talentPoints": 0,
+      "activitiesDone": [],
+      "firstScheduleWeek": true,
+      "tutorialCompleted": false,
+      "examResults": {
+        "4": {
+          "grade": "D",
+          "passed": true,
+          "rewards": {
+            "unlocks": [
+              "woods_zone"
+            ],
+            "trainingBonus": 0.1,
+            "messages": [
+              "低语森林解锁！",
+              "训练效果永久+10%"
+            ]
+          }
+        },
+        "8": {
+          "grade": "C",
+          "passed": true,
+          "rewards": {
+            "unlocks": [
+              "cavern_zone",
+              "talent_t1"
+            ],
+            "trainingBonus": 0.1,
+            "messages": [
+              "暗影洞窟解锁！",
+              "天赋树Tier1解锁！",
+              "训练效果永久+10%"
+            ]
+          }
+        },
+        "12": {
+          "grade": "B",
+          "passed": false
+        }
+      },
+      "examUnlocks": {},
+      "examTrainingBonus": 0,
+      "npcInteractWeek": {}
+    },
+    "npcRelations": {
+      "npc_elder_allen": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_hans": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_martha": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_mia": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_old_tom": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_gareth": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_lilian": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_oldethan": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_elsa": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_isabel": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_garrick": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_elena": {
+        "affection": 53,
+        "affinity": 2.3,
+        "unlockedEvents": [
+          "event_first_memory",
+          "event_confession"
+        ],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_mordred": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_lyra": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_said": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_lucius": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_crow": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_ernest": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_cecilia": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_merlin": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_edmond": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_silas": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_adrian": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_cassandra": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_elara": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_augustus": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_sera": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_ironheart": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_ivy": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_king_ordwin": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_reynard": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_klaude": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_gabriel": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_otto": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_netharion": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_zeras": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_mystery_voice": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      }
+    },
+    "battleLog": [
+      {
+        "msg": "艾琳娜离开了队伍。",
+        "cls": ""
+      },
+      {
+        "msg": "🤝 艾琳娜加入了队伍！——辉石学院法师 / E级冒险者",
+        "cls": "story"
+      },
+      {
+        "msg": "⚔ 获得了 <span style=\"color:#f0c060;\">英雄之刃</span>——初代勇者塞尔瓦托的佩剑！",
+        "cls": "level"
+      },
+      {
+        "msg": "✨ 一段新的传说即将展开……艾尔德兰大陆的命运之轮开始转动。",
+        "cls": "story"
+      }
+    ],
+    "currentTown": "capital",
+    "party": [],
+    "totalKills": 100,
+    "skillCDs": {
+      "skill_whirlwind": 1
+    },
+    "currentQuest": {
+      "key": "quest_cavern_cleared",
+      "name": "洞窟"
+    },
+    "playTime": 191
+  },
+  {
+    "hero": {
+      "name": "里奥",
+      "level": 22,
+      "xp": 71,
+      "gold": 375,
+      "maxHp": 504,
+      "hp": 504,
+      "baseAtk": 80,
+      "baseDef": 36,
+      "weaponKey": "weapon_hero_blade",
+      "armorKey": "armor_chainmail",
+      "potions": 4,
+      "skills": [
+        "skill_power_strike_ii",
+        "skill_whirlwind_ii",
+        "skill_armor_break",
+        "skill_battle_cry_ii",
+        "skill_legend_strike",
+        "skill_last_stand_ii",
+        "skill_dragon_awakening",
+        "skill_vital_strike",
+        "skill_pre_battle_rally"
+      ],
+      "passives": [
+        "passive_shield_block",
+        "passive_battle_instinct",
+        "passive_bloodlust",
+        "passive_dragon_heritage",
+        "passive_fatal_chain",
+        "passive_indomitable_will"
+      ],
+      "talents": [
+        "str_t1_sword_mastery"
+      ],
+      "atkBuff": 0,
+      "stunTurns": 0,
+      "poisonTurns": 0,
+      "bleedTurns": 0,
+      "blessingStacks": 2,
+      "defDebuff": 0,
+      "defDebuffPct": 0,
+      "defDebuffTurns": 0,
+      "defBuff": 0,
+      "_deathSaveUsed": false,
+      "rallyStacks": 0,
+      "_combatShield": 0,
+      "_awakeningTurns": 0,
+      "_awakeningAtkBuff": 0,
+      "_awakeningDefBuff": 0,
+      "_awakeningCdAccel": 0,
+      "stats": {
+        "STR": 45,
+        "INT": 28,
+        "CHA": 12,
+        "CON": 51,
+        "WIL": 42,
+        "AGI": 36
+      },
+      "row": "front",
+      "_curveGainHp": 210,
+      "_curveGainAtk": 42,
+      "_curveGainDef": 21,
+      "_talentGoldSpent": 120,
+      "_respecUsed": false,
+      "_boostTrainUsed": 0,
+      "_boostTrainWeek": 0
+    },
+    "storyState": {
+      "intro_shown": true,
+      "woods_entered": true,
+      "cavern_entered": true,
+      "peak_entered": true,
+      "boulder_mines_entered": false,
+      "boulder_pass_entered": false,
+      "luminara_plains_entered": false,
+      "luminara_ruins_entered": true,
+      "capital_road_entered": false,
+      "capital_underground_entered": true,
+      "eastern_wilds_entered": false,
+      "dragon_shrine_entered": false,
+      "dream_realm_entered": false,
+      "forest_cleared": true,
+      "cavern_cleared": false,
+      "met_elena": true,
+      "met_mordred": false,
+      "met_adrian": false,
+      "met_isabel": false,
+      "met_merlin": false,
+      "met_edmond": false,
+      "met_silas": false,
+      "met_lyra": false,
+      "met_cassandra": false,
+      "met_lilian": false,
+      "met_oldethan": false,
+      "met_elsa": false,
+      "met_said": false,
+      "met_lucius": false,
+      "met_crow": false,
+      "met_ernest": false,
+      "met_cecilia": false,
+      "met_augustus": false,
+      "met_sera": false,
+      "met_ironheart": false,
+      "met_ivy": false,
+      "met_gabriel": false,
+      "met_kingordwin": false,
+      "met_king_reynard": false,
+      "defeated_mordred": true,
+      "defeated_zeras": true,
+      "defeated_shadow_whelp": true,
+      "defeated_void_voice": true,
+      "defeated_wild_guardian": true,
+      "defeated_ancient_dragon_golem": true,
+      "boss_defeated": true,
+      "game_completed": true,
+      "obtained_hero_blade": true,
+      "blade_awakened": true,
+      "dragon_contract": true,
+      "shadow_council_exposed": false,
+      "edmond_sacrificed": false,
+      "allen_sacrificed": false,
+      "netharion_purified": true,
+      "dream_of_dragon": true,
+      "dream_of_goddess": false,
+      "lilian_herb_quest": false,
+      "oldethan_prophecy": false,
+      "elsa_blessing": false,
+      "ancient_text_read": 3,
+      "dragon_scale_collected": 1,
+      "goddess_tear_obtained": false,
+      "shadow_memory_witnessed": true,
+      "hidden_boss_defeated": 0,
+      "cecilia_song_heard": false,
+      "boulder_town_unlocked": true,
+      "luminara_city_unlocked": true,
+      "capital_unlocked": true,
+      "elena_joined": true,
+      "mordred_joined": false,
+      "adrian_joined": false,
+      "focus_sword": true,
+      "focus_scholar": false,
+      "trusted_mordred": false,
+      "saved_village": false,
+      "pursued_dragon": false,
+      "corruption_1": false,
+      "corruption_2": false,
+      "corruption_final": false,
+      "final_destroy": false,
+      "final_absorb": false,
+      "final_purify": true,
+      "exam_failed_A": false,
+      "dragon_defeated": true,
+      "hans_line_stage4": false,
+      "mordred_line_stage4": false,
+      "eileen_line_stage3": false,
+      "_zoneClearedEnemies": {
+        "woods": [
+          "暗影史莱姆",
+          "地精斥候",
+          "暗影野猪"
+        ]
+      },
+      "str_above_20": true,
+      "str_above_30": true,
+      "str_above_35": true,
+      "str_above_40": true,
+      "str_above_45": true,
+      "agi_above_20": true,
+      "agi_above_30": true,
+      "agi_above_35": true,
+      "con_above_20": true,
+      "con_above_30": true,
+      "con_above_35": true,
+      "con_above_40": true,
+      "con_above_45": true,
+      "con_above_50": true,
+      "int_above_20": true,
+      "wil_above_20": true,
+      "wil_above_30": true,
+      "wil_above_35": true,
+      "wil_above_40": true
+    },
+    "scheduleState": {
+      "year": 1,
+      "month": 8,
+      "week": 1,
+      "season": "summer",
+      "totalWeeks": 21,
+      "actionPoints": 12,
+      "patiencePoints": 3,
+      "mood": 100,
+      "fatigue": 0,
+      "darkValue": 10,
+      "careerPath": null,
+      "courseScores": {
+        "combat": 6,
+        "magic": 9
+      },
+      "talentPoints": 0,
+      "activitiesDone": [],
+      "firstScheduleWeek": true,
+      "tutorialCompleted": false,
+      "examResults": {
+        "4": {
+          "grade": "D",
+          "passed": true,
+          "rewards": {
+            "unlocks": [
+              "woods_zone"
+            ],
+            "trainingBonus": 0.1,
+            "messages": [
+              "低语森林解锁！",
+              "训练效果永久+10%"
+            ]
+          }
+        },
+        "8": {
+          "grade": "C",
+          "passed": true,
+          "rewards": {
+            "unlocks": [
+              "cavern_zone",
+              "talent_t1"
+            ],
+            "trainingBonus": 0.1,
+            "messages": [
+              "暗影洞窟解锁！",
+              "天赋树Tier1解锁！",
+              "训练效果永久+10%"
+            ]
+          }
+        },
+        "12": {
+          "grade": "B",
+          "passed": false
+        }
+      },
+      "examUnlocks": {},
+      "examTrainingBonus": 0,
+      "npcInteractWeek": {}
+    },
+    "npcRelations": {
+      "npc_elder_allen": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_hans": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_martha": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_mia": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_old_tom": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_gareth": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_lilian": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_oldethan": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_elsa": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_isabel": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_garrick": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_elena": {
+        "affection": 53,
+        "affinity": 2.3,
+        "unlockedEvents": [
+          "event_first_memory",
+          "event_confession"
+        ],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_mordred": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_lyra": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_said": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_lucius": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_crow": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_ernest": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_cecilia": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_merlin": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_edmond": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_silas": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_adrian": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_cassandra": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_elara": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_augustus": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_sera": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_ironheart": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_ivy": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_king_ordwin": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_reynard": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_klaude": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_gabriel": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_otto": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_netharion": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_zeras": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      },
+      "npc_mystery_voice": {
+        "affection": 0,
+        "affinity": 0,
+        "unlockedEvents": [],
+        "romanceUnlocked": false,
+        "lastInteractWeek": 0,
+        "meetCount": 0
+      }
+    },
+    "battleLog": [
+      {
+        "msg": "艾琳娜离开了队伍。",
+        "cls": ""
+      },
+      {
+        "msg": "🤝 艾琳娜加入了队伍！——辉石学院法师 / E级冒险者",
+        "cls": "story"
+      },
+      {
+        "msg": "⚔ 获得了 <span style=\"color:#f0c060;\">英雄之刃</span>——初代勇者塞尔瓦托的佩剑！",
+        "cls": "level"
+      },
+      {
+        "msg": "✨ 一段新的传说即将展开……艾尔德兰大陆的命运之轮开始转动。",
+        "cls": "story"
+      }
+    ],
+    "currentTown": "capital",
+    "party": [],
+    "totalKills": 100,
+    "skillCDs": {
+      "skill_whirlwind": 1
+    },
+    "currentQuest": {
+      "key": "quest_cavern_cleared",
+      "name": "洞窟"
+    },
+    "playTime": 191
+  }
+]

@@ -13,30 +13,47 @@ namespace DragonRidge;
 
 public sealed record ModPack(Chapter Chapter, string Variant, Dictionary<string, string> Art, List<string> Report);
 
-public static class Mods
+public static partial class Mods
 {
     private sealed record Field(string[] Paths, string Kind, double Min, double Max);
     private sealed record Row(JsonNode Source, Dictionary<string, Field> Fields);
     private sealed record Bindings(Dictionary<string, int[]> Art, Dictionary<string, Dictionary<string, Row>> Tables);
-    private sealed record Package(string Directory, string Name, string Version, int Priority, string[] Files);
+    private sealed record Package(string Directory, string Name, string Version, int Priority, string[] Files, string[] Scripts);
     private sealed record Change(string Source, string Row, string Target, JsonNode Value, int Replaced = 0);
+    private sealed record Entry(string File, string Table, string Id, JsonNode Value)
+    {
+        public string Key => Table+"/"+Id;
+        public string Origin => File+" / "+Key;
+    }
 
     private static Package ReadManifest(string root, string name)
     {
         string folder = ExtensionFiles.Child(root, name, true);
         string path = ExtensionFiles.Child(folder, "mod.manifest.json");
         var manifest = ExtensionFiles.ObjectFile(path);
-        if (manifest.ContainsKey("luaScripts") && manifest["luaScripts"] is not JsonArray {Count:0})
-            throw new InvalidDataException($"Scripts are not supported in {path}.");
-        string version = ExtensionFiles.Text(manifest["version"],path+"/version");
-        if (manifest["priority"] is not JsonValue value || !value.TryGetValue<int>(out int priority))
+        // Electron defines priority zero for a manifest with no priority, and
+        // permits image-only packages with no files or version field.
+        int priority=0;
+        if (manifest.ContainsKey("priority") && (manifest["priority"] is not JsonValue number || !number.TryGetValue(out priority)))
             throw new InvalidDataException($"Expected an integer priority in {path}.");
-        if (manifest["files"] is not JsonArray files)
-            throw new InvalidDataException($"Expected a files array in {path}.");
-        string[] names = files.Select(item => ExtensionFiles.Text(item,path+"/files")).ToArray();
-        if (names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Length)
-            throw new InvalidDataException($"Duplicate file in {path}.");
-        return new(folder, name, version, priority, names);
+        string version = manifest.ContainsKey("version") ? "v"+ExtensionFiles.Text(manifest["version"],path+"/version") : "未标版本";
+        string[] List(string field)
+        {
+            if (!manifest.ContainsKey(field)) return [];
+            if (manifest[field] is not JsonArray items) throw new InvalidDataException($"Expected a {field} array in {path}.");
+            var names=items.Select(item=>ExtensionFiles.Text(item,path+"/"+field).Replace('\\','/')).ToArray();
+            if (names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Length)
+                throw new InvalidDataException($"Duplicate {field} in {path}.");
+            return names;
+        }
+        // main.js#get-mod-config starts at config/. Native packages explicitly
+        // name config/... or use a flat directory without a config folder.
+        bool hasConfig=Path.Exists(Path.Combine(folder,"config"));
+        var files=List("files").Select(f=>hasConfig && !f.StartsWith("config/",StringComparison.Ordinal)
+            ? "config/"+f : f).ToArray();
+        if (files.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=files.Length)
+            throw new InvalidDataException($"Duplicate config path in {path}.");
+        return new(folder,name,version,priority,files,List("luaScripts"));
     }
 
     public static ModPack Load(string root, string source, string bindings, bool safeMode)
@@ -52,7 +69,8 @@ public static class Mods
         var map = Documents.Read<Bindings>(bindings);
         var data = JsonNode.Parse(source)!.AsObject();
         var owners = new Dictionary<string, string>();
-        var records = new Dictionary<string, List<Change>>();
+        var declared = new List<Entry>();
+        var entries = new Dictionary<string,Entry>();
         var packages = Directory.GetDirectories(mods).Select(dir => ReadManifest(mods, Path.GetFileName(dir)))
             .OrderBy(p => p.Priority).ThenBy(p => p.Name, StringComparer.Ordinal).ToArray();
         if (packages.Length == 0) report.Add("Mods 目录中没有已安装的模组。");
@@ -69,43 +87,55 @@ public static class Mods
 
         foreach (var package in packages)
         {
-            report.Add($"模组    {package.Name}    v{package.Version}    优先级 {package.Priority}");
+            report.Add($"模组    {package.Name}    {package.Version}    优先级 {package.Priority}");
+            foreach (string script in package.Scripts)
+            {
+                if (!script.EndsWith(".lua",StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException($"Invalid luaScripts entry in {package.Directory}: {script}");
+                ExtensionFiles.Child(package.Directory,"lua/"+script);
+                report.Add($"仅登记    {script}    与原版相同，不执行 Lua。");
+            }
             foreach (var file in package.Files)
             {
                 string path = ExtensionFiles.Child(package.Directory, file);
                 string table = Path.GetFileNameWithoutExtension(path);
-                if (!path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || !map.Tables.TryGetValue(table, out var rows))
+                if (!path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || !map.Tables.ContainsKey(table))
                     throw new InvalidDataException($"Unsupported table {path}.");
                 var contents = ExtensionFiles.ObjectFile(path);
                 if (contents.Count == 0) throw new InvalidDataException($"Empty mod table: {path}.");
                 foreach (var (id, patch) in contents)
                 {
-                    string key = table + "/" + id;
-                    if (!rows.TryGetValue(id, out var row) || patch is null or JsonObject {Count:0} or JsonArray {Count:0})
-                        throw new InvalidDataException($"Unknown row or empty record {key} in {path}.");
-                    Register(key, package.Name);
-                    var changes = new List<Change>();
-                    ReadFields(row, row.Source, patch, "", path, key, data, changes);
-                    records[key] = changes;
+                    if (patch is null or JsonObject {Count:0} or JsonArray {Count:0} ||
+                        !Regex.IsMatch(id,@"^[A-Za-z0-9_-]{1,96}$",RegexOptions.NonBacktracking))
+                        throw new InvalidDataException($"Invalid id or empty record {table}/{id} in {path}.");
+                    var entry=new Entry(path,table,id,patch);
+                    Register(entry.Key,package.Name);
+                    declared.Add(entry);
+                    entries[entry.Key]=entry;
                 }
                 report.Add($"数据    {table}    {contents.Count} 项");
             }
-            if (Path.Exists(Path.Combine(package.Directory, "assets")))
+            ReadImages(package,map,art,Register,report);
+        }
+        string baseline=data.ToJsonString();
+        var strings=new Strings(map,entries);
+        var records = new Dictionary<string,List<Change>>();
+        foreach (var entry in declared)
+        {
+            string key=entry.Key;
+            if (map.Tables[entry.Table].TryGetValue(entry.Id,out var row))
             {
-                string assets = ExtensionFiles.Child(package.Directory, "assets/Art", true);
-                foreach (string entry in Directory.GetFiles(assets).Order(StringComparer.Ordinal))
-                {
-                    string file = Path.GetFileName(entry);
-                    if (file.EndsWith(".import", StringComparison.Ordinal)) continue; // Godot importer metadata.
-                    string path = ExtensionFiles.Child(assets, file);
-                    if (!map.Art.TryGetValue(file, out var size))
-                        throw new InvalidDataException($"Unknown art resource {path}.");
-                    InspectPng(path, size);
-                    Register("Art/" + file, package.Name);
-                    art["res://Art/" + file] = path;
-                    report.Add($"图像    {file}    {size[0]} × {size[1]}");
-                }
+                // A table export contains unchanged aliases for some live
+                // fields. They must not override another table's actual edit.
+                if (JsonNode.DeepEquals(row.Source,entry.Value)) continue;
+                if (entry.Table=="EnemyPoolConfig" && IsFormationList(entry)) continue;
+                if (entry.Table=="LocalText_zh-CN" && row.Fields.Count==0) continue;
+                var changes = new List<Change>();
+                ReadFields(row,row.Source,entry.Value,"",entry.File,key,data,changes,strings);
+                if (entries[key]==entry) records[key]=changes;
             }
+            else if (entry.Table is not ("LocalText_zh-CN" or "WeaponConfig" or "ArmorConfig" or "EnemyTemplateConfig"))
+                throw new InvalidDataException($"Unknown row in {entry.Origin}.");
         }
 
         // Resolve whole rows before writing values, so a lower priority field
@@ -123,7 +153,6 @@ public static class Mods
             }
             targets[change.Target] = change;
         }
-        string baseline = data.ToJsonString();
         var passages = new List<(JsonArray Lines, int Start, Change Edit)>();
         foreach (var change in targets.Values)
         {
@@ -150,17 +179,35 @@ public static class Mods
             foreach (var page in edit.Value.AsArray())
                 lines.Insert(at++,new JsonObject { ["Voice"]=speaker, ["Body"]=(string)page! });
         }
+        ApplyAdditions(data,map,entries,strings,art,targets);
+        strings.CheckReferences();
         string json = data.ToJsonString();
-        string variant = json == baseline ? "" : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json)))[..16];
+        string variant = json == baseline ? "" : SaveNamespace(data,targets,map);
         try { return new(Chapter.Read(json), variant, art, report); }
         catch (InvalidDataException error)
         {
-            var files = targets.Values.Select(c => c.Source).Distinct();
+            var files = entries.Values.Select(e => e.File).Distinct();
             throw new InvalidDataException($"{error.Message} Check {string.Join(", ", files)}",error);
         }
     }
 
-    private static void InspectPng(string path, int[] size)
+    private static string SaveNamespace(JsonObject effective,Dictionary<string,Change> changes,Bindings map)
+    {
+        // The 0.5 filenames hash the compact chapter. Exclude newly exposed
+        // metadata when it was not edited. A new equipment ID/key, an actual
+        // rule change or added enemy must still produce its own save namespace.
+        var snapshot=effective.DeepClone().AsObject();
+        if (!changes.Keys.Any(k=>k.StartsWith("Cover.",StringComparison.Ordinal))) snapshot.Remove("Cover");
+        if (!changes.ContainsKey("ElenaChance")) snapshot.Remove("ElenaChance");
+        foreach (string field in new[]{"Level","Experience","Unarmed","Unarmored","BaseXp","XpStep"})
+            if (!changes.ContainsKey("Hero."+field)) snapshot["Hero"]!.AsObject().Remove(field);
+        foreach (var (name,table) in new[]{("Weapons","WeaponConfig"),("Armor","ArmorConfig")})
+            foreach (var item in snapshot["World"]![name]!.AsArray())
+                if (map.Tables[table].ContainsKey((string)item!["Id"]!)) item.AsObject().Remove("Key");
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot.ToJsonString())))[..16];
+    }
+
+    private static (int Width,int Height) InspectPng(string path)
     {
         using var stream = File.OpenRead(path);
         Span<byte> header = stackalloc byte[24];
@@ -168,14 +215,16 @@ public static class Mods
             throw new InvalidDataException($"Expected a PNG up to 32 MiB at {path}.");
         stream.ReadExactly(header);
         ReadOnlySpan<byte> png = [137,80,78,71,13,10,26,10];
+        int width=BinaryPrimitives.ReadInt32BigEndian(header[16..20]);
+        int height=BinaryPrimitives.ReadInt32BigEndian(header[20..]);
         if (!header[..8].SequenceEqual(png) || !header[12..16].SequenceEqual("IHDR"u8) ||
-            BinaryPrimitives.ReadInt32BigEndian(header[16..20]) != size[0] ||
-            BinaryPrimitives.ReadInt32BigEndian(header[20..]) != size[1])
-            throw new InvalidDataException($"Expected {size[0]} x {size[1]} PNG at {path}.");
+            width is < 1 or > 4096 || height is < 1 or > 4096)
+            throw new InvalidDataException($"Expected PNG up to 4096 x 4096 at {path}.");
+        return (width,height);
     }
 
     private static void ReadFields(Row row, JsonNode? original, JsonNode? input, string field, string file,
-        string key, JsonObject data, List<Change> changes)
+        string key, JsonObject data, List<Change> changes, Strings strings)
     {
         string origin = $"{file} / {key}.{field}";
         if (input is JsonObject properties && original is JsonObject source)
@@ -183,33 +232,38 @@ public static class Mods
             foreach (var (name, value) in properties)
             {
                 if (!source.ContainsKey(name)) throw new InvalidDataException($"Unknown field {name} in {origin}.");
-                ReadFields(row, source[name], value, field.Length == 0 ? name : field+"."+name, file, key, data, changes);
+                ReadFields(row, source[name], value, field.Length == 0 ? name : field+"."+name, file, key, data, changes, strings);
             }
         }
         else if (input is JsonArray items && original is JsonArray values && items.Count == values.Count)
         {
             for (int i=0; i<items.Count; i++)
-                ReadFields(row, values[i], items[i], field.Length==0 ? i.ToString(CultureInfo.InvariantCulture) : field+"."+i, file, key, data, changes);
+                ReadFields(row, values[i], items[i], field.Length==0 ? i.ToString(CultureInfo.InvariantCulture) : field+"."+i, file, key, data, changes, strings);
         }
         else if (row.Fields.TryGetValue(field, out var rule))
         {
-            if (rule.Kind == "passage")
+            if (JsonNode.DeepEquals(input,original)) return;
+            if (rule.Kind.StartsWith("ref/",StringComparison.Ordinal))
             {
-                // The original includes markup and edits made during story adaptation.
-                // An unchanged row must leave the exact native pages intact.
-                if (!JsonNode.DeepEquals(input, original))
-                {
-                    var pages = Paginate(input,rule,origin);
-                    changes.Add(new(file,key,rule.Paths[0],pages,rule.Paths.Length));
-                }
+                string id=ExtensionFiles.Text(input,origin);
+                input=strings.Resolve(id,origin);
+                rule=rule with { Kind=rule.Kind[4..] };
             }
+            if (rule.Kind=="rgba")
+            {
+                var match=Regex.Match(ExtensionFiles.Text(input,origin),
+                    @"^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*([0-9.]+)\s*\)$",RegexOptions.NonBacktracking);
+                if (!match.Success || !byte.TryParse(match.Groups[1].Value,out byte r) || !byte.TryParse(match.Groups[2].Value,out byte g) ||
+                    !byte.TryParse(match.Groups[3].Value,out byte b) || !float.TryParse(match.Groups[4].Value,NumberStyles.AllowDecimalPoint,
+                        CultureInfo.InvariantCulture,out float a) || a is <0 or >1)
+                    throw new InvalidDataException($"Invalid cinematic rgba in {origin}.");
+                changes.Add(new(file,key,rule.Paths[0],$"{r:x2}{g:x2}{b:x2}"));
+                changes.Add(new(file,key,rule.Paths[1],a));
+            }
+            else if (rule.Kind=="passage")
+                changes.Add(new(file,key,rule.Paths[0],Paginate(input,rule,origin),rule.Paths.Length));
             else foreach (string target in rule.Paths)
-            {
-                var (parent, name) = Target(data, target);
-                var current = parent is JsonArray entries ? entries[int.Parse(name,CultureInfo.InvariantCulture)]! : parent[name]!;
-                var value = JsonNode.DeepEquals(input, original) ? current : ConvertField(input, rule, origin, data);
-                changes.Add(new(file, key, target, value));
-            }
+                changes.Add(new(file,key,target,ConvertField(input,rule,origin,data)));
         }
         else if (!JsonNode.DeepEquals(input, original))
             throw new InvalidDataException($"Structural field cannot be changed: {origin}.");
@@ -244,6 +298,14 @@ public static class Mods
 
     private static JsonNode ConvertField(JsonNode? input, Field rule, string origin, JsonObject data)
     {
+        if (rule.Kind == "elenaSchedule")
+        {
+            var parts=ExtensionFiles.Text(input,origin).Split('|');
+            if (parts is not ["woods","random",_,"cavern","always","peak","always"])
+                throw new InvalidDataException($"Expected woods|random|chance|cavern|always|peak|always in {origin}.");
+            input=parts[2];
+            rule=rule with { Kind="number" };
+        }
         if (rule.Kind == "season")
             return ExtensionFiles.Text(input, origin) switch
             {
@@ -263,6 +325,11 @@ public static class Mods
                 throw new InvalidDataException($"Invalid text or exceeds {rule.Max} characters: {origin}.");
             return text;
         }
+        return ConvertNumber(input,rule,origin);
+    }
+
+    private static JsonNode ConvertNumber(JsonNode? input,Field rule,string origin)
+    {
         if (input is not JsonValue number || !double.TryParse(number.ToString(), NumberStyles.Float,
             CultureInfo.InvariantCulture,out double n) || !double.IsFinite(n) || n < rule.Min || n > rule.Max ||
             rule.Kind != "number" && n != Math.Truncate(n))

@@ -133,7 +133,7 @@ public sealed partial class Adventure
         get
         {
             if (P.Endings.Count != 0) return "主线已完成。可在旅途手记中回看结局。";
-            if (S.Level < 3) return $"在低语森林历练至 3 级    击败敌种 {Zone("woods").Roster().Count(P.Defeated.Contains)}/3";
+            if (S.Level < 3) return $"在低语森林历练至 3 级    击败敌种 {Zone("woods").Roster().Count(P.Defeated.Contains)}/{Zone("woods").Roster().Length}";
             if (!Defeated("dark_mage")) return "进入暗影洞窟，追踪暗法师泽拉斯";
             if (S.Level < 5) return "在洞窟或东部荒野历练至 5 级，前往磐石镇";
             if (!Defeated("shadow_whelp")) return "前往磐石镇的北矿山道，寻找暗影幼龙";
@@ -152,7 +152,7 @@ public sealed partial class Adventure
         }
     }
 
-    private bool Flag(string key) => key switch
+    private bool Flag(string key) => S.Original is { } source && source.Meetings.Contains(key) || key switch
     {
         "woods_entered" => P.Entered.Contains("woods"),
         "cavern_entered" => P.Entered.Contains("cavern"),
@@ -264,9 +264,9 @@ public sealed partial class Adventure
         PlayQueue(Stage.Village);
     }
 
-    public string WeaponName => BladeEquipped ? Map.Blade.Name : G.Weapon > 0 ? Map.Weapons[G.Weapon - 1].Name : "练习剑";
+    public string WeaponName => BladeEquipped ? Map.Blade.Name : G.Weapon > 0 ? Map.Weapons[G.Weapon - 1].Name : Data.Hero.Unarmed;
     public int WeaponTier => BladeEquipped ? Map.Weapons.Length : G.Weapon;
-    public string ArmorName => P.Armor == 0 ? "无防具" : Map.Armor[P.Armor - 1].Name;
+    public string ArmorName => P.Armor == 0 ? Data.Hero.Unarmored : Map.Armor[P.Armor - 1].Name;
     public int WeaponBonus => WeaponTier == 0 ? 0 : Map.Weapons[WeaponTier - 1].Bonus;
     public int ArmorBonus => P.Armor == 0 ? 0 : Map.Armor[P.Armor - 1].Bonus;
     public int GearPrice(Equipment gear) => G.Bargain ? ShopPrice(gear.Price) * 9 / 10 : ShopPrice(gear.Price);
@@ -283,10 +283,13 @@ public sealed partial class Adventure
         Announce($"换上{armor.Name}，防御 +{armor.Bonus}。");
     }
 
+    public bool WeaponUpgrade(int tier) => Map.Weapons[tier-1].Bonus > WeaponBonus ||
+        tier==Map.Weapons.Length && !BladeEquipped;
+
     public void BuyWeapon(int tier)
     {
         if (S.Stage != Stage.Village || !WeaponStock.Contains(tier) ||
-            Map.Weapons[tier-1].Bonus <= WeaponBonus || S.Gold < GearPrice(Map.Weapons[tier-1]))
+            !WeaponUpgrade(tier) || S.Gold < GearPrice(Map.Weapons[tier-1]))
             throw new InvalidOperationException("Cannot buy weapon.");
         var weapon = Map.Weapons[tier-1];
         S.Gold -= GearPrice(weapon);
@@ -298,7 +301,11 @@ public sealed partial class Adventure
             G.Weapon = 0;
             Schedule("blade");
         }
-        else G.Weapon = tier;
+        else
+        {
+            G.Weapon=tier;
+            L.LostBlade=P.HasBlade;
+        }
         Announce($"换上{weapon.Name}，攻击 +{weapon.Bonus}。");
         PlayQueue(Stage.Village);
     }
@@ -326,7 +333,7 @@ public sealed partial class Adventure
             S.Stage = Stage.Forest;
             return;
         }
-        if (!MetElena && id == "woods" && Roll() < .30) Schedule("elena");
+        if (!MetElena && id == "woods" && Roll() < Data.ElenaChance) Schedule("elena");
         if (!MetElena && id == "cavern") Schedule("cave_elena");
         if (first && id != "woods" && (L.Cycle == 1 || id is not ("cavern" or "peak"))) Schedule("visit_" + id);
         Discover(id);

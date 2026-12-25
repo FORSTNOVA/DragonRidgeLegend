@@ -1,6 +1,6 @@
 # 龙脊传说 · 原版功能对照
 
-本轮核对的是 [Electron 版 7990723](https://github.com/huang1huang/DragonRidgeLegend/tree/79907236f44f0f2c309e9e80a44cf35a7af241a3) 与 Godot 0.5.0。下表按玩家实际能操作的入口列出对应关系。路径以仓库根目录为准，Godot 文件位于 `godot/` 下。
+本轮核对的是 [Electron 版 7990723](https://github.com/huang1huang/DragonRidgeLegend/tree/79907236f44f0f2c309e9e80a44cf35a7af241a3) 与 Godot 0.6.0。下表按玩家实际能操作的入口列出对应关系。路径以仓库根目录为准，Godot 文件位于 `godot/` 下。
 
 ## 这次补了什么
 
@@ -14,7 +14,8 @@
 | 战斗状态与战报 | `status_effects.js`、`battle_ui.js`、`battle_settlement.js` | 先结算毒伤和灼烧。致命时指令中断，免死后可继续操作，不扣药水或指令能量。回合数下方预告伤害。每次战败均触发女神复活，手记只收录一次。 |
 | 险境决战从标题按 C → 8 | `battle_boss_ai.js`、`battle_system.js` | 魔龙飞升后，近战和单体同伴技能可点选各只火蜥蜴。每只单独结算生命、破甲、流血和反击。取消选敌不推进回合。旋风斩仍为群攻，传说一击可贯穿至后排。 |
 | 战技、神殿 | SkillCinematicConfig、`vfx_system.js`、`goddess_ui.js` | 龙魂觉醒、绝地反击和传说一击有原版画面演出。普通战技、防御、喝药、祈福与负面状态各有短特效。可跳过演出或启用减少动效。 |
-| 设置 → 模组与音轨 | `audio_system.js`、`audio_ambience.js`、`audio_bgm.js`、`mod_manager.js` | 17 个配乐键、22 个环境声键、76 个单次音效键和两种低生命提示。成就提示压低音乐，进入店内可保留镇上旋律。支持 25 张表、530 条记录、同尺寸 PNG 与长剧情分页。 |
+| 设置 → 模组与音轨 | `audio_system.js`、`audio_ambience.js`、`audio_bgm.js`、`mod_manager.js` | 17 个配乐键、22 个环境声键、76 个单次音效键和两种低生命提示。成就提示压低音乐，进入店内可保留镇上旋律。完整读取原版 39 张表，621 行有可改字段。可新增敌种、装备与中文词条，替换单图、图集与长剧情。 |
+| 标题按 L → I | `save_manager.js`、`core.js`、`main.js` | 桌面档、独立备份、IndexedDB 与 localStorage 导出。预览确认后写入手动槽，原版文件只读，正式读档时合入成就。 |
 | 开发存档 | `debug_console.js` | 加启动参数 `-- --devtools`，在城镇或战斗按 Esc 下方的反引号键。用 `help` 看指令，`event blade` 预览剧情，`battle woods` 检查出发条件，`endgame` 在开发目录内开决战试玩。 |
 
 ## 先前已接通的流程
@@ -32,7 +33,7 @@
 - **难度与平衡**　险境使用原版分区倍率及同场飞升战。旅途使用基础数值、分波战和 13 级起的剑阵防御。连击加成上限沿用 GameParams 中的 10，连续暴击成就仍记录实际次数。保留关键目标遇敌保证、训练补考和商店补买英雄之刃，避免剧情卡住。
 - **剧情与规则**　已错位的叙事按实际事件重排，补写衔接、居民回忆与雷纳德问候。归隐有明确的誓愿和入口。交谈每人每周一次。雨周、暗影周及火山周会改变训练或战斗收益。所有路线使用可随存档复现的随机数，逐场掉落和原版不一定相同。
 - **声音与画面**　沿用四种内置短音效。未随包提供新配乐、环境录音或原版 Web Audio 合成音色。未配置的音轨保持静音。三段视频只使用原始画面流，按本次运行中的战斗记忆播放次数。Godot 使用单独的界面、立绘和场景绘制。
-- **档案与扩展**　Godot 0.1 至 0.4 的进度可继续使用。Electron 的 IndexedDB 存档单独保留，未跨引擎导入。只允许改 [映射表里的字段](Extensions.md)，不支持增删剧情节点、任意脚本或直接替换 Electron 的网页资源。原项目 Mod 说明中也标注 Lua 未启用。
+- **档案与扩展**　Godot 0.1 至 0.5 的进度可继续使用。原版没有完整战局和随机数状态，通常在城镇续玩。队伍栏为空时结合加入与离队日志、标记推定。分区倍率、任务和成就处理见 [导入说明](Extensions.md#从原版继续)。可改字段、可添加的条目与资源目录见 [模组说明](Extensions.md)。剧情跳转和脚本不开放。Lua 与原版一样只登记不执行。
 - **开发工具**　控制台只接受游戏指令。不会执行 JavaScript 的 eval，也没有浏览器事件总线的监听器调试开关。`events` 查看最近的行旅日志。开发存档和设置位于游戏用户目录下的 `devtools`。
 
 ## 如何复核
@@ -42,6 +43,9 @@
 ```powershell
 .\Tools\Build.ps1 -CompareOriginal -StressExit -Export
 ```
+
+- `Tests/Electron.cjs` 直接运行原版 GameCore 和 SaveManager，使用内存中的 IPC 写入端记录开局、森林、龙契、通关和 22 级档。`Tests/Transfers.cs` 验证续玩到结局和重复导入计数。`Tools/TestBrowser.ps1` 可用本机 Electron 运行真实两种存储到 Godot 的往返测试。
+- `Tests/OriginalMods.cjs` 运行原版 ModManager 加载随包九表示例。`Tests/OriginalMods.cs` 和 `Tools/TestPacks.ps1` 检查游戏内商店、编队、贴图与存读档。
 
 1. `Tests/Story.cjs` 核对 8 张原版剧情图和 43 个对白或演出节点，以及敌池、问候、升级、技能、事件和模组目标。另检查 127 页可变长剧情的映射范围、说话人和重叠。
 2. `Tests/Original.cjs` 调用原版 JavaScript 的实际方法，逐条检查 `Tests/Fixtures/original.json`。共 762 组观察值，包括 96 周日历、20 级成长、40 组价格、17 个好感分界、182 组心情与疲劳、50 组考核、54 次技能伤害、60 次普攻、13 组能量与防御、36 次回合开始、152 次敌方特技和 42 组状态持续时间。只在人工核对原版变化后才用 `node Tests/Original.cjs --write` 重建基准。

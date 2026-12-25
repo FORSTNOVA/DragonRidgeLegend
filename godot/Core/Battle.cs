@@ -53,9 +53,9 @@ public sealed partial class Adventure
 
     private void ChooseGroup()
     {
-        int ticket = Draw(100);
-        int index = 0;
         var groups = Area.Groups;
+        int ticket = Draw(groups.Sum(g => g.Weight));
+        int index = 0;
         while (ticket >= groups[index].Weight) ticket -= groups[index++].Weight;
         var group = groups[index];
         var hunt = Hunt(Area);
@@ -446,7 +446,7 @@ public sealed partial class Adventure
     {
         int promotion = 0;
         S.Experience += xp;
-        while (S.Level < Data.Levels.Length && S.Experience >= Rank.Experience)
+        while (S.Level < LevelLimit && S.Experience >= Rank.Experience)
         {
             // A boosted reward can cross two thresholds. Keep the intermediate
             // scene in the saved report queue; the final one follows the victory.
@@ -461,7 +461,7 @@ public sealed partial class Adventure
                 L.LostBlade = false;
             }
         }
-        if (S.Level == Data.Levels.Length) S.Experience = 0;
+        if (S.Level == LevelLimit) S.Experience = 0;
         return promotion;
     }
 }

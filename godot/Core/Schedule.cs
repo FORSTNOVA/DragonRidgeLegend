@@ -36,8 +36,8 @@ public record Schedule(Dictionary<string,Routine> Jobs, ConditionTier[] Fatigue,
         WeaponStock = ParseStock(WeaponPool, map.Weapons);
         ArmorStock = ParseStock(ArmorPool, map.Armor);
         // Losing the story weapon before awakening must leave a way to buy it back.
-        if (!WeaponStock.Contains(map.Weapons.Length) || map.Weapons[..^1].Any(w => w.Bonus >= map.Blade.Bonus))
-            throw new InvalidDataException("ShopConfig must stock the hero blade as the strongest weapon.");
+        if (!WeaponStock.Contains(map.Weapons.Length))
+            throw new InvalidDataException("ShopConfig must stock the hero blade.");
         static bool Complete(ConditionTier[] bands) => bands.Length == 5 && bands[0].Min == 0 && bands[^1].Max == 100 &&
             bands.All(t => t.Min <= t.Max && t.Rate > 0 && t.Label.Length > 0) &&
             bands.Zip(bands.Skip(1)).All(p => p.First.Max+1 == p.Second.Min);

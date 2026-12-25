@@ -13,7 +13,11 @@ public sealed class RecordBook
     public HashSet<string> Earned { get; init; } = [];
     public HashSet<string> Endings { get; init; } = [];
     public Dictionary<Guid, int> Victories { get; init; } = [];
-    [JsonIgnore] public int Kills => Victories.Values.Sum();
+    // Electron records a cumulative count across NG+ but no run ID. Importing
+    // several checkpoints must not add their shared history more than once.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int ImportedKills { get; set; }
+    [JsonIgnore] public int Kills => checked(ImportedKills + Victories.Values.Sum());
 
     public static RecordBook Load(string path, Chapter data)
     {
@@ -21,7 +25,7 @@ public sealed class RecordBook
         if (!book.Earned.IsSubsetOf(data.Awards.Select(x => x.Key)) ||
             !book.Endings.IsSubsetOf(data.World.Endings.Select(x => x.Key)) ||
             book.Victories.Any(row => row.Key == Guid.Empty || row.Value < 1) ||
-            book.Victories.Values.Sum(n => (long)n) > int.MaxValue)
+            book.ImportedKills < 0 || book.ImportedKills + book.Victories.Values.Sum(n => (long)n) > int.MaxValue)
             throw new InvalidDataException($"Invalid collection in {path}.");
         return book;
     }
@@ -32,8 +36,15 @@ public sealed class RecordBook
     {
         int before = Kills;
         int pages = Earned.Count + Endings.Count;
-        if (a.L.Kills > 0 && (!Victories.TryGetValue(a.L.Run, out int saved) || a.L.Kills > saved))
-            Victories[a.L.Run] = a.L.Kills;
+        int local=a.L.Kills;
+        if (a.S.Original is { } original)
+        {
+            ImportedKills=Math.Max(ImportedKills,original.Kills);
+            local-=original.Kills;
+            Earned.UnionWith(original.Awards);
+        }
+        if (local > 0 && (!Victories.TryGetValue(a.L.Run, out int saved) || local > saved))
+            Victories[a.L.Run] = local;
         Endings.UnionWith(a.P.Endings);
         foreach (var award in a.Data.Awards)
             if (!Earned.Contains(award.Key) && Reached(a, award)) Earned.Add(award.Key);

@@ -31,9 +31,9 @@ public partial class Main
         Line(87, 254, 286);
         Row("生命", $"{Hero.Health} / {_game.MaxHealth}", 266, Mint);
         Gauge(88, 306, 284, 10, Hero.Health, _game.MaxHealth, new Color("52c4a1"));
-        Row("经验", Hero.Level == _data.Levels.Length ? "已满级" : $"{Hero.Experience} / {_game.Rank.Experience}", 325, Amber);
-        Gauge(88, 365, 284, 8, Hero.Level == _data.Levels.Length ? 1 : Hero.Experience,
-            Hero.Level == _data.Levels.Length ? 1 : _game.Rank.Experience, new Color("d5a252"));
+        Row("经验", Hero.Level == _game.LevelLimit ? "已满级" : $"{Hero.Experience} / {_game.Rank.Experience}", 325, Amber);
+        Gauge(88, 365, 284, 8, Hero.Level == _game.LevelLimit ? 1 : Hero.Experience,
+            Hero.Level == _game.LevelLimit ? 1 : _game.Rank.Experience, new Color("d5a252"));
         Type($"攻击   {_game.Attack}", 87, 393, 140, 42, 20, Cream);
         Type($"防御   {_game.Defense}", 233, 393, 140, 42, 20, Cream, H.Right);
         Line(87, 446, 286);
@@ -61,7 +61,7 @@ public partial class Main
         Btn("Party", $"同伴营地  ·  {state}", 435, 375, 269, 57, () => Party(), ready > 0, 19, true, Key.P);
         Btn("Social", "城中交友", 720, 375, 209, 57, () => Social(), false, 19, true, Key.F);
         Btn("Academy", "学院与天赋", 945, 375, 214, 57, Academy, false, 19, true, Key.A);
-        if (Hero.Visits > 0)
+        if (_game.HasTraveled)
             Btn("Again", $"再探{_game.Area.Name}", 1175, 375, 210, 57,
                 () => Destination(_game.Area, Village), false, 18, true, Key.R);
         else Btn("World", "远行地图", 1175, 375, 210, 57, () => World(Hero.Path.Town), false, 19, true, Key.M);
@@ -78,7 +78,7 @@ public partial class Main
         Job(Errand.Study, combat.Name, "study", $"行动 {combat.Cost}  ·  练体魄", 317, Key.Key2);
         Inlay("Inn", "前往旅店", 550, 661, 219, 82, "inn", "休息  ·  疗伤", Lodge, false, true, Key.Key3);
         Job(Errand.Shop, "购买药水", "potion", $"每瓶 {_game.PotionPrice} 金", 783, Key.Key4);
-        if (Hero.Visits == 0)
+        if (!_game.HasTraveled)
             Inlay("Explore", "前往低语森林", 1016, 661, 337, 82, "trees", _game.TravelNote(_game.Area),
                 () => Destination(_game.Area, Village), true, true, Key.Enter);
         else

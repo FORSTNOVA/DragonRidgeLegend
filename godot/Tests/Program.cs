@@ -146,7 +146,9 @@ Check(night.S.Health==night.MaxHealth && night.S.Gold==29 && night.S.Actions==0 
     !night.Can(Errand.Lodge),"overnight heals without schedule rewards");
 OriginalCases.Verify(chapter,path,Check);
 SaveBoundary.Verify(chapter,path,Check);
+TransferCases.Verify(chapter,path,Check);
 ExtensionCases.Verify(path, Check);
+OriginalMods.Verify(path, Check);
 Tactics.Verify(chapter, path, Check);
 DragonCases.Verify(chapter, path, Check);
 FinalBattle.Verify(chapter, path, Check);

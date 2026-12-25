@@ -1,4 +1,4 @@
-龙脊传说 · 龙之契约     Dragon Ridge Legend    0.5.0
+龙脊传说 · 龙之契约     Dragon Ridge Legend    0.6.0
 
 原项目 https://github.com/huang1huang/DragonRidgeLegend
 快照 79907236f44f0f2c309e9e80a44cf35a7af241a3

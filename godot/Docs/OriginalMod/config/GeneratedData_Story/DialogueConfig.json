@@ -1,0 +1,8 @@
+{
+  "dialogue_elder_gives_sword": {
+    "dialogueKey": "dialogue_elder_gives_sword",
+    "speakerKey": "npc_elder_allen",
+    "textKey": "oak_intro",
+    "responses": ""
+  }
+}

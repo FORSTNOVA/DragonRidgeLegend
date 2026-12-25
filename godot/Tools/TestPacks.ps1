@@ -91,3 +91,30 @@ foreach ($marker in 'DRL_PACK_PASS','DRL_STARTUP_FAIL','DRL_SAFE_PASS') {
         throw "Display test incomplete. See $log"
     }
 }
+
+# Same nine files as the Electron test, plus unbundled PNG overrides from
+# the game art for the UI exercise. This profile is isolated from the audio pack.
+$second = Join-Path $work 'original'
+$mods = Join-Path $second 'Mods'
+[System.IO.Directory]::CreateDirectory($mods) | Out-Null
+Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $sample) 'OriginalMod') -Destination $mods -Recurse
+$images = Join-Path $mods 'OriginalMod\assets\images'
+foreach ($pair in @(@('zones\woods','Wilds'),@('npc\npc_martha','Ashford'),@('weapons\ash','Blade'),@('enemies\ash_wolf','Voidling'),@('zones\ashford_card','Dawn'))) {
+    $file = Join-Path $images ($pair[0]+'.png')
+    [System.IO.Directory]::CreateDirectory((Split-Path -Parent $file)) | Out-Null
+    Copy-Item -LiteralPath (Join-Path $root ('Art\'+$pair[1]+'.png')) -Destination $file
+}
+$log = Join-Path $second 'original.log'
+$arguments = @('--audio-driver','Dummy','--fixed-fps','60','--verbose','--log-file',('"{0}"' -f $log),'--quit-after','4000')
+if (!$Display) { $arguments += '--headless' }
+if ($Display) { $arguments += @('--windowed','--resolution','1280x720') }
+$arguments += @('--','--forest-test','--original-mod-test',('"--test-pack={0}"' -f $second))
+if ($Display) { $arguments += ('"--capture={0}"' -f $second) }
+$process = Start-Process -FilePath $program -WorkingDirectory $working -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
+$events = Get-Content -LiteralPath $log
+$events | Select-String 'DRL_.*PASS|ERROR:|WARNING:'
+if ($process.ExitCode -ne 0 -or $events -match 'ERROR:|WARNING:|Leaked instance|resources still in use' -or
+    !($events -match 'DRL_ORIGINAL_MOD_PASS') -or !($events -match 'DRL_PASS')) {
+    throw "Original mod walkthrough failed. See $log"
+}
+Write-Output "Verified original mod under $second"

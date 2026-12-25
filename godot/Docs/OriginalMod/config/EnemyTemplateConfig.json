@@ -1,0 +1,18 @@
+{
+  "ash_wolf": {
+    "name": "灰林幼狼",
+    "hp": 24,
+    "atk": 5,
+    "def": 1,
+    "xp": 18,
+    "gold": [
+      10,
+      16
+    ],
+    "special": "0",
+    "boss": false,
+    "dodge": 0.04,
+    "story": "半截木箭缠在前爪的绷带上。它仍守在猎人的脚印旁。",
+    "spriteKey": "shadow_wolf"
+  }
+}

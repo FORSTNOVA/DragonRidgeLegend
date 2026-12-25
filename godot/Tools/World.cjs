@@ -253,8 +253,8 @@ module.exports = function world({read, d, text, chapter, project, pageSources}) 
         Level:13,Art:"Dream",Cost:2,Secret:true,Scale:1,
         Groups:pools.dream_realm.formations.map(x=>({Weight:x.weight,Members:x.front.concat(x.back).map(index)}))});
     const mission=Object.values(s("QuestConfig")).map(x=>({Key:x.questKey,Name:text(x.nameKey),Brief:text(x.descKey)}));
-    const armor=Object.entries(d("ArmorConfig")).map(([Id,x])=>({Id,Name:text(x.nameKey),Description:text(x.descKey),Price:+x.cost,Bonus:+x.defBonus}));
-    const weapons=Object.entries(d("WeaponConfig")).map(([Id,x])=>({Id,Name:text(x.nameKey),Description:text(x.descKey),Price:+x.cost,Bonus:+x.atkBonus}));
+    const armor=Object.entries(d("ArmorConfig")).map(([Id,x])=>({Id,Key:x.key,Name:text(x.nameKey),Description:text(x.descKey),Price:+x.cost,Bonus:+x.defBonus}));
+    const weapons=Object.entries(d("WeaponConfig")).map(([Id,x])=>({Id,Key:x.key,Name:text(x.nameKey),Description:text(x.descKey),Price:+x.cost,Bonus:+x.atkBonus}));
     return {Towns:towns,Regions:regions,Scenes:scenes,Endings:endings,Quests:mission,Armor:armor,
         Weapons:weapons,
         Replies:elena.nodes.node_leo_response.choices.map(c=>text(c.textKey).replaceAll('"',""))};

@@ -121,7 +121,7 @@ module.exports=({chapter,read,d,project,pageSources})=>{
     });
     const shop=d("ShopConfig").shop_blacksmith;
     bind("ShopConfig","shop_blacksmith",{
-        weaponPool:str("Schedule.WeaponPool",60), armorPool:str("Schedule.ArmorPool",60)
+        weaponPool:str("Schedule.WeaponPool",4096), armorPool:str("Schedule.ArmorPool",4096)
     });
     loc(d("InnConfig").inn_boar_rest.nameKey,"Schedule.InnName",10);
     const bottle=d("ConsumableConfig").consumable_potion;
@@ -205,8 +205,14 @@ module.exports=({chapter,read,d,project,pageSources})=>{
     });
     const dialogue=read("GeneratedData_Npc/NpcDialogue");
     Object.values(dialogue).forEach((r,i)=>{
-        for(const [tag,id] of Object.entries({...r.conditionalDialogues,default:r.defaultTextKey}))
-            loc(id==="dialogue_hans_level4"?"dialogue_hans_level4_text":id,"Conversations."+i+".Lines."+tag,84);
+        const chat=chapter.Conversations[i];
+        for(const [tag,id] of Object.entries({...r.conditionalDialogues,default:r.defaultTextKey})){
+            const key=id==="dialogue_hans_level4"?"dialogue_hans_level4_text":id;
+            loc(key,"Conversations."+i+".Lines."+tag,84);
+            chapter.Guild.Greetings[chat.Key].forEach((line,j)=>{
+                if(line.Body===chat.Lines[tag])loc(key,"Guild.Greetings."+chat.Key+"."+j+".Body",84);
+            });
+        }
     });
     chapter.Guild.Residents.forEach((n,i)=>{
         const id="npc_"+n.Key, prefix="Guild.Residents."+i+".";
@@ -271,6 +277,69 @@ module.exports=({chapter,read,d,project,pageSources})=>{
     bind("TownNarrative","_global_completed",{"":passage(pagesFor("evermore"))});
     Object.values(read("GeneratedData_Story/ScenarioGraph/Scenario_Elena"))[0].nodes.node_leo_response.choices
         .forEach((choice,i)=>loc(choice.textKey,"World.Replies."+i,23));
+    // Keep the complete original row, including structural fields. Whole table
+    // exports can then pass through unchanged. Only bound values can be edited.
+    const root=path.resolve(project,"../DragonRidgeLegend_Data/StreamingAssets");
+    for (const file of fs.readdirSync(root,{recursive:true}).filter(f=>f.endsWith(".json")).sort()) {
+        const table=path.basename(file,".json"), data=read(file.slice(0,-5));
+        if (!Object.hasOwn(tables,table)) tables[table]={};
+        for (const [key,Source] of Object.entries(data))
+            if (!Object.hasOwn(tables[table],key)) tables[table][key]={Source,Fields:{}};
+    }
+    tables["LocalText_zh-CN"].game_title.Fields["zh-CN"]=str("Cover.Title",8);
+    tables["LocalText_zh-CN"].game_subtitle.Fields["zh-CN"]=str("Cover.Subtitle",25);
+    tables.LocalText_en.game_title.Fields.en=str("Cover.English",27);
+    tables["LocalText_zh-CN"].hero_name_rio.Fields["zh-CN"]=str("Hero.Name",4);
+    tables["LocalText_zh-CN"].hero_unarmed_weapon.Fields["zh-CN"]=str("Hero.Unarmed",8);
+    tables["LocalText_zh-CN"].hero_unarmed_armor.Fields["zh-CN"]=str("Hero.Unarmored",8);
+    tables.NpcSchedule.schedule_elena.Fields.schedule=rule("ElenaChance","elenaSchedule",0,1);
+    for(const [move,clip] of Object.entries(chapter.Cinematics)){
+        const prefix="Cinematics."+move+".";
+        tables.SkillCinematicConfig[clip.Key].Fields.flash={Paths:[prefix+"Color",prefix+"Opacity"],Kind:"rgba",Min:0,Max:1};
+    }
+    // EnemyConfig is the old keyed table, EnemyTemplateConfig the live battle
+    // template. Bind deviations to the same native monster in both dialects.
+    const aliases={slime:"shadow_slime",boar:"forest_boar",skeleton:"skeleton_guard",
+        dark_knight:"shadow_knight",dragon_boss:"netharion"};
+    for (const [id,row] of Object.entries(tables.EnemyConfig)) {
+        const stem=id.slice("enemy_".length);
+        const key=Object.hasOwn(aliases,stem)?aliases[stem]:stem;
+        const index=chapter.Foes.findIndex(f=>f.Key===key);
+        if(index<0)throw Error("No active enemy for "+id);
+        const active=tables.EnemyTemplateConfig[key].Fields;
+        row.Fields={baseHp:active.hp,baseAtk:active.atk,baseDef:active.def,xpReward:active.xp,
+            goldMin:active["gold.0"],goldMax:active["gold.1"],special:active.special,
+            dodgeBonus:num("Foes."+index+".Dodge",0,.9)};
+        tables["LocalText_zh-CN"][row.Source.nameKey].Fields["zh-CN"]=active.name;
+        tables["LocalText_zh-CN"][row.Source.storyKey].Fields["zh-CN"]=active.story;
+    }
+    // Key indirections (localization, NPC speech and dialogue graph nodes)
+    // can refer to strings supplied by another package, in either file order.
+    function links(table,row,obj,parent=""){
+        for(const [field,value] of Object.entries(obj)){
+            const name=parent+field;
+            if(value!==null && typeof value==="object") {
+                links(table,row,value,name+".");
+                continue;
+            }
+            if (typeof value!=="string" || !(field.endsWith("Key") || parent==="conditionalDialogues."))continue;
+            if(["key","npcKey","speakerKey","questKey","dialogueKey","effectKey","storyKey"].includes(field) &&
+                !(table==="EnemyConfig" && field==="storyKey"))continue;
+            const key=Object.hasOwn(tables.DialogueConfig,value)?tables.DialogueConfig[value].Source.textKey:value;
+            if(!Object.hasOwn(tables["LocalText_zh-CN"],key))continue;
+            const rule=tables["LocalText_zh-CN"][key].Fields["zh-CN"];
+            if(rule)row.Fields[name]={...rule,Kind:"ref/"+rule.Kind};
+        }
+    }
+    for(const [table,rows] of Object.entries(tables)) {
+        for(const row of Object.values(rows))
+            if(typeof row.Source==="object")links(table,row,row.Source);
+    }
+    for(const id of ["2","3"])tables.GameParams[id].Fields.value=int(id==="2"?"Hero.BaseXp":"Hero.XpStep",id==="2"?1:0,10000);
+    for(const id of ["6","9"])tables.HeroConfig[id].Fields.value=
+        id==="6"?int("Hero.Level",1,20):int("Hero.Experience",0,99999);
+    for(const id of ["10","11"])tables.HeroConfig[id].Fields.value=
+        str(id==="10"?"Hero.Unarmed":"Hero.Unarmored",8);
     for (const file of fs.readdirSync(path.join(project,"Art")).filter(n=>n.endsWith(".png")).sort()){
         const b=fs.readFileSync(path.join(project,"Art",file));
         art[file]=[b.readUInt32BE(16),b.readUInt32BE(20)];

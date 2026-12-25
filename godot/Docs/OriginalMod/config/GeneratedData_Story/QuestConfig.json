@@ -1,0 +1,8 @@
+{
+  "quest_prologue": {
+    "questKey": "quest_prologue",
+    "nameKey": "oak_quest",
+    "descKey": "quest_desc_prologue",
+    "nextQuest": "quest_forest_start"
+  }
+}

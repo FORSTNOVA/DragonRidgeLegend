@@ -24,7 +24,7 @@ public record Town(string Key, string Name, int Level, string Art, Note[] Notes)
 public record Episode(string Title, string Art, Dialogue[] Lines);
 public record Ending(string Key, string Title, string Tag, string Art, string Hint);
 public record Award(string Key, string Name, string Description, string Condition, string Parameter);
-public record Equipment(string Id, string Name, string Description, int Price, int Bonus);
+public record Equipment(string Id, string Key, string Name, string Description, int Price, int Bonus);
 public record Quest(string Key, string Name, string Brief);
 public record WorldMap(Town[] Towns, Region[] Regions, Dictionary<string, Episode> Scenes,
     Ending[] Endings, Quest[] Quests, Equipment[] Armor, Equipment[] Weapons, string[] Replies)
@@ -37,10 +37,12 @@ public record Balance(int EnergyMax, double EnergyGainOnHitRatio, int EnergyGain
     double DropGoldMultiplier, double ComboCritBonusPerCombo, int ComboMaxLevel, double EnemyCritMultiplier,
     double EnemyCritChanceBase, double PlayerPoisonDmgPercent, double EnemyBleedDmgPercent);
 public record Rank(string Title, int Experience, int Health, int Attack, int Defense);
-public record Origin(string Name, int Health, int Attack, int Gold, int Potions);
+public record Cover(string Title, string English, string Subtitle);
+public record Origin(string Name, int Health, int Attack, int Gold, int Potions,
+    int Level, int Experience, string Unarmed, string Unarmored, int BaseXp, int XpStep);
 
 public record Cinematic(string Key, string Color, float Opacity, int Flash, int Shake, int Freeze);
-public sealed record Chapter(Dialogue[] Opening, Dialogue[] Forest, Dialogue[] Growth, Monster[] Foes,
+public sealed record Chapter(Cover Cover, double ElenaChance, Dialogue[] Opening, Dialogue[] Forest, Dialogue[] Growth, Monster[] Foes,
     Rank[] Levels, Origin Hero, int ForestCost, int InnCost, int InnStep, int InnCap, int PotionCost, int PotionLimit, int DefenseBonus,
     int EnergyStart, int EnergyCost, int EnergyGain, double DodgeBonus, double SpecialChance, double ChargeChance,
     double PotionChance, double GoldChance, WorldMap World, Community Guild, Award[] Awards, double PotionRatio,
@@ -51,13 +53,15 @@ public sealed record Chapter(Dialogue[] Opening, Dialogue[] Forest, Dialogue[] G
     {
         var data = Documents.Read<Chapter>(json);
         var map = data.World;
-        if (data.Opening.Length != 8 || data.Forest.Length != 2 || data.Growth.Length != 3 ||
+        if (data.ElenaChance is < 0 or > 1 || data.Opening.Length != 8 || data.Forest.Length != 2 || data.Growth.Length != 3 ||
             data.InnCost < 1 || data.InnStep < 1 || data.InnCap < data.InnCost ||
-            data.Levels.Length != 20 || data.Foes.Length != 42 || map.Towns.Length != 4 ||
+            data.Levels.Length != 20 || data.Foes.Length < 42 || map.Towns.Length != 4 ||
             map.Regions.Length != 12 || map.Endings.Length != 6 || map.Replies.Length != 2 ||
             data.Awards.Length != 13 || data.PotionRatio is <= 0 or > 1 ||
             data.Awards.Select(a => a.Key).Distinct().Count() != data.Awards.Length ||
-            map.Armor.Length != 4 || map.Weapons.Length != 4 ||
+            map.Armor.Length < 4 || map.Weapons.Length < 4 || map.Blade.Id != "weapon_4" ||
+            data.Hero.Level < 1 || data.Hero.Level > data.Levels.Length || data.Hero.Experience < 0 ||
+            data.Hero.Experience >= data.Levels[data.Hero.Level-1].Experience ||
             map.Regions.Select(r => r.Key).Distinct().Count() != map.Regions.Length ||
             data.Foes.Select(f => f.Key).Distinct().Count() != data.Foes.Length)
             throw new InvalidDataException("Chapter.json has invalid campaign tables.");
@@ -66,7 +70,7 @@ public sealed record Chapter(Dialogue[] Opening, Dialogue[] Forest, Dialogue[] G
                 m.Dodge is < 0 or >= 1 || !Adventure.KnownAbility(m.Special))
                 throw new InvalidDataException($"Invalid monster definition for {m.Key}.");
         foreach (var r in map.Regions)
-            if (r.Town < 0 || r.Town >= map.Towns.Length || r.Cost <= 0 || r.Scale is < 1 or > 2 || r.Groups.Sum(g => g.Weight) != 100 ||
+            if (r.Town < 0 || r.Town >= map.Towns.Length || r.Cost <= 0 || r.Scale is < 1 or > 2 || r.Groups.Length == 0 ||
                 r.Groups.Any(g => g.Weight <= 0 || g.Members.Length == 0 || g.Members.Any(i => i < 0 || i >= data.Foes.Length)))
                 throw new InvalidDataException($"Invalid region or formation: {r.Key}.");
         if (data.Tuning.EnergyMax <= 0 || data.EnergyStart > data.Tuning.EnergyMax ||
@@ -114,7 +118,9 @@ internal static class Documents
             Modifiers = { contract =>
             {
                 foreach (var property in contract.Properties)
-                    if (property.Set != null) property.IsRequired = true;
+                    if (property.Set != null && property.PropertyType != typeof(OriginalRecord) &&
+                    !(contract.Type==typeof(RecordBook) && property.Name==nameof(RecordBook.ImportedKills)))
+                    property.IsRequired = true;
             }}
         }
     };

@@ -12,7 +12,7 @@ public partial class Main
         switch (group)
         {
             case 0:
-                if (Hero.Visits == 0) Destination(_game.Area, () => AgendaView());
+                if (!_game.HasTraveled) Destination(_game.Area, () => AgendaView());
                 else World(Hero.Path.Town);
                 break;
             case 1: Academy(); break;

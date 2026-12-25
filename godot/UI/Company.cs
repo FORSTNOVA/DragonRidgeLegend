@@ -32,7 +32,10 @@ public partial class Main
             }, reopen);
     }
 
-    private void Portrait(Resident npc, float x, float y, float size) => Face(npc.Frame, x, y, size);
+    private void Portrait(Resident npc, float x, float y, float size)
+    {
+        if (!ModIcon("npc/npc_"+npc.Key,x,y,size)) Face(npc.Frame,x,y,size);
+    }
 
     private void Face(int frame, float x, float y, float size)
     {
@@ -45,6 +48,7 @@ public partial class Main
 
     private void CompanionIcon(string key, float x, float y, float size)
     {
+        if (ModIcon("npc/npc_"+key,x,y,size)) return;
         if (key == "silverwing")
         {
             Rect(x,y,size,size,new Color("1e434f"));

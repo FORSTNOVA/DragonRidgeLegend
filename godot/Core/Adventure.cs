@@ -10,18 +10,23 @@ public sealed partial class Adventure
     public Chapter Data { get; }
     public Journey S { get; }
     public Balance Rules => Data.Tuning;
-    public Rank Rank => Data.Levels[S.Level - 1];
+    private int ExtraLevels => Math.Max(0, S.Level - Data.Levels.Length);
+    public int LevelLimit => S.Original is null ? Data.Levels.Length : OriginalRecord.LevelLimit;
+    public bool HasTraveled => S.Visits > 0 || P.Entered.Count > 0;
+    // LevelSystem.checkLevelUp grants 10 HP, 2 ATK and 1 DEF per level beyond LevelCurve.
+    public Rank Rank => ExtraLevels == 0 ? Data.Levels[S.Level - 1] :
+        new Rank("", Data.Hero.BaseXp + (S.Level-1) * Data.Hero.XpStep, 10, 2, 1);
     public string Title => L.Honor == "" ? Data.Levels.Take(S.Level).Last(r => r.Title.Length > 0).Title :
         Data.Prizes.Single(p => p.Key == L.Honor).Title;
     private int BaseHealth => Data.Hero.Health + (int)(Stat(2) * 1.5) + 8 * (S.Level - 1)
-        + Data.Levels.Take(S.Level).Sum(r => r.Health) + BonusHealth;
+        + Data.Levels.Take(S.Level).Sum(r => r.Health) + 10 * ExtraLevels + BonusHealth;
     public int MaxHealth => BaseHealth * (Joined("silverwing") ? 125 : 100) / 100;
-    private int BaseAttack => Data.Hero.Attack + (int)(Stat(0) * .7) + Data.Levels.Take(S.Level).Sum(r => r.Attack)
+    private int BaseAttack => Data.Hero.Attack + (int)(Stat(0) * .7) + Data.Levels.Take(S.Level).Sum(r => r.Attack) + 2 * ExtraLevels
         + WeaponBonus + BonusAttack;
     private int ArmedAttack => BaseAttack * (Joined("adrian") ? 110 : 100) / 100;
     private int Bless(int attack) => G.Blessings > 0 ? (int)(attack * 1.1) : attack;
     public int Attack => Bless(ArmedAttack);
-    private int BaseDefense => (int)(Stat(2) * .3) + Data.Levels.Take(S.Level).Sum(r => r.Defense)
+    private int BaseDefense => (int)(Stat(2) * .3) + Data.Levels.Take(S.Level).Sum(r => r.Defense) + ExtraLevels
         + ArmorBonus + BonusDefense;
     public int Defense => BaseDefense * (100 + (Joined("mordred") ? 15 : 0) +
         (Joined("alwyn") && HeroFront ? 10 : 0)) / 100;
@@ -42,11 +47,15 @@ public sealed partial class Adventure
         Courses = MakeCourses();
     }
 
-    public static Adventure Begin(Chapter chapter, uint seed, bool classic = false) => new(chapter, new Journey
+    public static Adventure Begin(Chapter chapter, uint seed, bool classic = false) =>
+        Begin(chapter,seed,classic,Guid.NewGuid());
+
+    internal static Adventure Begin(Chapter chapter,uint seed,bool classic,Guid run) => new(chapter, new Journey
     {
-        Legacy = new Legacy { Run = Guid.NewGuid(), Classic = classic, Seed = seed ^ 0x998cb57du },
+        Legacy = new Legacy { Run = run, Classic = classic, Seed = seed ^ 0x998cb57du },
         Guild = GuildState.Start(chapter.Guild, seed),
-        Seed = seed, Health = chapter.Hero.Health, Gold = chapter.Hero.Gold, Potions = chapter.Hero.Potions
+        Seed = seed, Level = chapter.Hero.Level, Experience = chapter.Hero.Experience,
+        Health = chapter.Hero.Health, Gold = chapter.Hero.Gold, Potions = chapter.Hero.Potions
     });
 
     private string? _legacySource;
@@ -68,27 +77,40 @@ public sealed partial class Adventure
         var s = Documents.ReadSave(File.ReadAllText(path), chapter.Guild, out int version);
         var game = new Adventure(chapter, s) { _sourceVersion = version };
         if (version < Journey.CurrentVersion) game._legacySource = Path.GetFullPath(path);
-        game.ValidateTrail(path);
-        if (!Enum.IsDefined(s.Stage) || s.Level < 1 || s.Level > chapter.Levels.Length ||
-            s.Experience < 0 || s.Experience >= game.Rank.Experience || s.Health < 1 || s.Health > game.MaxHealth ||
+        game.ValidateState(path);
+        return game;
+    }
+
+    internal void ValidateState(string path)
+    {
+        ValidateTrail(path);
+        var s = S;
+        var chapter = Data;
+        if (!Enum.IsDefined(s.Stage) || s.Level < 1 || s.Level > LevelLimit ||
+            s.Experience < 0 || s.Experience >= Rank.Experience || s.Health < 1 || s.Health > MaxHealth ||
             s.Gold < 0 || s.Potions < 0 || s.Potions > chapter.PotionLimit || s.Actions < 0 || s.Actions > s.Budget ||
             s.Budget is < 3 or > 12 || s.Week is < 0 or > int.MaxValue - 50 || s.Mood is < 0 or > 100 || s.Fatigue is < 0 or > 100 ||
             s.Strength < 5 || s.Constitution < 5 || s.Visits < 0 || s.Wins < 0 || s.Wins > s.Visits ||
             (s.Stage == Stage.Battle) != (s.Fight != null) || (s.Stage == Stage.Report) != (s.Report != null) ||
-            s.Page < 0 || s.Page >= (s.Stage is Stage.Opening or Stage.Forest or Stage.Growth or Stage.Story ? game.Pages.Length : 1))
+            s.Page < 0 || s.Page >= (s.Stage is Stage.Opening or Stage.Forest or Stage.Growth or Stage.Story ? Pages.Length : 1))
             throw new InvalidDataException($"Invalid campaign or version in {path}.");
 
         if (s.Fight is { } b && (b.Monster < 0 || b.Monster >= chapter.Foes.Length || b.Round < 1 ||
-            b.Health < 1 || b.Health > game.Foe.Hp || b.Energy < 0 || b.Energy > game.Rules.EnergyMax ||
-            b.Combo < 0 || b.Combo > game.Rules.ComboMaxLevel || b.Poison < 0 ||
+            b.Health < 1 || b.Health > Foe.Hp || b.Energy < 0 || b.Energy > Rules.EnergyMax ||
+            b.Combo < 0 || b.Combo > Rules.ComboMaxLevel || b.Poison < 0 ||
             b.Cooldown < 0 || b.Cooldown > chapter.Skills[Move.Skill].Max(x => x.Cooldown) || b.Power < 0 ||
-            !game.ValidIntent(b)))
+            !ValidIntent(b)))
             throw new InvalidDataException($"Invalid encounter in {path}.");
         if (s.Report is { } r && (r.Monster < 0 || r.Monster >= chapter.Foes.Length || r.Rounds < 1 || !Enum.IsDefined(r.Outcome)))
             throw new InvalidDataException($"Invalid battle report in {path}.");
-        game.ValidateGuild(path);
-        game.ValidateLegacy(path);
-        return game;
+        ValidateGuild(path);
+        ValidateLegacy(path);
+        if (s.Original is { } original && (original.Minutes < 0 ||
+            original.Kills < 0 || original.Kills > L.Kills-S.Wins ||
+            original.Meetings.Any(key=>!OriginalRecord.MeetingKeys.Contains(key)) ||
+            original.Awards.Distinct().Count() != original.Awards.Length ||
+            original.Awards.Any(k => !Data.Awards.Any(a => a.Key == k))))
+            throw new InvalidDataException($"Invalid original save record in {path}.");
     }
 
     // The saved generator state also covers dodges and loot, so loading cannot reroll an intent.

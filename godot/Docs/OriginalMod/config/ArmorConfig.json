@@ -1,0 +1,11 @@
+{
+  "armor_oak": {
+    "key": "armor_oak",
+    "nameKey": "oak_armor",
+    "descKey": "oak_armor_desc",
+    "defBonus": "1",
+    "atkBonus": "0",
+    "cost": "10",
+    "tier": "1"
+  }
+}

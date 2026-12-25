@@ -12,6 +12,8 @@ public sealed class Journey
     public int Version { get; init; } = CurrentVersion;
     public required Legacy Legacy { get; init; }
     public required GuildState Guild { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public OriginalRecord? Original { get; set; }
     public Trail Path { get; set; } = new();
     public required uint Seed { get; set; }
     public Stage Stage { get; set; } = Stage.Opening;

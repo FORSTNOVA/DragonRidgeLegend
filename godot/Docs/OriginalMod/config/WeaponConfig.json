@@ -1,0 +1,10 @@
+{
+  "weapon_ash": {
+    "key": "weapon_ash",
+    "nameKey": "oak_weapon",
+    "descKey": "oak_weapon_desc",
+    "atkBonus": "4",
+    "cost": "18",
+    "tier": "1"
+  }
+}

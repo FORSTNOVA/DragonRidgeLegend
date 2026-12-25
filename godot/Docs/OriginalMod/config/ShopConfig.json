@@ -1,0 +1,11 @@
+{
+  "shop_blacksmith": {
+    "shopKey": "blacksmith",
+    "nameKey": "shop_name_blacksmith",
+    "npcKey": "npc_hans",
+    "greetingKey": "shop_greeting_blacksmith",
+    "weaponPool": "weapon_1|weapon_2|weapon_3|weapon_4|weapon_ash",
+    "armorPool": "armor_1|armor_2|armor_3|armor_4|armor_oak",
+    "consumablePool": "consumable_potion"
+  }
+}

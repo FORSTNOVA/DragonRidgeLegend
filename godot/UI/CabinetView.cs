@@ -69,10 +69,12 @@ public partial class Main
 
         // 底部说明与返回
         Line(48, 710, 1344);
+        bool canImport = !fromGame && _save == _mainSave;
         Type(fromGame
                 ? "保存、读取与删除操作均会进入确认流程，删除后将安全移至备份。"
                 : "当前位于标题菜单，可读取已有存档或将不再需要的存档移至备份。",
-            48, 726, 1080, 52, 18, Fog);
+            48, 726, canImport ? 896 : 1080, 52, 18, Fog);
+        if (canImport) Btn("Original", "导入原版  I", 968, 724, 204, 54, SelectOriginal, false, 20, true, Key.I);
         Btn("Back", "返回菜单", 1188, 724, 204, 54, fromGame ? () => Options(true) : TitleScreen, true, 20, true, Key.Escape);
     }
 }

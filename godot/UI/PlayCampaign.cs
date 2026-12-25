@@ -53,7 +53,7 @@ public partial class Main
     private async Task TravelClick(Region zone)
     {
         var before = Hero.Actions;
-        if (Hero.Visits == 0) await Press("Explore", "Destination");
+        if (!_game.HasTraveled) await Press("Explore", "Destination");
         else
         {
             await Press("Explore", "Map");

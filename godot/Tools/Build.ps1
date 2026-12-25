@@ -13,6 +13,12 @@ if (!(Test-Path -LiteralPath (Join-Path $env:GODOT4_MONO_DIR 'GodotSharp\Tools\n
 Push-Location -LiteralPath $root
 try {
     if ($CompareOriginal) {
+        node Tests/Electron.cjs
+        if ($LASTEXITCODE -ne 0) { throw 'Original save format changed' }
+        node Tests/WebSave.cjs
+        if ($LASTEXITCODE -ne 0) { throw 'Browser export failed' }
+        node Tests/OriginalMods.cjs
+        if ($LASTEXITCODE -ne 0) { throw 'Original ModManager rejected included mod' }
         node Tests/Story.cjs
         if ($LASTEXITCODE -ne 0) { throw 'Original data or JavaScript reference results changed' }
     }
@@ -46,6 +52,7 @@ try {
     Invoke-Playthrough 'Parity' @('--parity-reel') @(
         'DRL_AGENDA_PASS','DRL_COMMERCE_PASS','DRL_WEATHER_PASS','DRL_TARGETS_PASS','DRL_REEL_END'
     )
+    Invoke-Playthrough 'Import' @("--transfer-test=$root\Tests\Fixtures\electron.json") @('DRL_IMPORT_PASS')
     Invoke-Playthrough 'TurnStatus' @('--status-test') @('DRL_STATUS_PASS')
     Invoke-Playthrough 'DevConsole' @('--devtools','--console-test') @('DRL_DEV_PASS','DRL_CLIP_PASS','DRL_CLIP Awaken skip')
     if ($StressExit) {

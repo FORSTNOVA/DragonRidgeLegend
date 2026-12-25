@@ -80,7 +80,7 @@ public partial class Main
             }
             else
             {
-                _reserve = Actor(_game.Rear.Atlas,_game.Rear.Frame,1194,507,200,205);
+                _reserve = Actor(MonsterArt(_game.Rear),_game.Rear.Frame,1194,507,200,205);
             }
             Box(1059,206,200,65,.91f);
             Center(_game.Airborne ? $"火蜥蜴  ×{_game.Dragon.Guards.Count}" : $"{_game.Rear.Name}  {_game.RearHealth}/{_game.Rear.Hp}",1059,208,200,30,16,Amber);
@@ -93,7 +93,7 @@ public partial class Main
             "shadow_slime" => 266, "forest_boar" => 413, "goblin_scout" => 339, "fire_lizard" => 309,
             "netharion" => 462, _ => foe.Boss ? 424 : 375
         };
-        _opponent = Actor(foe.Atlas,foe.Frame,_game.Airborne ? 1125 : pair ? 985 : 1058,
+        _opponent = Actor(MonsterArt(foe),foe.Frame,_game.Airborne ? 1125 : pair ? 985 : 1058,
             _game.Airborne ? 515 : Ground,pair ? 302 : width,foe.Boss ? 354 : 325);
         for (int i = _guards.Count - 1; i >= 0; i--) _guards[i].MoveToFront();
         int wound = _game.StartDamage;
@@ -228,7 +228,7 @@ public partial class Main
 
     private void AddGuard(Monster foe, int index, int count)
     {
-        _guards.Add(Actor(foe.Atlas,foe.Frame,888 + index * 65 - (count - 1) * 32,
+        _guards.Add(Actor(MonsterArt(foe),foe.Frame,888 + index * 65 - (count - 1) * 32,
             558 - index * 42,183 - index * 18,170 - index * 16));
     }
 
@@ -496,7 +496,7 @@ public partial class Main
             Center($"经验   +{r.Experience}", 355, 385, 253, 53, 26, Mint, true);
             Center($"金币   +{r.Gold}", 591, 385, 258, 53, 26, Amber, true);
             Center(r.Potions == 1 ? "药水   +1" : $"剩余生命   {Hero.Health}", 838, 385, 250, 53, 24, Cream, true);
-            bool capped = Hero.Level == _data.Levels.Length;
+            bool capped = Hero.Level == _game.LevelLimit;
             string progress = capped ? "已满级" : $"{Hero.Experience} / {_game.Rank.Experience}";
             Center($"Lv. {Hero.Level}    {_game.Title}       {progress}", 368, 461, 704, 39, 21, Cream);
             Gauge(464, 518, 512, 11, capped ? _game.Rank.Experience : Hero.Experience, _game.Rank.Experience, new Color("d1a258"));

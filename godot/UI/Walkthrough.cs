@@ -25,7 +25,22 @@ public partial class Main
                 Directory.CreateDirectory(_shots);
             }
             _record = OS.GetCmdlineUserArgs().Contains("--record-route");
-            if (_testPack) await CheckExtensions();
+            const string transferFlag = "--transfer-test=";
+            var input = OS.GetCmdlineUserArgs().SingleOrDefault(arg => arg.StartsWith(transferFlag, StringComparison.Ordinal));
+            if (input != null)
+            {
+                string file=input[transferFlag.Length..];
+                var format=Path.GetFileName(file) switch
+                {
+                    "DragonRidge-indexedDB-2.json" => "IndexedDB",
+                    "DragonRidge-localStorage-2.json" => "localStorage",
+                    "electron.json" => "Electron",
+                    _ => throw new InvalidDataException("Unexpected save fixture: "+file)
+                };
+                await CheckTransfer(file,format);
+            }
+            else if (_testPack && OS.GetCmdlineUserArgs().Contains("--original-mod-test")) await CheckOriginalMod();
+            else if (_testPack) await CheckExtensions();
             else if (OS.GetCmdlineUserArgs().Contains("--status-test")) await CheckStatusTurns();
             else if (OS.GetCmdlineUserArgs().Contains("--console-test")) await CheckConsole();
             else if (OS.GetCmdlineUserArgs().Contains("--parity-reel")) await ParityReel();

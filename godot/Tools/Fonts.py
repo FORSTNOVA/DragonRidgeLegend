@@ -7,6 +7,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 root = Path(__file__).resolve().parent.parent
 files = sorted((root / 'UI').glob('*.cs')) + sorted((root / 'Core').glob('*.cs')) + [root / 'Data' / 'Chapter.json']
+files += sorted((root / 'Docs' / 'OriginalMod').rglob('*.json'))
 text = ''.join(p.read_text(encoding='utf-8-sig') for p in files)
 glyphs = {ord(c) for c in text if ord(c) >= 32} | set(range(32, 127))
 for face, weight in [('Serif', 800), ('Sans', 500)]:

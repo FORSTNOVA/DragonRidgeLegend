@@ -25,7 +25,14 @@ $example = Join-Path $game 'ExampleMod'
 foreach ($sample in 'mod.manifest.json','config\EnemyTemplateConfig.json') {
     Copy-Item -LiteralPath (Join-Path $root "Docs\ExampleMod\$sample") -Destination (Join-Path $example $sample)
 }
-$inputs = @('DragonRidge.exe','DragonRidge.pck','data_DragonRidge_windows_x86_64','Licenses','试玩说明.txt','Extensions.md','Parity.md','ExampleMod') |
+$original = Join-Path $root 'Docs\OriginalMod'
+foreach ($file in Get-ChildItem -LiteralPath $original -File -Recurse -Filter '*.json') {
+    $target = Join-Path (Join-Path $game 'OriginalMod') $file.FullName.Substring($original.Length + 1)
+    [System.IO.Directory]::CreateDirectory((Split-Path -Parent $target)) | Out-Null
+    Copy-Item -LiteralPath $file.FullName -Destination $target
+}
+Copy-Item -LiteralPath (Join-Path $root 'Tools\ExportWebSave.js') -Destination $game
+$inputs = @('DragonRidge.exe','DragonRidge.pck','data_DragonRidge_windows_x86_64','Licenses','试玩说明.txt','Extensions.md','Parity.md','ExampleMod','OriginalMod','ExportWebSave.js') |
     ForEach-Object { (Resolve-Path -LiteralPath (Join-Path $game $_)).Path }
 $zip = Join-Path $root 'Docs\DragonRidge-Win64.zip'
 Compress-Archive -LiteralPath $inputs -DestinationPath $zip -CompressionLevel Optimal -Force

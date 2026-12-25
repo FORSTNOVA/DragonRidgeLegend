@@ -237,9 +237,23 @@ const mapping = json(path.join(project,"Data/Bindings.json"));
 const mentioned = new Set(extensionGuide.match(/[A-Za-z0-9_]+(?:-CN)?/g));
 for (const item of [...music,...ambience,...effectNames,...Object.keys(mapping.Tables)])
     assert.ok(mentioned.has(item), "missing from extension guide: " + item);
-assert.equal(Object.keys(mapping.Tables).length,25);
-assert.equal(Object.values(mapping.Tables).reduce((n,t)=>n+Object.keys(t).length,0),530);
-assert.equal(Object.keys(mapping.Tables["LocalText_zh-CN"]).length,260);
+const catalogs=fs.readdirSync(source,{recursive:true}).filter(f=>f.startsWith("GeneratedData") && f.endsWith(".json"));
+assert.equal(catalogs.length,39);
+assert.equal(Object.keys(mapping.Tables).length,catalogs.length);
+let bound=0,originalRows=0;
+for (const file of catalogs){
+    const table=path.basename(file,".json");
+    const records=mapping.Tables[table], original=json(path.join(source,file));
+    assert.deepEqual(Object.keys(records).sort(),Object.keys(original).sort(),table);
+    for(const [id,entry] of Object.entries(records)){
+        assert.deepEqual(entry.Source,original[id],table+"/"+id);
+        originalRows++;
+        if(Object.keys(entry.Fields).length)bound++;
+    }
+}
+assert.equal(originalRows,916);
+assert.equal(bound,621);
+assert.ok(Object.values(mapping.Tables).every(rows=>Object.values(rows).some(r=>Object.keys(r.Fields).length>0)));
 const addressedPages=new Set();
 for(const table of Object.values(mapping.Tables))for(const row of Object.values(table))
 for(const rule of Object.values(row.Fields)){
@@ -254,7 +268,7 @@ for(const rule of Object.values(row.Fields)){
         addressedPages.add(where);
     }
 }
-console.log("PASS 25 mod tables, 530 rows,",addressedPages.size,"narrative pages");
+console.log("PASS",catalogs.length,"original tables,",originalRows,"rows,",bound,"editable,",addressedPages.size,"narrative pages");
 assert.deepEqual(mapping.Art["Dawn.png"],[1672,941]);
 console.log("PASS 6 endings, 4 inn stories, 42 enemies, 12 encounter pools, 9 skills + 4 upgrades, 13 awards, 7 rewards, 15 local conversations,",music.length,"music and",ambience.length,"ambience keys");
 
@@ -289,7 +303,7 @@ assert.equal(plan.WeaponPool,shop.weaponPool);
 assert.equal(plan.ArmorPool,shop.armorPool);
 for(const [inventory,source,attr] of [[world.Weapons,generated("WeaponConfig"),"atkBonus"],[world.Armor,generated("ArmorConfig"),"defBonus"]]){
     assert.deepEqual(inventory, Object.entries(source).map(([Id,v])=>({
-        Id,Name:names(v.nameKey), Description:names(v.descKey), Price:+v.cost,Bonus:+v[attr]
+        Id,Key:v.key,Name:names(v.nameKey), Description:names(v.descKey), Price:+v.cost,Bonus:+v[attr]
     })));
 }
 assert.equal(plan.Merchant,names(shop.nameKey));

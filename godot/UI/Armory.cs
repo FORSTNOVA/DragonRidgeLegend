@@ -7,9 +7,11 @@ namespace DragonRidge;
 
 public partial class Main
 {
-    private void Armory() => Armory("AllGoods");
+    private void Armory() => Armory("AllGoods", 0, 0);
 
-    private void Armory(string tab)
+    private void Armory(string tab) => Armory(tab, 0, 0);
+
+    private void Armory(string tab, int weaponPage, int armorPage)
     {
         Modal("Armory", 1220, 716);
 
@@ -37,9 +39,12 @@ public partial class Main
 
         switch (tab)
         {
-            case "AllGoods": DrawGearCategory(true, true); DrawGearCategory(false, true); break;
-            case "Weapons": DrawGearCategory(true, false); break;
-            case "Armors": DrawGearCategory(false, false); break;
+            case "AllGoods":
+                DrawGearCategory(true, true, weaponPage, p => Armory("AllGoods", p, armorPage));
+                DrawGearCategory(false, true, armorPage, p => Armory("AllGoods", weaponPage, p));
+                break;
+            case "Weapons": DrawGearCategory(true, false, weaponPage, p => Armory("Weapons", p, armorPage)); break;
+            case "Armors": DrawGearCategory(false, false, armorPage, p => Armory("Armors", weaponPage, p)); break;
             case "Remedies": DrawRemedies(); break;
             case "Loadout": DrawLoadout(); break;
             default: throw new ArgumentOutOfRangeException(nameof(tab));
@@ -60,7 +65,7 @@ public partial class Main
         if (active) Rect(x + 12, y + 44, w - 24, 2, Amber);
     }
 
-    private void DrawGearCategory(bool weapon, bool compact)
+    private void DrawGearCategory(bool weapon, bool compact, int page, Action<int> onPage)
     {
         int[] stock = weapon ? _game.WeaponStock : _game.ArmorStock;
         int current = weapon ? _game.WeaponBonus : _game.ArmorBonus;
@@ -68,32 +73,71 @@ public partial class Main
         string worn = weapon ? _game.WeaponName : _game.ArmorName;
         float x = compact && !weapon ? 734 : 142;
         int width = compact ? 564 : 1156;
-        Type(weapon ? "武器" : "防具", x, 182, 100, 32, 22, Amber, H.Left, true);
+        const int perPage = 4;
+        int pages = (stock.Length + perPage - 1) / perPage;
+        bool paged = pages > 1;
         string summary = $"当前  {worn}  ·  {stat} +{current}";
         if (!compact) summary += $"    总{stat} {(weapon ? _game.Attack : _game.Defense)}";
-        Type(summary, x + 100, 186, width - 100, 28, 17, Mint, H.Right);
-        for (int i = 0; i < stock.Length; i++)
+
+        if (!paged)
         {
+            Type(weapon ? "武器" : "防具", x, 182, 100, 32, 22, Amber, H.Left, true);
+            Type(summary, x + 100, 186, width - 100, 28, 17, Mint, H.Right);
+        }
+        else
+        {
+            string prefix = weapon ? "Weapon" : "Armor";
+            bool hasPrev = page > 0;
+            bool hasNext = page + 1 < pages;
+            Key[] prevKey = compact ? [] : [Key.Left];
+            Key[] nextKey = compact ? [] : [Key.Right];
+
+            Type(weapon ? "武器" : "防具", x, 182, 64, 32, 22, Amber, H.Left, true);
+            if (compact)
+            {
+                Type(summary, x + 62, 186, 280, 28, 16, Mint, H.Right);
+                Btn(prefix + "Prev", "‹ 上页", x + 352, 179, 78, 34, () => onPage(page - 1), false, 15, hasPrev, prevKey);
+                Center($"{page + 1}/{pages}", x + 430, 179, 56, 34, 16, Amber, true);
+                Btn(prefix + "Next", "下页 ›", x + 486, 179, 78, 34, () => onPage(page + 1), false, 15, hasNext, nextKey);
+            }
+            else
+            {
+                Type(summary, x + 76, 186, 812, 28, 17, Mint, H.Right);
+                Btn(prefix + "Prev", "← 上一页", x + 904, 179, 90, 34, () => onPage(page - 1), false, 15, hasPrev, prevKey);
+                Center($"{page + 1}/{pages}", x + 998, 179, 64, 34, 16, Amber, true);
+                Btn(prefix + "Next", "下一页 →", x + 1066, 179, 90, 34, () => onPage(page + 1), false, 15, hasNext, nextKey);
+            }
+        }
+
+        int start = page * perPage;
+        int end = Math.Min(start + perPage, stock.Length);
+        for (int i = start; i < end; i++)
+        {
+            int row = i - start;
             int tier = stock[i];
             var gear = (weapon ? _game.Map.Weapons : _game.Map.Armor)[tier-1];
             int price = _game.GearPrice(gear);
             bool equipped = (weapon ? _game.WeaponTier : _game.P.Armor) == tier;
             int diff = gear.Bonus - current;
-            bool canBuy = diff > 0 && Hero.Gold >= price;
-            float y = 222 + i * 106;
+            bool upgrade = weapon ? _game.WeaponUpgrade(tier) : diff > 0;
+            bool canBuy = upgrade && Hero.Gold >= price;
+            float y = 222 + row * 106;
             Box(x, y, width, 96, equipped ? .90f : .78f, equipped);
             if (equipped) Rect(x+2, y+8, 4, 80, Mint);
-            Type(gear.Name, x+18, y+10, 222, 30, 21, equipped ? Mint : Cream, H.Left, true);
+            bool hasIcon = !compact && GearIcon(gear, x + 16, y + 16, 64);
+            float textX = x + (hasIcon ? 92 : 18);
             bool blade = weapon && tier == _game.Map.Weapons.Length;
-            if (blade) Type(compact ? "4 级获赠" : "4 级获赠，遗失可购回", x+206, y+12, compact ? 140 : 326, 26, 16, Lilac, H.Right);
+            Type(gear.Name, textX, y+10, hasIcon ? (blade ? 240 : 452) : 222, 30, 21, equipped ? Mint : Cream, H.Left, true);
+            if (blade) Type(compact ? "4 级获赠" : "4 级获赠，遗失可购回",
+                hasIcon ? x + 332 : x + 206, y+12, compact ? 140 : hasIcon ? 200 : 326, 26, 16, Lilac, H.Right);
             string prices = price < gear.Price ? $"{price} 金（原 {gear.Price}）" : $"{price} 金";
             string change = diff == 0 ? "" : $"  ({diff:+0;-0})";
             Type($"{stat} +{gear.Bonus}" + change, compact ? x+18 : 728, compact ? y+49 : y+18, compact ? 172 : 306, 28,
                 17, diff > 0 ? Mint : Fog);
             Type(prices, compact ? x+192 : 728, y+49, compact ? 172 : 306, 28, 16, price < gear.Price ? Mint : Amber);
-            if (!compact) Type(gear.Description, x+18, y+40, 526, 52, 17, Fog, wrap:true);
+            if (!compact) Type(gear.Description, textX, y+40, hasIcon ? 452 : 526, 52, 17, Fog, wrap:true);
             string id = weapon ? blade ? "Blade" : $"Weapon{tier}" : $"Armor{tier}";
-            string label = equipped ? "已装备" : diff == 0 ? "属性相同" : diff < 0 ? "已有更佳" :
+            string label = equipped ? "已装备" : !upgrade ? (diff == 0 ? "属性相同" : "已有更佳") :
                 canBuy ? $"购买 · {price} 金" : $"需 {price} 金";
             Btn(id, label, x+width-190, y+22, 174, 52,
                 () => Advance(() => { if (weapon) _game.BuyWeapon(tier); else _game.BuyArmor(tier); }), canBuy, 17, canBuy);

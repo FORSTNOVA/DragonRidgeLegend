@@ -1,0 +1,14 @@
+{
+  "name": "林边的脚印",
+  "files": [
+    "WeaponConfig.json",
+    "ArmorConfig.json",
+    "ShopConfig.json",
+    "EnemyTemplateConfig.json",
+    "EnemyPoolConfig.json",
+    "GeneratedData_Npc/NpcDialogue.json",
+    "GeneratedData_Story/QuestConfig.json",
+    "GeneratedData_Story/DialogueConfig.json",
+    "GeneratedData_Loc/LocalText_zh-CN.json"
+  ]
+}

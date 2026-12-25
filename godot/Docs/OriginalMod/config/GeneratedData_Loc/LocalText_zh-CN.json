@@ -1,0 +1,23 @@
+{
+  "oak_weapon": {
+    "zh-CN": "白蜡木短枪"
+  },
+  "oak_weapon_desc": {
+    "zh-CN": "汉斯在枪杆上刻了一道小小的松枝。"
+  },
+  "oak_armor": {
+    "zh-CN": "栎木护腕"
+  },
+  "oak_armor_desc": {
+    "zh-CN": "几片打磨光滑的栎木，用皮绳扎在一起。"
+  },
+  "oak_greeting": {
+    "zh-CN": "见过那头灰狼吗？它一直守着林子边的脚印。"
+  },
+  "oak_quest": {
+    "zh-CN": "林边的脚印"
+  },
+  "oak_intro": {
+    "zh-CN": "里奥，带上这把剑。要是见到林边的灰狼，留意它的前爪。"
+  }
+}

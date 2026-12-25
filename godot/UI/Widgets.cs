@@ -192,12 +192,36 @@ public partial class Main
         ["Foes6"] = [new(32,61,482,372), new(528,74,459,358), new(1016,46,502,389), new(17,495,408,492), new(431,487,622,485), new(1061,639,460,256)]
     };
 
+    private bool ModIcon(string path,float x,float y,float size)
+    {
+        if (!_art.TryGetValue(path,out var texture)) return false;
+        var icon=Image(_page,texture,x,y,size,size);
+        icon.StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered;
+        return true;
+    }
+
+    private bool GearIcon(Equipment gear,float x,float y,float size) =>
+        ModIcon("weapons/"+Mods.IconKey(gear),x,y,size);
+
+    private string MonsterArt(Monster foe) =>
+        _art.ContainsKey("enemies/"+foe.Key) ? "enemies/"+foe.Key : foe.Atlas;
+
     private void Enemy(Control parent, Monster foe, float center, float feet, float width, float height) =>
-        Fighter(parent, foe.Atlas, foe.Frame, center, feet, width, height);
+        Fighter(parent, MonsterArt(foe), foe.Frame, center, feet, width, height);
 
     private TextureRect Fighter(Control parent, string atlas, int frame, float center, float feet, float width, float maxHeight)
     {
-        var region = Atlases[atlas][frame];
+        if (atlas=="Fighters" && frame==0)
+        {
+            string hero=Hero.Level switch
+            {
+                >=16 => "npc/npc_rio_t4", >=11 => "npc/npc_rio_t3", >=6 => "npc/npc_rio_t2", _ => "npc/npc_rio"
+            };
+            if (_art.ContainsKey(hero)) atlas=hero;
+        }
+        bool individual=atlas.Contains('/');
+        var sheet = individual ? _art[atlas] : ReadAsset<Texture2D>($"res://Art/{atlas}.png");
+        var region = individual ? new Rect2(Vector2.Zero,sheet.GetSize()) : Atlases[atlas][frame];
         width = Math.Min(width, maxHeight * region.Size.X / region.Size.Y);
         float height = width * region.Size.Y / region.Size.X;
         var ground = Surface(parent, center, feet - 7, 1, 1);
@@ -207,7 +231,6 @@ public partial class Main
             for (int i = 1; i <= 6; i++)
                 ground.DrawCircle(Vector2.Zero, width * (.27f + .038f * i), new Color(.02f, .05f, .08f, .14f));
         };
-        var sheet = ReadAsset<Texture2D>($"res://Art/{atlas}.png");
         var sprite = Image(parent, new AtlasTexture { Atlas = sheet, Region = region, FilterClip = true },
             center - width / 2, feet - height, width, height);
         sprite.TextureFilter = TextureFilterEnum.LinearWithMipmaps;

@@ -61,6 +61,9 @@ static class ExtensionCases
         Console.WriteLine("PASS audio cues for 12 regions, 4 towns, sanctuary and 6 day/night transitions");
         check(normal.Variant == "" && normal.Chapter.Foes[0].Hp == 18,"unmodified campaign");
         const string a = "Mods/Oak/", b = "Mods/Pine/", manifest = "mod.manifest.json";
+        Write(a+manifest,"""{"files":["EnemyTemplateConfig.json"]}""");
+        Write(a+"config/EnemyTemplateConfig.json","""{"forest_boar":{"hp":36,"gold":[22,28]}}""");
+        check(Load().Variant=="EB59B39227A8B517","0.5 ExampleMod slot names unchanged");
         var tables = JsonNode.Parse(bindings)!["Tables"]!.AsObject();
         var files = new JsonArray();
         foreach (var (name, table) in tables)
@@ -73,7 +76,7 @@ static class ExtensionCases
         }
         Write(a+manifest, new JsonObject { ["version"]="1", ["priority"]=20, ["files"]=files }.ToJsonString());
         var catalog = Load();
-        check(tables.Count == 25 && catalog.Variant == "" && catalog.Chapter.World.Scenes["level_4"].Lines
+        check(tables.Count == 39 && catalog.Variant == "" && catalog.Chapter.World.Scenes["level_4"].Lines
             .SequenceEqual(normal.Chapter.World.Scenes["level_4"].Lines), "unchanged rows keep the original campaign and text");
         Write(a+manifest,"""{"version":"1","priority":20,"files":["config/LevelNarrative.json","config/TownNarrative.json","config/LocalText_zh-CN.json"]}""");
         Write(a+"config/LevelNarrative.json","""{"4":{"text":"<b>剑上的火光。</b><br>铁匠点头。<br>大门开了。"}}""");
@@ -179,7 +182,7 @@ static class ExtensionCases
         Write(b+manifest,"""{"version":"2","priority":2,"files":["../outside.json"]}""");
         Reject(()=>Load(),"../outside");
         check(Load(true).Variant == "" && Load(true).Chapter.Foes[0].Hp==18, "safe mode refuses to inspect invalid packages");
-        Write(b+manifest,"""{"version":"2","priority":10,"files":[],"luaScripts":["test.lua"]}""");
+        Write(b+manifest,"""{"version":"2","priority":10,"files":[],"luaScripts":["test.js"]}""");
         Reject(()=>Load(),"scripts");
         Write(b+manifest,"""{"version":"2","priority":10,"files":["WeaponConfig.json"]}""");
         Reject(()=>Load(),"WeaponConfig.json");
