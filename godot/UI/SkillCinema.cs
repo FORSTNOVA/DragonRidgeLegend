@@ -78,7 +78,11 @@ public partial class Main
             elapsed += GetProcessDeltaTime();
             if (elapsed > 12) throw new InvalidDataException($"Playback timed out for {cue.Key}.");
         }
-        if (_smoke) GD.Print($"DRL_CLIP {move} {(_skipClip ? "skip" : "finish")} {elapsed:0.00}");
+        if (_smoke)
+        {
+            string result = finished ? "finish" : _skipClip ? "skip" : "closed";
+            GD.Print($"DRL_CLIP {move} {result} {elapsed:0.00}");
+        }
         player.Stop();
         _playing = null;
         overlay.QueueFree();

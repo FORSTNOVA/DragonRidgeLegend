@@ -25,7 +25,7 @@ try {
     function Invoke-Playthrough([string]$Name, [string[]]$Flags, [string[]]$Markers, [string[]]$EngineArgs = @()) {
         $result = & $godot --headless --verbose --quit-after 14000 @EngineArgs -- --forest-test @Flags 2>&1
         $exitCode = $LASTEXITCODE
-        $result | Select-String -Pattern 'DRL_.*PASS|DRL_FAIL|ERROR:|WARNING:'
+        $result | Select-String -Pattern 'DRL_.*PASS|DRL_CLIP |DRL_FAIL|ERROR:|WARNING:'
         if ($exitCode -ne 0 -or ($result -match 'ERROR:|WARNING:|DRL_FAIL|Leaked instance|resources still in use')) { throw "Godot $Name walkthrough failed" }
         foreach ($pass in @('DRL_PASS') + $Markers) {
             if (!($result -match $pass)) { throw "$Name walkthrough did not complete $pass" }
