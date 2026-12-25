@@ -34,7 +34,8 @@ public partial class Main
 
     private void Portrait(Resident npc, float x, float y, float size)
     {
-        if (!ModIcon("npc/npc_"+npc.Key,x,y,size)) Face(npc.Frame,x,y,size);
+        if (ModIcon("npc/npc_"+npc.Key,x,y,size)) return;
+        Face(npc.Frame,x,y,size);
     }
 
     private void Face(int frame, float x, float y, float size)

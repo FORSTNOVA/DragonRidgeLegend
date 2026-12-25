@@ -6,6 +6,84 @@ using System.Text.Json.Serialization;
 
 namespace DragonRidge;
 
+public record Award(string Key, string Name, string Description, string Condition, string Parameter, string Id)
+{
+    [JsonIgnore] internal Func<Adventure, int, bool> Reached { get; private set; } = null!;
+
+    // Parse the original condition grammar once at the data boundary. During play
+    // a malformed rule can never be mistaken for an unearned achievement.
+    internal void Bind(Chapter chapter)
+    {
+        string param = Parameter;
+        InvalidDataException Invalid() => new($"Invalid achievement condition {Key}/{Condition}/{param}.");
+        int Threshold(string text) => int.TryParse(text,System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture,out int n) && n is >= 1 and <= 1000000 ? n : throw Invalid();
+
+        switch (Condition)
+        {
+            case "survive_at_one_hp" when param == "1":
+                Reached = (a,_) => a.L.Survived || a.S.Health == 1;
+                break;
+            case "own_item":
+                int tier = Array.FindIndex(chapter.World.Weapons,w => w.Id == param || w.Key == param ||
+                    w.Id == "weapon_" + param || w.Key == "weapon_" + param) + 1;
+                if (tier == 0) throw Invalid();
+                Reached = (a,_) => a.WeaponTier == tier;
+                break;
+            case "zone_cleared" when chapter.World.Regions.Any(r=>r.Key == param):
+                Reached = (a,_) => a.Cleared(a.Zone(param));
+                break;
+            case "boss_defeated":
+                string boss = param switch
+                {
+                    "enemy_dragon_boss" => "netharion", "enemy_dark_mage" => "dark_mage",
+                    "enemy_dark_knight" => "shadow_knight", _ => param
+                };
+                if (!chapter.Foes.Any(f => f.Key == boss)) throw Invalid();
+                Reached = (a,_) => a.Defeated(boss) || boss != param && a.Defeated(param);
+                break;
+            case "story_flag" when chapter.Conditions.ContainsKey(param):
+                Reached = (a,_) => a.Flag(param);
+                break;
+            case "ending_achieved" when chapter.World.Endings.Any(e=>e.Key == param):
+                Reached = (a,_) => a.P.Endings.Contains(param);
+                break;
+            case "exam_passed" when param is "D" or "C" or "B" or "A" or "S":
+                Reached = (a,_) => a.G.Passed.Contains(param);
+                break;
+            case "attr_threshold" or "npc_affinity":
+                if (param.Split('|') is not [string part,string amount]) throw Invalid();
+                int threshold = Threshold(amount);
+                if (Condition == "attr_threshold")
+                {
+                    int index = Schedule.Attribute(part);
+                    Reached = (a,_) => a.Stat(index) >= threshold;
+                }
+                else
+                {
+                    var npc = chapter.Guild.Residents.SingleOrDefault(n=>n.Key==part || "npc_"+n.Key==part);
+                    if (npc == null) throw Invalid();
+                    Reached = (a,_) => a.Relation(npc.Key).Affinity >= threshold;
+                }
+                break;
+            default:
+                int need = Threshold(param);
+                Reached = Condition switch
+                {
+                    "kill_count" => (_,kills) => kills >= need,
+                    "hero_level" => (a,_) => a.S.Level >= need,
+                    "gold_amount" => (a,_) => a.S.Gold >= need,
+                    "skills_learned" => (a,_) => a.Arts.Count(s => a.S.Level >= s.Level) >= need,
+                    "combo_streak" => (a,_) => a.L.BestStreak >= need,
+                    "attr_all_threshold" => (a,_) => Enumerable.Range(0,6).All(i=>a.Stat(i)>=need),
+                    "attr_max_threshold" => (a,_) => Enumerable.Range(0,6).Any(i=>a.Stat(i)>=need),
+                    _ => throw Invalid()
+                };
+                break;
+        }
+    }
+}
+
 // Keep a per-run high-water mark. Restoring the same manual save cannot farm
 // lifetime kills, and starting a new cycle never resets the gallery.
 public sealed class RecordBook
@@ -46,26 +124,10 @@ public sealed class RecordBook
         if (local > 0 && (!Victories.TryGetValue(a.L.Run, out int saved) || local > saved))
             Victories[a.L.Run] = local;
         Endings.UnionWith(a.P.Endings);
+        Earned.UnionWith(a.P.Story.Awards);
         foreach (var award in a.Data.Awards)
-            if (!Earned.Contains(award.Key) && Reached(a, award)) Earned.Add(award.Key);
+            if (!Earned.Contains(award.Key) && award.Reached(a,Kills)) Earned.Add(award.Key);
         return pages != Earned.Count + Endings.Count || Kills != before;
     }
 
-    private bool Reached(Adventure a, Award award)
-    {
-        string param = award.Parameter;
-        return award.Condition switch
-        {
-            "kill_count" => Kills >= int.Parse(param),
-            "hero_level" => a.S.Level >= int.Parse(param),
-            "gold_amount" => a.S.Gold >= int.Parse(param),
-            "skills_learned" => a.Arts.Count(skill => a.S.Level >= skill.Level) >= int.Parse(param),
-            "combo_streak" => a.L.BestStreak >= int.Parse(param),
-            "survive_at_one_hp" => a.L.Survived || a.S.Health == 1,
-            "own_item" when param == "weapon_4" => a.BladeEquipped,
-            "zone_cleared" => a.Cleared(a.Zone(param)),
-            "boss_defeated" when param == "enemy_dragon_boss" => a.Defeated("netharion"),
-            _ => throw new InvalidDataException($"Unknown achievement condition: {award.Key}/{award.Condition}/{param}.")
-        };
-    }
 }

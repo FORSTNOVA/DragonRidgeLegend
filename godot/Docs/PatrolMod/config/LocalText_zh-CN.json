@@ -1,0 +1,107 @@
+{
+  "dialogue_ranks_text": {
+    "zh-CN": "还记得我在铁匠铺说的吧？别让前排的史莱姆缠住你。<br>看清它们的位置。旋风斩能连后排的斥候一起打。"
+  },
+  "achieve_name_rank_apprentice": {
+    "zh-CN": "初领肩章"
+  },
+  "achieve_desc_rank_apprentice": {
+    "zh-CN": "达到 3 级，领取巡林学徒称号"
+  },
+  "achieve_name_rank_patrol": {
+    "zh-CN": "踏入林间"
+  },
+  "achieve_desc_rank_patrol": {
+    "zh-CN": "首次进入森林"
+  },
+  "event_name_rank_oath": {
+    "zh-CN": "巡林队点名"
+  },
+  "event_desc_rank_oath": {
+    "zh-CN": "汉斯把最后一块肩章交到你手里。今天，该去林子里看看了。"
+  },
+  "npc_name_iris": {
+    "zh-CN": "伊莉丝"
+  },
+  "npc_title_iris": {
+    "zh-CN": "巡林队向导"
+  },
+  "npc_name_bram": {
+    "zh-CN": "布拉姆"
+  },
+  "npc_title_bram": {
+    "zh-CN": "东坡守夜人"
+  },
+  "dialogue_iris": {
+    "zh-CN": "前面的脚印分了两行。地上浅些的那一行，是从灌木后面绕过来的。"
+  },
+  "dialogue_iris_ready": {
+    "zh-CN": "汉斯说你出师了。要是四面受敌，先找准斥候的位置。"
+  },
+  "dialogue_iris_forest": {
+    "zh-CN": "你也看见了吧？林子里有两团暗影，连跳动的节奏都一样。"
+  },
+  "dialogue_iris_memory": {
+    "zh-CN": "那天你把地图倒过来看，却比我先找到了西边的小道。"
+  },
+  "dialogue_iris_trust": {
+    "zh-CN": "下次换我跟着你的足迹走。"
+  },
+  "dialogue_bram": {
+    "zh-CN": "太阳落山，我就把灯挂上。你要是迷路，抬头找最亮的那盏。"
+  },
+  "dialogue_bram_clear": {
+    "zh-CN": "风里少了些腥气。今夜我能歇一会儿了。"
+  },
+  "quest_name_patrol": {
+    "zh-CN": "林中追迹"
+  },
+  "quest_desc_patrol": {
+    "zh-CN": "前往低语森林。辨认两只史莱姆之后的脚印，用破甲一击瞄准后排的哥布林斥候。"
+  },
+  "zone_name_lamp_hill": {
+    "zh-CN": "灯火坡"
+  },
+  "zone_desc_lamp_hill": {
+    "zh-CN": "林地与田野交界处的矮坡，可以望见村口的灯火。"
+  },
+  "zone_tip_lamp_hill": {
+    "zh-CN": "巡逻队经过此处。"
+  },
+  "pool_name_lamp_hill": {
+    "zh-CN": "灯火坡巡猎"
+  },
+  "zone_name_mist_road": {
+    "zh-CN": "雾松古道"
+  },
+  "zone_desc_mist_road": {
+    "zh-CN": "沿着路边的灯芯走，迷雾深处有野猪的足迹。"
+  },
+  "zone_tip_mist_road": {
+    "zh-CN": "别惊动雾里的野猪。"
+  },
+  "pool_name_mist_road": {
+    "zh-CN": "雾松古道巡猎"
+  },
+  "post_lamp": {
+    "zh-CN": "跟着灯走。雾散之前，别离开这条路。"
+  },
+  "patrol_tonic": {
+    "zh-CN": "松香露"
+  },
+  "patrol_stock": {
+    "zh-CN": "去古道前，记得检查剑刃和皮甲。"
+  },
+  "patrol_welcome": {
+    "zh-CN": "你也看见林边的灯了吧？进来歇歇脚。"
+  },
+  "post_light": {
+    "zh-CN": "风把最后一盏灯吹灭了。你替我扶稳梯子，我来换灯芯。<br>看，雾里还有一排小灯。巡林队该回来了。"
+  },
+  "quest_name_post": {
+    "zh-CN": "灯火归途"
+  },
+  "quest_desc_post": {
+    "zh-CN": "古道的灯都亮了。回到阿什福德村，找伊莉丝打听巡林队的去向。"
+  }
+}

@@ -166,8 +166,8 @@ for(const f of d.Foes) {
 assert.deepEqual(world.Regions.map(r=>r.Key).sort(),Object.keys(pools).sort());
 const multipliers=script("battle_system").match(/var multipliers\s*=\s*\{([^}]+)\}/)[1];
 for (const zone of world.Regions) {
-    assert.deepEqual(zone.Groups.map(g=>[g.Weight,...g.Members.map(i=>d.Foes[i].Key)]),
-        pools[zone.Key].formations.map(g=>[g.weight,...g.front,...g.back]),zone.Key);
+    assert.deepEqual(zone.Groups.map(g=>[g.Weight,g.Front,...g.Members.map(i=>d.Foes[i].Key)]),
+        pools[zone.Key].formations.map(g=>[g.weight,g.front.length,...g.front,...g.back]),zone.Key);
     const value=zone.Key==="dream_realm" ? 1 : Number(multipliers.match(new RegExp("\\b"+zone.Key+":\\s*([\\d.]+)"))[1]);
     assert.equal(zone.Scale,value,zone.Key+" classic scaling");
 }
@@ -259,13 +259,36 @@ for (const file of catalogs){
     }
 }
 assert.equal(originalRows,916);
-assert.equal(bound,621);
+assert.equal(bound,914);
+for (const [id,row] of Object.entries(mapping.Tables.LevelCurve)) {
+  if(row.Source.titleKey)assert.deepEqual(row.Fields.titleKey.Paths,[`Levels.${Number(id)-1}.Title`]);
+}
+for (const row of Object.values(mapping.Tables.AchievementReward)) {
+  if(row.Source.rewardType==="title"){
+    const key=mapping.Tables.AchievementConfig[row.Source.achieveKey].Source.key;
+    const index=d.Prizes.findIndex(p=>p.Key===key);
+    assert.ok(index>=0,key);
+    assert.deepEqual(row.Fields.rewardKey.Paths,[`Prizes.${index}.Title`]);
+  }
+}
+for(const [table,rows] of Object.entries(mapping.Tables))
+  for(const [id,row] of Object.entries(rows))
+    if(id!=="_comment") assert.ok(Object.keys(row.Fields).length,table+"/"+id);
+for (const [lang,section] of [["zh-CN","Chinese"],["en","English"]]) {
+  const expected=Object.fromEntries(Object.entries(mapping.Tables["LocalText_"+lang]).map(([id,row])=>[id,row.Source[lang]]));
+  assert.deepEqual(d.Catalog[section],expected);
+}
 assert.ok(Object.values(mapping.Tables).every(rows=>Object.values(rows).some(r=>Object.keys(r.Fields).length>0)));
 const addressedPages=new Set();
 for(const table of Object.values(mapping.Tables))for(const row of Object.values(table))
 for(const rule of Object.values(row.Fields)){
     if(rule.Kind!=="passage")continue;
-    const [_,__,scene,field,start]=rule.Paths[0].split(".");
+    if(rule.Paths[0]==="Growth.0.Body"){
+    assert.deepEqual(rule.Paths,["Growth.0.Body"]);
+    addressedPages.add(rule.Paths[0]);
+    continue;
+  }
+  const [_,__,scene,field,start]=rule.Paths[0].split(".");
     assert.equal(field,"Lines");
     const pages=world.Scenes[scene].Lines;
     for (const [i,where] of rule.Paths.entries()){

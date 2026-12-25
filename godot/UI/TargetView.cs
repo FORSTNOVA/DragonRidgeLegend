@@ -73,7 +73,7 @@ public partial class Main
 
             float col3X = col2X + colW + 8f;
             Box(col3X, statY, colW, 70, .74f);
-            Center("流血剩余", col3X, statY + 8, colW, 22, 14, Fog);
+            Center(_game.AilmentName + "剩余", col3X, statY + 8, colW, 22, 14, Fog);
             Center(g.Bleed > 0 ? $"{g.Bleed} 回合" : "无", col3X, statY + 34, colW, 28, 17,
                 g.Bleed > 0 ? Coral : Fog, g.Bleed > 0);
 

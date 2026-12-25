@@ -121,17 +121,81 @@ foreach ($pair in @(@('zones\woods','Wilds'),@('npc\npc_martha','Ashford'),@('we
     [System.IO.Directory]::CreateDirectory((Split-Path -Parent $file)) | Out-Null
     Copy-Item -LiteralPath (Join-Path $root ('Art\'+$pair[1]+'.png')) -Destination $file
 }
-$log = Join-Path $second 'original.log'
-$arguments = @('--audio-driver','Dummy','--fixed-fps','60','--verbose','--log-file',('"{0}"' -f $log),'--quit-after','4000')
-if (!$Display) { $arguments += '--headless' }
-if ($Display) { $arguments += @('--windowed','--resolution','1280x720') }
-$arguments += @('--','--forest-test','--original-mod-test',('"--test-pack={0}"' -f $second))
-if ($Display) { $arguments += ('"--capture={0}"' -f $second) }
-$process = Start-Process -FilePath $program -WorkingDirectory $working -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
-$events = Get-Content -LiteralPath $log
-$events | Select-String 'DRL_.*PASS|ERROR:|WARNING:'
-if ($process.ExitCode -ne 0 -or $events -match 'ERROR:|WARNING:|Leaked instance|resources still in use' -or
-    !($events -match 'DRL_ORIGINAL_MOD_PASS') -or !($events -match 'DRL_PASS')) {
-    throw "Original mod walkthrough failed. See $log"
+function Test-OriginalDataPack([string]$Directory, [string]$Scenario, [string]$Marker) {
+    $log = Join-Path $Directory "$Scenario.log"
+    # Embedded audio advances in wall-clock time even under the dummy driver.
+    $fpsSwitch = if ($Scenario -eq 'movies') { '--max-fps' } else { '--fixed-fps' }
+    $arguments = @('--audio-driver','Dummy',$fpsSwitch,'60','--verbose','--log-file',('"{0}"' -f $log),'--quit-after','4000')
+    if (!$Display) { $arguments += '--headless' }
+    if ($Display) { $arguments += @('--windowed','--resolution','1280x720') }
+    $arguments += @('--','--forest-test',"--$Scenario-test",('"--test-pack={0}"' -f $Directory))
+    if ($Display) { $arguments += ('"--capture={0}"' -f $Directory) }
+    $process = Start-Process -FilePath $program -WorkingDirectory $working -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
+    $events = Get-Content -LiteralPath $log
+    $events | Select-String 'DRL_.*PASS|ERROR:|WARNING:'
+    if ($process.ExitCode -ne 0 -or $events -match 'ERROR:|WARNING:|Leaked instance|resources still in use' -or
+        !($events -match $Marker) -or !($events -match 'DRL_PASS')) {
+        throw "Original mod walkthrough failed. See $log"
+    }
+    Write-Output "Verified $Scenario under $Directory"
 }
-Write-Output "Verified original mod under $second"
+Test-OriginalDataPack $second 'original-mod' 'DRL_ORIGINAL_MOD_PASS'
+$ranks = Join-Path $work 'ranks'
+$mods = Join-Path $ranks 'Mods'
+[System.IO.Directory]::CreateDirectory($mods) | Out-Null
+Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $sample) 'PatrolMod') -Destination $mods -Recurse
+Test-OriginalDataPack $ranks 'ranks' 'DRL_RANKS_PASS'
+
+# The shipped example uses built-in themes. Exercise separate image files in a
+# second isolated copy, keeping both the sample folder and the first run intact.
+$sites = Join-Path $work 'sites'
+$mods = Join-Path $sites 'Mods'
+[System.IO.Directory]::CreateDirectory($mods) | Out-Null
+Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $sample) 'PatrolMod') -Destination $mods -Recurse
+$layout = Join-Path $mods 'PatrolMod\config\TownConfig.json'
+$towns = Get-Content -LiteralPath $layout -Raw -Encoding UTF8 | ConvertFrom-Json
+$towns.pinepost.PSObject.Properties.Remove('backgroundKey')
+$towns.pinepost.zones[0].PSObject.Properties.Remove('backgroundKey')
+[System.IO.File]::WriteAllText($layout,($towns | ConvertTo-Json -Depth 15))
+$images = Join-Path $mods 'PatrolMod\assets\images\zones'
+[System.IO.Directory]::CreateDirectory($images) | Out-Null
+foreach ($pair in @(@('pinepost','Boulder'),@('mist_road','Pass'),@('pinepost_card','Dawn'))) {
+    Copy-Item -LiteralPath (Join-Path $root ('Art\'+$pair[1]+'.png')) -Destination (Join-Path $images ($pair[0]+'.png'))
+}
+Test-OriginalDataPack $sites 'site-art' 'DRL_SITE_ART_PASS'
+
+$cinema = Join-Path $work 'movies'
+$actor = Join-Path $cinema 'Mods\MoviePack'
+$movieDir = Join-Path $actor 'assets\skillvfx'
+[System.IO.Directory]::CreateDirectory($movieDir) | Out-Null
+$config = Join-Path $actor 'config'
+[System.IO.Directory]::CreateDirectory($config) | Out-Null
+'{"files":["HeroConfig.json","GameParams.json","SkillConfig.json","SkillCinematicConfig.json","EnemyTemplateConfig.json","EnemyPoolConfig.json"]}' |
+    Set-Content -LiteralPath (Join-Path $actor 'mod.manifest.json') -Encoding utf8
+'{"6":{"value":"15"}}' | Set-Content -LiteralPath (Join-Path $config 'HeroConfig.json') -Encoding utf8
+'{"36":{"value":"100"}}' | Set-Content -LiteralPath (Join-Path $config 'GameParams.json') -Encoding utf8
+'{"skill_legend_strike":{"energyCost":"5"}}' | Set-Content -LiteralPath (Join-Path $config 'SkillConfig.json') -Encoding utf8
+'{"shadow_slime":{"hp":5000,"atk":0}}' | Set-Content -LiteralPath (Join-Path $config 'EnemyTemplateConfig.json') -Encoding utf8
+'{"woods":{"enemies":"shadow_slime|1"}}' | Set-Content -LiteralPath (Join-Path $config 'EnemyPoolConfig.json') -Encoding utf8
+Copy-Item -LiteralPath (Join-Path $root 'Clips\skill_dragon_awakening.ogv') -Destination (Join-Path $movieDir 'wind.ogv')
+$previousEncoder = $env:DRAGONRIDGE_FFMPEG
+$withImport = $PSBoundParameters.ContainsKey('Ffmpeg')
+try {
+    if ($withImport) {
+        $env:DRAGONRIDGE_FFMPEG = (Get-Command -Name $Ffmpeg -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+        $movie = 'forest cut.mp4'
+        $originalMovie = Join-Path $root '..\DragonRidgeLegend_Data\StreamingAssets\assets\skillvfx\skill_last_stand.mp4'
+    } else {
+        $movie = 'forest cut.ogv'
+        $originalMovie = Join-Path $root 'Clips\skill_last_stand.ogv'
+    }
+    Copy-Item -LiteralPath $originalMovie -Destination (Join-Path $movieDir $movie)
+    @{skill_dragon_awakening=@{file=$movie;muted=$true}; skill_legend_strike=@{file='wind.ogv';muted=$false}} |
+        ConvertTo-Json | Set-Content -LiteralPath (Join-Path $config 'SkillCinematicConfig.json') -Encoding utf8
+    Test-OriginalDataPack $cinema 'movies' 'DRL_MOVIES_PASS'
+    $log = Get-Content -LiteralPath (Join-Path $cinema 'movies.log')
+    if (!($log -match 'DRL_CLIP Awaken finish') -or !($log -match 'DRL_CLIP Legend skip') -or
+        ($withImport -and !($log -match 'DRL_MP4_PASS'))) { throw 'Missing movie playback checks' }
+} finally {
+    $env:DRAGONRIDGE_FFMPEG = $previousEncoder
+}

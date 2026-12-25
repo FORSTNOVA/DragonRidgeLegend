@@ -12,6 +12,8 @@
     <None Include="../Data/Synth.json" Link="Synth.json" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../Data/Bindings.json" Link="Bindings.json" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../Docs/OriginalMod/**/*.json" Link="OriginalMod/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="../Docs/PatrolMod/**/*.json" Link="PatrolMod/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="../Clips/skill_last_stand.ogv" Link="skill_last_stand.ogv" CopyToOutputDirectory="PreserveNewest"/>
     <None Update="Fixtures/*.json" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
 </Project>

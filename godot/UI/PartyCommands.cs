@@ -16,7 +16,9 @@ public partial class Main
         // 顶部标题与敌方目标提示
         Type("伙伴指令", 146, 80 + inset, 220, 44, 32, Cream, H.Left, true);
 
-        string foeInfo = _game.Airborne
+        string foeInfo = _game.InFormation
+            ? $"{_game.PhaseName}    选定技能后可选择目标"
+            : _game.Airborne
             ? $"前排   火蜥蜴 ×{_game.Dragon.Guards.Count}     后排   {_game.Foe.Name}（生命 {_game.Battle.Health}）"
             : _game.HasRear
             ? $"前排：{_game.Foe.Name}     后排：{_game.Rear.Name}（生命 {_game.RearHealth}）"
@@ -76,7 +78,7 @@ public partial class Main
             else
             {
                 string actLabel = canUse
-                    ? (key == "lina" && _game.HasRear ? $"施放 {fellow.Skill}（全体）" : $"施放 {fellow.Skill}")
+                    ? (key == "lina" && (_game.InFormation || _game.HasRear) ? $"施放 {fellow.Skill}（全体）" : $"施放 {fellow.Skill}")
                     : reason;
                 Btn($"Assist_{key}", actLabel,
                     cx + 14, cy + 100, 536, 38,

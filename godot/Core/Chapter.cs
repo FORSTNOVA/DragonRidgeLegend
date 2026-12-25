@@ -9,11 +9,14 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace DragonRidge;
 
-public record Dialogue(string Voice, string Body);
+public record Dialogue(string Voice, string Body)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? After { get; init; }
+}
 public record Monster(string Key, int Weight, string Name, int Hp, int Attack, int Defense,
     int Experience, int GoldMin, int GoldMax, string Special, string Story, int Frame, string Atlas,
     bool Boss, double Dodge);
-public record Formation(int Weight, int[] Members);
+public record Formation(int Weight, int Front, int[] Members);
 public record Region(string Key, int Town, string Name, string Desc, int Level, string Art, int Cost,
     bool Secret, double Scale, Formation[] Groups)
 {
@@ -23,7 +26,6 @@ public record Note(string Id, int Level, string[] Flags);
 public record Town(string Key, string Name, int Level, string Art, Note[] Notes);
 public record Episode(string Title, string Art, Dialogue[] Lines);
 public record Ending(string Key, string Title, string Tag, string Art, string Hint);
-public record Award(string Key, string Name, string Description, string Condition, string Parameter);
 public record Equipment(string Id, string Key, string Name, string Description, int Price, int Bonus);
 public record Quest(string Key, string Name, string Brief);
 public record WorldMap(Town[] Towns, Region[] Regions, Dictionary<string, Episode> Scenes,
@@ -41,26 +43,59 @@ public record Cover(string Title, string English, string Subtitle);
 public record Origin(string Name, int Health, int Attack, int Gold, int Potions,
     int Level, int Experience, string Unarmed, string Unarmored, int BaseXp, int XpStep);
 
+public record MarketAction(string Id, string Name, string Text, int Action, string Shelf);
+public record TownDetail(string Description, int Order, string Flag, string[] Services)
+{
+    public static string Label(string key) => key switch
+    {
+        "shop" => "商店", "inn" => "旅店", "goddess" => "女神殿", "save" => "存档",
+        "academy" => "学院", "guild" => "公会", "palace" => "王宫",
+        _ => throw new InvalidDataException($"Unknown town service {key}.")
+    };
+}
+public record HiddenDoor(string Flag, string Message);
+public record CampaignOptions(string Shopkeeper, string Innkeeper, string PotionSound, Dictionary<string,SkillCue> SkillCues,
+    MarketAction[] Store, string[] Hidden,
+    Dictionary<string,TownDetail> TownDetails, Dictionary<string,HiddenDoor> Doors, string LastVisit,
+    Dictionary<int,string> Leads, Dictionary<string,string> Links, Quest[] Requests,
+    Plan[] Plans, Dictionary<string,PlanGate> Requirements,
+    Dictionary<string,ScenarioGate> Scenarios, Dictionary<string,Interlude> Interludes,
+    Dictionary<string,double> Visits, int ElenaAlways, string[] OpeningArt, string[] ClassicFoes,
+    Dictionary<string,string> Aim, Dictionary<string,int> Costs, string[] Once, Dictionary<string,int[]> Bonuses,
+    Dictionary<string,int> Patience, Dictionary<string,int> Residents,
+    Dictionary<string,ResidentProfile> Profiles, Dictionary<string,string[]> Orders,
+    Dictionary<string,string> Terms, int Defense, int MaxLevel, int Health, int Attack, int Armor, double LevelScaling,
+    bool Scaled, double LossPercent, int LossCap, bool LimitedLoss, double EnemyPoison, int SaveMs,
+    Dictionary<string,string> Targets, Dictionary<string,string> Ailments, Dictionary<string,string> Effects)
+{
+    internal Dictionary<string,Plan> Expeditions { get; } = Plans.Where(p=>p.Group==0).ToDictionary(p=>p.Route);
+}
+
 public record Cinematic(string Key, string Color, float Opacity, int Flash, int Shake, int Freeze);
-public sealed record Chapter(Cover Cover, double ElenaChance, Dialogue[] Opening, Dialogue[] Forest, Dialogue[] Growth, Monster[] Foes,
+public sealed partial record Chapter(Cover Cover, double ElenaChance, Dialogue[] Opening, Dialogue[] Forest, Dialogue[] Growth, Monster[] Foes,
     Rank[] Levels, Origin Hero, int ForestCost, int InnCost, int InnStep, int InnCap, int PotionCost, int PotionLimit, int DefenseBonus,
     int EnergyStart, int EnergyCost, int EnergyGain, double DodgeBonus, double SpecialChance, double ChargeChance,
     double PotionChance, double GoldChance, WorldMap World, Community Guild, Award[] Awards, double PotionRatio,
     Dictionary<Move,SkillStep[]> Skills, Balance Tuning, Prize[] Prizes, Conversation[] Conversations, string[] Frenzy,
-    Schedule Schedule, Dictionary<Move,Cinematic> Cinematics)
+    Schedule Schedule, Dictionary<Move,Cinematic> Cinematics, Catalog Catalog, CampaignOptions Extra)
 {
+    internal HashSet<int> SharedFoes { get; } = World.Regions.SelectMany(r => r.Roster())
+        .Concat(Enumerable.Range(0,Foes.Length).Where(i => Foes[i].Key is "shadow_ranger" or "shadow_wolf_pup"))
+        .GroupBy(index => index).Where(group => group.Count() > 1).Select(group => group.Key).ToHashSet();
+
     public static Chapter Read(string json)
     {
         var data = Documents.Read<Chapter>(json);
         var map = data.World;
-        if (data.ElenaChance is < 0 or > 1 || data.Opening.Length != 8 || data.Forest.Length != 2 || data.Growth.Length != 3 ||
+        if (data.ElenaChance is < 0 or > 1 || data.Opening.Length != data.Extra.OpeningArt.Length ||
+            data.Opening.Length == 0 || data.Forest.Length == 0 || data.Growth.Length == 0 ||
             data.InnCost < 1 || data.InnStep < 1 || data.InnCap < data.InnCost ||
-            data.Levels.Length != 20 || data.Foes.Length < 42 || map.Towns.Length != 4 ||
-            map.Regions.Length != 12 || map.Endings.Length != 6 || map.Replies.Length != 2 ||
-            data.Awards.Length != 13 || data.PotionRatio is <= 0 or > 1 ||
+            data.Levels.Length != 20 || data.Foes.Length < 42 || map.Towns.Length < 4 || map.Towns.Select(t=>t.Key).Distinct().Count()!=map.Towns.Length ||
+            map.Regions.Length < 12 || map.Endings.Length != 6 || map.Replies.Length != 2 ||
+            data.Awards.Length is < 13 or > 999 || data.PotionRatio is <= 0 or > 1 ||
             data.Awards.Select(a => a.Key).Distinct().Count() != data.Awards.Length ||
             map.Armor.Length < 4 || map.Weapons.Length < 4 || map.Blade.Id != "weapon_4" ||
-            data.Hero.Level < 1 || data.Hero.Level > data.Levels.Length || data.Hero.Experience < 0 ||
+            data.Hero.Level < 1 || data.Hero.Level > Math.Min(data.Extra.MaxLevel, data.Levels.Length) || data.Hero.Experience < 0 ||
             data.Hero.Experience >= data.Levels[data.Hero.Level-1].Experience ||
             map.Regions.Select(r => r.Key).Distinct().Count() != map.Regions.Length ||
             data.Foes.Select(f => f.Key).Distinct().Count() != data.Foes.Length)
@@ -71,7 +106,8 @@ public sealed record Chapter(Cover Cover, double ElenaChance, Dialogue[] Opening
                 throw new InvalidDataException($"Invalid monster definition for {m.Key}.");
         foreach (var r in map.Regions)
             if (r.Town < 0 || r.Town >= map.Towns.Length || r.Cost <= 0 || r.Scale is < 1 or > 2 || r.Groups.Length == 0 ||
-                r.Groups.Any(g => g.Weight <= 0 || g.Members.Length == 0 || g.Members.Any(i => i < 0 || i >= data.Foes.Length)))
+                r.Groups.Any(g => g.Weight <= 0 || g.Members.Length is < 1 or > 4 || g.Front is < 0 or > 2 ||
+                g.Front > g.Members.Length || g.Members.Any(i => i < 0 || i >= data.Foes.Length)))
                 throw new InvalidDataException($"Invalid region or formation: {r.Key}.");
         if (data.Tuning.EnergyMax <= 0 || data.EnergyStart > data.Tuning.EnergyMax ||
             data.EnergyCost > data.Tuning.EnergyMax || data.Hero.Potions > data.PotionLimit ||
@@ -81,14 +117,17 @@ public sealed record Chapter(Cover Cover, double ElenaChance, Dialogue[] Opening
                 p.Value.Any(s => s.Name.Length == 0 || s.Level is < 1 or > 20 || s.Cooldown is < 0 or > 10 ||
                     s.Values.Count == 0 || s.Values.Values.Any(v => !double.IsFinite(v) || v < 0))))
             throw new InvalidDataException("Invalid combat rules, inventory capacity or skill levels.");
-        if (data.Frenzy.Length != 4 || data.Prizes.Length != 7 || data.Prizes.Select(p => p.Key).Distinct().Count() != data.Prizes.Length ||
+        if (data.Frenzy.Length != 4 || data.Prizes.Length < 7 || data.Prizes.Select(p => p.Key).Distinct().Count() != data.Prizes.Length ||
             data.Prizes.Any(p => !data.Awards.Any(x => x.Key == p.Key) || p.Kind switch
             {
                 "gold" => p.Amount <= 0,
                 "potion" => p.Amount <= 0 || p.Amount > data.PotionLimit,
                 "title" => p.Title.Length == 0,
+                "weapon" => p.Amount < 1 || p.Amount > map.Weapons.Length,
+                "armor" => p.Amount < 1 || p.Amount > map.Armor.Length,
                 _ => true
-            }) || data.Conversations.Length != 4 || data.Conversations.Any(c =>
+            }) || data.Conversations.Length < 4 || data.Conversations.Select(c=>c.Key).Distinct().Count()!=data.Conversations.Length ||
+            data.Conversations.Any(c =>
                 !data.Guild.Residents.Any(n => n.Key == c.Key) || !c.Lines.ContainsKey("default")))
             throw new InvalidDataException("Invalid reward amount, title or resident dialogue.");
         if (!data.Cinematics.Keys.ToHashSet().SetEquals([Move.Awaken, Move.Counter, Move.Legend]) ||
@@ -96,8 +135,34 @@ public sealed record Chapter(Cover Cover, double ElenaChance, Dialogue[] Opening
                 !p.Value.Color.All(Uri.IsHexDigit) || p.Value.Opacity is < 0 or > 1 || p.Value.Flash is < 0 or > 1500 ||
                 p.Value.Shake is < 0 or > 12 || p.Value.Freeze is < 0 or > 800))
             throw new InvalidDataException("Invalid skill cinematic or flash limits in Chapter.json.");
+        foreach (var (table,key) in new[]{("ShopConfig",data.Extra.Shopkeeper),("InnConfig",data.Extra.Innkeeper)})
+            if (!data.Guild.Residents.Any(n => "npc_"+n.Key==key))
+                throw new InvalidDataException($"Unknown npcKey {key} in {table}.");
+        if (!SoundCue.OneShot(data.Extra.PotionSound))
+            throw new InvalidDataException($"Unknown sfxKey {data.Extra.PotionSound} in ConsumableConfig.");
+        // The three starting monsters also expose their solo weights. Rebuild
+        // those from the effective forest pool after full formation replacements.
+        // Patrol-only monsters have a separate draw and retain their own weights.
+        var woods=Array.Find(map.Regions,r=>r.Key=="woods")
+            ?? throw new InvalidDataException("Chapter.json has no woods region.");
+        for (int i=0; i<data.Foes.Length; i++)
+            if (data.Foes[i].Key is "shadow_slime" or "forest_boar" or "goblin_scout")
+            {
+                int weight=woods.Groups.Where(g=>g.Members.Length==1 && g.Members[0]==i).Sum(g=>g.Weight);
+                data.Foes[i]=data.Foes[i] with { Weight=weight };
+            }
+        data.BindStory();
+        foreach (var chat in data.Conversations) chat.Bind(data);
+        foreach (var award in data.Awards) award.Bind(data);
+        foreach (var (key,gate) in data.Extra.Scenarios) gate.Bind(key,data);
         data.Schedule.Validate(map);
         data.Guild.Validate(map);
+        foreach (var town in map.Towns)
+        {
+            var closing = data.Extra.LastVisit.Replace("{townName}",town.Name,StringComparison.Ordinal);
+            var pages = Mods.Narration(closing,"TownNarrative/_global_completed");
+            map.Scenes.Add("outro_"+town.Key,new(town.Name+" · 归来",town.Art,pages));
+        }
         foreach (var (key, scene) in map.Scenes.Concat(data.Guild.Scenes))
             if (scene.Lines.Length == 0 || scene.Lines.Any(p => p.Body.Length is 0 or > 88))
                 throw new InvalidDataException($"Check pagination for {key}.");
@@ -118,9 +183,23 @@ internal static class Documents
             Modifiers = { contract =>
             {
                 foreach (var property in contract.Properties)
-                    if (property.Set != null && property.PropertyType != typeof(OriginalRecord) &&
-                    !(contract.Type==typeof(RecordBook) && property.Name==nameof(RecordBook.ImportedKills)))
-                    property.IsRequired = true;
+                {
+                    // New optional fields must also be omitted in campaigns that never used them.
+                    if (contract.Type==typeof(Trail) && property.Name==nameof(Trail.Story))
+                        property.ShouldSerialize = (owner,_) => ((Trail)owner).Story.Used;
+                    else if (contract.Type==typeof(Trail) && property.Name==nameof(Trail.RegionalWins))
+                        property.ShouldSerialize = (owner,_) => ((Trail)owner).RegionalWins.Count > 0;
+                    else if (contract.Type==typeof(GuildState) && property.Name==nameof(GuildState.Scores))
+                        property.ShouldSerialize = (owner,_) => ((GuildState)owner).Scores.Count > 0;
+                    else if (property.Set != null && property.PropertyType != typeof(OriginalRecord) &&
+                        property.PropertyType != typeof(EnemyLine) &&
+                        !(contract.Type==typeof(Dialogue) && property.Name==nameof(Dialogue.After)) &&
+                        !(contract.Type==typeof(OriginalRecord) && property.Name==nameof(OriginalRecord.Task)) &&
+                        !(contract.Type==typeof(SquadBattle) && property.Name==nameof(SquadBattle.ReserveShatter)) &&
+                        !(contract.Type==typeof(CombatState) && property.Name==nameof(CombatState.SpentArts)) &&
+                        !(contract.Type==typeof(RecordBook) && property.Name==nameof(RecordBook.ImportedKills)))
+                        property.IsRequired = true;
+                }
             }}
         }
     };

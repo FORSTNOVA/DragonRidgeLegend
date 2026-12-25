@@ -15,6 +15,22 @@ public sealed partial class Adventure
 
     private double Power(Move move, string field) => AtLevel(move).Values[field];
     private int Duration(Move move, string field) => (int)Power(move, field);
+    // Only one whirlwind debuff can be active in an encounter. The saved duration
+    // remains on its original property so pre-mod campaigns resume deterministically.
+    public string Reach(Move move) => Data.Extra.Targets[AtLevel(move).Key];
+    public bool CanAimRear(Move move) => HasRear && Data.Skills.ContainsKey(move) &&
+        Reach(move) is "ranged" or "magic" or "pierce";
+    public double BackRate(Move move) => move == Move.Legend ? 1 : Reach(move) switch
+    {
+        "magic" or "ranged" => .7, "pierce" => .8, _ => 1
+    };
+    private bool Sweeps(Move move) => move is Move.Skill or Move.Wheel or Move.Counter && Reach(move) == "aoe";
+    private bool HitOne(Move move, string actor) => move == Move.Assist ? actor != "lina" :
+        move == Move.Strike || Data.Skills.ContainsKey(move) && Reach(move) is not ("self" or "aoe");
+
+    public bool VenomWheel => Data.Extra.Ailments[AtLevel(Move.Wheel).Key] == "poison";
+    public string AilmentName => VenomWheel ? "中毒" : "流血";
+    private double AilmentRate => VenomWheel ? Data.Extra.EnemyPoison : Rules.EnemyBleedDmgPercent;
     private long BleedLimit => (long)Effects.TotalRounds * Duration(Move.Wheel, "debuffDuration");
     public bool CanExecute => ExecuteAt(0);
     public int ExecuteLimit => (int)Math.Ceiling((Airborne ? Lizard.Hp : Foe.Hp) * Power(Move.Vital, "executeThreshold")) - 1;
@@ -29,7 +45,7 @@ public sealed partial class Adventure
         string description = move switch
         {
             Move.Skill => $"{Effect("damageMultiplier")} 倍攻击",
-            Move.Wheel => $"全体 {Effect("damageMultiplier")} 倍，流血 {Effect("debuffDuration")} 回合",
+            Move.Wheel => $"全体 {Effect("damageMultiplier")} 倍，{AilmentName} {Effect("debuffDuration")} 回合",
             Move.Cry => $"回血 {Effect("healPercent"):0%}，攻 +{Effect("buffMultiplier"):0%} 持续 {Effect("buffDuration")} 回合",
             Move.Counter => $"生命 <{Effect("hpThresholdPercent"):0%} 时，{Effect("damageMultiplier")} 倍攻击",
             Move.Break => $"敌防御 -{Effect("defReducePercent"):0%} 持续 {Effect("defReduceDuration")} 回合",
@@ -39,15 +55,23 @@ public sealed partial class Adventure
             Move.Rally => $"下 {Effect("rallyStacks")} 次技能命中伤害 ×{Effect("damageMultiplier")}",
             _ => throw new ArgumentOutOfRangeException(nameof(move))
         };
+        if (move == Move.Wheel && !Sweeps(move)) description = description[2..];
+        if (move != Move.Wheel && Sweeps(move)) description = "全体 " + description;
+        if (Reach(move) is "ranged" or "magic" || move != Move.Legend && Reach(move) == "pierce")
+            description = "远程 " + description;
         return new(move, rank.Name, description, rank.Level, rank.Cooldown);
     }
 
+    public string SkillText(Move move) => Data.Extra.Terms["skill_desc_" + AtLevel(move).Key["skill_".Length..]];
     public bool Enhanced(Move move) => AtLevel(move) != Data.Skills[move][0];
     public int Cost(Move move)
     {
+        if (Data.Extra.Costs.TryGetValue(AtLevel(move).Key,out int cost)) return cost;
         if (move == Move.Legend) return Rules.EnergyMax;
         return Enhanced(move) ? 0 : Data.EnergyCost;
     }
+    private int LimitedArts => Data.Skills.Where(p=>p.Key!=Move.Legend && p.Value.Any(step=>Data.Extra.Once.Contains(step.Key)))
+        .Sum(p=>1 << (int)p.Key);
     private bool SwordGuard => !L.Classic && S.Level >= 13;
     public string GuardName => SwordGuard ? "剑阵·守护" : "防御";
     public int GuardBonus => Data.DefenseBonus + (int)PassiveValue("defendExtraDef") + (SwordGuard ? Defense / 2 : 0);
@@ -56,7 +80,8 @@ public sealed partial class Adventure
         if (S.Level < art.Level) return $"{art.Level} 级解锁";
         if (Dragon.Afraid) return "恐惧中";
         if (Effects.Stun > 0) return "眩晕中";
-        if (art.Move == Move.Legend && Effects.UltimateUsed) return "已施放";
+        if (art.Move == Move.Legend ? Effects.UltimateUsed : (Effects.SpentArts & (1 << (int)art.Move)) != 0)
+            return "已施放";
         if (art.Move == Move.Skill && Battle.Cooldown > 0) return $"冷却 {Battle.Cooldown}";
         if (Effects.Timers.TryGetValue(art.Move, out int turns)) return $"冷却 {turns}";
         if (art.Move == Move.Counter && S.Health >= MaxHealth * Power(Move.Counter, "hpThresholdPercent")) return "生命过高";
@@ -135,7 +160,7 @@ public sealed partial class Adventure
     // SkillSystem.execute has two distinct damage paths. The power, whirlwind
     // and counter skills apply INT and the party bonus, then roll 0..4. The
     // three specialized attacks use fixed damage and no random draw.
-    private int SkillImpact(Move move, double scale, int defense, bool rallied, int roll)
+    private int SkillImpact(Move move, double scale, int defense, bool rallied, int roll, bool back)
     {
         if (rallied) scale *= Power(Move.Rally, "damageMultiplier");
         int damage = Math.Max(1, (int)(AttackNow * scale) - defense);
@@ -143,15 +168,19 @@ public sealed partial class Adventure
         if (magic) damage = (int)(damage * (1 + Stat(3) * .005));
         damage = (int)(damage * (1 + SkillTalentBonus));
         if (magic && Joined("lina")) damage = (int)(damage * 1.10);
-        return ScaleDamage(damage) + roll;
+        damage = ScaleDamage(damage);
+        return (back ? (int)(damage * BackRate(move)) : damage) + roll;
     }
 
-    private int Hit(Move move, double scale, int defense)
+    private int Hit(Move move, double scale, int defense, bool back = false)
     {
         bool rallied = Effects.Rally > 0;
         if (rallied) Effects.Rally--;
-        int roll = move is Move.Skill or Move.Wheel or Move.Counter ? Draw(5) : 0;
-        return SkillImpact(move, scale, defense, rallied, roll);
+        int roll = 0;
+        if (move is Move.Skill or Move.Wheel or Move.Counter)
+            roll = Data.Extra.Bonuses.TryGetValue(AtLevel(move).Key,out var limits)
+                ? limits[0] + Draw(limits[1]-limits[0]+1) : Draw(5);
+        return SkillImpact(move, scale, defense, rallied, roll, back);
     }
 
     private string TechniqueTurn(Move move, bool rear, int guard, out int damage, out int heal, out int splash)
@@ -159,58 +188,58 @@ public sealed partial class Adventure
         var art = AtLevel(move);
         double Effect(string name) => art.Values[name];
         Battle.Energy -= Cost(move);
+        if (Data.Extra.Once.Contains(art.Key))
+        {
+            if (move == Move.Legend) Effects.UltimateUsed = true;
+            else Effects.SpentArts |= 1 << (int)move;
+        }
         if (move == Move.Skill) Battle.Cooldown = art.Cooldown;
         else if (art.Cooldown > 0) Effects.Timers.Add(move, art.Cooldown);
         splash = heal = damage = 0;
         switch (move)
         {
-            case Move.Skill:
-                damage = Hit(move, Effect("damageMultiplier"), MeleeDefense(guard));
-                break;
-            case Move.Wheel:
-                double scale = Effect("damageMultiplier");
-                damage = Hit(move, scale, EnemyDefense);
-                int bleed = (int)Effect("debuffDuration");
-                Effects.Bleed += bleed;
-                if (HasRear)
-                {
-                    splash = Hit(move, scale, Escorted ? GuardDefense(0) : Rear.Defense);
-                    if (!Escorted) Team.ReserveBleed += bleed;
-                }
-                break;
             case Move.Cry:
                 Effects.Cry = (int)Effect("buffDuration") + 1;
                 heal = Heal((int)(MaxHealth * Effect("healPercent")));
                 return $"{art.Name}，回复 {heal} 点生命，攻击提升";
-            case Move.Counter:
-                damage = Hit(move, Effect("damageMultiplier"), MeleeDefense(guard));
-                break;
-            case Move.Break:
-                damage = Hit(move, Effect("damageMultiplier"), MeleeDefense(guard));
-                if (Airborne) Dragon.Guards[guard].Shatter = (int)Effect("defReduceDuration") + 1;
-                else Effects.Shatter = (int)Effect("defReduceDuration") + 1;
-                break;
             case Move.Awaken:
                 Effects.Awake = (int)Effect("duration") + 1;
                 return $"{art.Name}，攻击与防御提升，冷却加快";
-            case Move.Vital:
-                damage = Hit(move, Effect(ExecuteAt(guard) ? "executeMultiplier" : "damageMultiplier"), MeleeDefense(guard));
-                break;
-            case Move.Legend:
-                Effects.UltimateUsed = true;
-                int defense = (int)((rear ? Airborne ? EnemyDefense : Rear.Defense : MeleeDefense(guard)) * (1 - Effect("ignoreDefPercent")));
-                if (rear)
-                {
-                    splash = Hit(move, Effect("damageMultiplier"), defense);
-                    return $"{art.Name}贯穿前排";
-                }
-                damage = Hit(move, Effect("damageMultiplier"), defense);
-                break;
             case Move.Rally:
                 Effects.Rally += (int)Effect("rallyStacks");
                 return $"{art.Name}，下 {Effects.Rally} 次技能命中伤害增加";
-            default: throw new ArgumentOutOfRangeException(nameof(move));
         }
-        return $"{art.Name}造成 {damage} 点伤害";
+
+        // In a full formation Focus has already selected the victim. The pass ambush and
+        // the dragon store the second enemy separately, and swap rows during flight.
+        bool all = Sweeps(move);
+        bool reserve = rear && !Airborne;
+        bool guardHit = Airborne && !rear && !all || Escorted && reserve;
+        bool back = rear || InFormation && Line.Lead >= Layout.Front;
+        int defense = guardHit ? GuardDefense(guard) : reserve ? ReserveDefense : EnemyDefense;
+        bool execute = move == Move.Vital && (guardHit ? Dragon.Guards[guard].Health < Lizard.Hp * Effect("executeThreshold") :
+            reserve ? RearHealth < Rear.Hp * Effect("executeThreshold") : Battle.Health < Foe.Hp * Effect("executeThreshold"));
+        double scale = Effect(execute ? "executeMultiplier" : "damageMultiplier");
+        if (move == Move.Legend) defense = (int)(defense * (1 - Effect("ignoreDefPercent")));
+        int hit = Hit(move,scale,defense,back);
+        if (rear) splash = hit;
+        else damage = hit;
+        if (all && !InFormation && HasRear) splash = Hit(move,scale,Escorted ? GuardDefense(0) : ReserveDefense);
+
+        if (move == Move.Wheel)
+        {
+            int turns = (int)Effect("debuffDuration");
+            if (!reserve && !guardHit) Effects.Bleed += turns;
+            if (!Escorted && !InFormation && (reserve || all && HasRear)) Team.ReserveBleed += turns;
+        }
+        if (move == Move.Break)
+        {
+            int turns = (int)Effect("defReduceDuration") + 1;
+            if (guardHit) Dragon.Guards[guard].Shatter = turns;
+            else if (reserve) Team.ReserveShatter = turns;
+            else Effects.Shatter = turns;
+        }
+        if (rear) return move == Move.Legend ? $"{art.Name}贯穿前排" : $"{art.Name}直击后排";
+        return $"{art.Name}造成 {hit} 点伤害";
     }
 }

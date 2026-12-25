@@ -17,6 +17,7 @@ public sealed partial class Adventure
     public Episode EpisodeFor(string key)
     {
         var episode = Map.Scenes.TryGetValue(key, out var story) ? story : Data.Guild.Scenes[key];
+        if (episode.Art=="Encounter") return episode with { Art=Area.Art };
         return key is "polite" or "challenge" ? episode with { Art = Meeting.Art } : episode;
     }
     public Ending Ending => Map.Endings.Single(e => e.Key == P.Ending);
@@ -26,7 +27,22 @@ public sealed partial class Adventure
     public bool NeedsAwakening => S.Level >= 8 && !Contact && !Known("awaken_blade");
     public bool Purified => P.Endings.Contains("purification");
     public bool HasMedallion => Known("home");
-    public bool Cleared(Region zone) => zone.Roster().All(P.Defeated.Contains);
+    public bool DefeatedHere(Region zone,int index) => Data.SharedFoes.Contains(index)
+        ? P.RegionalWins.TryGetValue(zone.Key,out var wins) && wins.Contains(index)
+        : P.Defeated.Contains(index);
+
+    internal void RecordVictory(Region zone,int index)
+    {
+        P.Defeated.Add(index);
+        if (Data.SharedFoes.Contains(index) && zone.Roster().Contains(index))
+        {
+            if (!P.RegionalWins.TryGetValue(zone.Key,out var wins)) P.RegionalWins.Add(zone.Key,wins=[]);
+            wins.Add(index);
+        }
+    }
+
+    public int HuntCount(Region zone) => zone.Roster().Count(index => DefeatedHere(zone,index));
+    public bool Cleared(Region zone) => zone.Roster().All(index => DefeatedHere(zone,index));
     public bool Defeated(string enemy) => P.Defeated.Any(i => Data.Foes[i].Key == enemy);
     public bool Known(string key) => P.Read.Contains(key);
 
@@ -43,6 +59,11 @@ public sealed partial class Adventure
                 yield return entry with { Title = $"成长补读  ·  {entry.Title}" };
             }
         }
+        foreach (int level in Enumerable.Range(20,Math.Max(0, Math.Min(99,S.Level)-19)))
+        {
+            string id = "level_"+level;
+            if (!Known(id) && Map.Scenes.TryGetValue(id,out var entry)) yield return entry;
+        }
         if (P.HasBlade && !Known("blade"))
         {
             var sword = Map.Scenes["blade"];
@@ -57,7 +78,7 @@ public sealed partial class Adventure
         "quest_forest_continue" => S.Level >= 2,
         "quest_forest_cleared" => Cleared(Zone("woods")),
         "quest_cavern_start" => P.Entered.Contains("cavern"),
-        "quest_cavern_deeper" => Zone("cavern").Roster().Any(P.Defeated.Contains),
+        "quest_cavern_deeper" => HuntCount(Zone("cavern")) != 0,
         "quest_cavern_boss" => Defeated("dark_mage"),
         "quest_cavern_cleared" => Known("zeras"),
         "quest_peak_start" => P.Entered.Contains("peak"),
@@ -73,19 +94,32 @@ public sealed partial class Adventure
         bool RegionExists(string id) => Map.Regions.Any(r => r.Key == id);
         bool ValidEnding(string id) => Map.Endings.Any(e => e.Key == id);
         bool StoryExists(string id) => id != null && (Map.Scenes.ContainsKey(id) || Data.Guild.Scenes.ContainsKey(id));
-        if (!p.Defeated.All(ValidIndex) || !p.Read.All(StoryExists) || !p.Queue.All(StoryExists))
+        foreach (var (region,kills) in p.RegionalWins)
+            if (!RegionExists(region) || !p.Entered.Contains(region) || kills is not { Count:>0 } ||
+                !kills.IsSubsetOf(Data.SharedFoes) || !kills.IsSubsetOf(p.Defeated) || !kills.IsSubsetOf(Zone(region).Roster()))
+                throw new InvalidDataException($"Invalid wins for {region} in {file}.");
+        bool Queued(string id) => StoryExists(id) || id!=null && Data.Extra.Interludes.ContainsKey(id);
+        if (!p.Defeated.All(ValidIndex) || !p.Read.All(StoryExists) || !p.Queue.All(Queued) ||
+            S.Stage is Stage.Story or Stage.Crossroad && p.Queue.Count>0 && !StoryExists(p.Queue[0]))
             throw new InvalidDataException($"Unknown encounter or story reference in {file}.");
-        bool earnedScenes = S.Stage == Stage.Report && S.Report is { Outcome: Outcome.Victory, NewLevel: > 0 } &&
-            p.Queue.All(id => id == "blade" && p.HasBlade ||
+        bool EarnedScene(string id)
+        {
+            if (id.StartsWith("gate|",StringComparison.Ordinal)) id=Data.Extra.Interludes[id].TrueScene;
+            return id == "blade" && p.HasBlade ||
                 id == "way_vow" && S.Level > 3 || id == "way_warning" && S.Level > 7 ||
-                id == "way_village" && S.Level >= 9 && Defeated("shadow_whelp") || id.StartsWith("level_",StringComparison.Ordinal) &&
-                int.TryParse(id.AsSpan(6),out int level) && level < S.Level);
+                id == "way_village" && S.Level >= 9 && Defeated("shadow_whelp") ||
+                id.StartsWith("level_",StringComparison.Ordinal) && int.TryParse(id.AsSpan(6),out int level) && level<S.Level ||
+                id.StartsWith("level_up|",StringComparison.Ordinal) && int.TryParse(id.AsSpan(9),out int raised) && raised<S.Level;
+        }
+        bool earnedScenes = S.Stage == Stage.Report && S.Report is { Outcome: Outcome.Victory, NewLevel: > 0 } &&
+            p.Queue.All(EarnedScene);
         if (p.Town < 0 || p.Town >= Map.Towns.Length || p.Armor < 0 || p.Armor > Map.Armor.Length ||
             !RegionExists(p.Region) || !p.Entered.All(RegionExists) ||
             p.Read.Count != p.Read.Distinct().Count() || !p.Formation.All(ValidIndex) ||
             !p.Effects.Fallen.All(ValidIndex) || p.Effects.Phase is < 1 or > 3 ||
             p.Attempts.Any(q => !RegionExists(q.Key) || q.Value < 0) ||
             p.Effects.TotalRounds < 0 || p.Effects.Frenzy is < 0 or > 5 ||
+            (p.Effects.SpentArts & ~LimitedArts) != 0 ||
             p.Effects.Timers.Any(t => t.Value <= 0 || !Data.Skills.ContainsKey(t.Key) || t.Key == Move.Skill) ||
             !p.Endings.All(ValidEnding) ||
             p.Ending != "" && !ValidEnding(p.Ending) || S.Stage == Stage.Finale && !p.Endings.Contains(p.Ending) ||
@@ -98,13 +132,18 @@ public sealed partial class Adventure
             throw new InvalidDataException($"Invalid story progress in {file}.");
     }
 
-    public bool Unlock(Region zone) => S.Level >= zone.Level && zone.Key switch
+    // Keep the saved town and region indices stable when a mod reorders the map.
+    public int[] TownOrder => Enumerable.Range(0,Map.Towns.Length).OrderBy(i => TownInfo(i).Order).ToArray();
+    public TownDetail TownInfo(int index) => Data.Extra.TownDetails[Map.Towns[index].Key];
+    public bool CanTravel(int index)
     {
-        "eastern_wilds" => Cleared(Zone("woods")),
-        "dragon_shrine" => Contact,
-        "dream_realm" => Dreamt,
-        _ => true
-    };
+        string flag = TownInfo(index).Flag;
+        return S.Level >= Map.Towns[index].Level || flag != "" && Flag(flag);
+    }
+
+    public bool Unlock(Region zone) => CanTravel(zone.Town) && S.Level >= zone.Level &&
+        (zone.Key != "dream_realm" || Dreamt) && (!Data.Extra.Doors.TryGetValue(zone.Key,out var door) ||
+        door.Flag == "" || Flag(door.Flag));
 
     public string Risk(Region zone) => (S.Level-zone.Level) switch
     {
@@ -112,20 +151,27 @@ public sealed partial class Adventure
     };
 
     public bool CanGo(Region zone) => S.Stage == Stage.Village && Unlock(zone) &&
-        S.Actions >= zone.Cost && S.Fatigue < 60;
+        S.Actions >= zone.Cost && Patience >= TravelPatience(zone) && S.Gold >= TravelFee(zone) && S.Fatigue < 60 &&
+        GateReason("act_explore_" + zone.Key) == "";
 
     public string TravelNote(Region zone)
     {
+        if (!CanTravel(zone.Town)) return $"{Map.Towns[zone.Town].Name}尚未开放";
         if (S.Level < zone.Level) return $"等级 {zone.Level} 开放";
         if (zone.Key == "dream_realm" && !Dreamt) return "先在旅店入梦";
         if (zone.Key == "dragon_shrine" && NeedsAwakening) return "先到暗影洞窟唤醒英雄之刃";
-        if (!Unlock(zone)) return zone.Key == "eastern_wilds" ? "击败森林中全部三种敌人" : "先进入古代遗迹缔结龙契";
+        if (!Unlock(zone)) return Data.Extra.Doors[zone.Key].Message;
         if (S.Fatigue >= 60) return "疲劳过高，请先休息";
+        string gate = GateReason("act_explore_" + zone.Key);
+        if (gate != "") return gate;
+        if (S.Gold < TravelFee(zone)) return $"需 {TravelFee(zone)} 金路费";
+        if (Patience < TravelPatience(zone)) return $"耐心需 {TravelPatience(zone)} 点";
         if (S.Actions < zone.Cost) return "行动不足，进入下周";
+        if (Data.Extra.Expeditions.ContainsKey(zone.Key)) return JourneyCost(zone);
         if (zone.Key == "cavern" && NeedsAwakening) return $"行动 {zone.Cost}    带上英雄之刃唤醒龙纹";
         if (zone.Key == "eastern_wilds" && !HasScale) return $"行动 {zone.Cost}    6 级起可寻找龙鳞碎片";
         if (zone.Key == "dragon_shrine" && !Known("tear")) return $"行动 {zone.Cost}    14 级起可寻找女神之泪";
-        return $"行动 {zone.Cost}    讨伐 {zone.Roster().Count(P.Defeated.Contains)} / {zone.Roster().Length}";
+        return $"行动 {zone.Cost}    讨伐 {HuntCount(zone)} / {zone.Roster().Length}";
     }
 
     public string Guide
@@ -133,7 +179,7 @@ public sealed partial class Adventure
         get
         {
             if (P.Endings.Count != 0) return "主线已完成。可在旅途手记中回看结局。";
-            if (S.Level < 3) return $"在低语森林历练至 3 级    击败敌种 {Zone("woods").Roster().Count(P.Defeated.Contains)}/{Zone("woods").Roster().Length}";
+            if (S.Level < 3) return $"在低语森林历练至 3 级    击败敌种 {HuntCount(Zone("woods"))}/{Zone("woods").Roster().Length}";
             if (!Defeated("dark_mage")) return "进入暗影洞窟，追踪暗法师泽拉斯";
             if (S.Level < 5) return "在洞窟或东部荒野历练至 5 级，前往磐石镇";
             if (!Defeated("shadow_whelp")) return "前往磐石镇的北矿山道，寻找暗影幼龙";
@@ -152,36 +198,76 @@ public sealed partial class Adventure
         }
     }
 
-    private bool Flag(string key) => S.Original is { } source && source.Meetings.Contains(key) || key switch
+    private static readonly System.Collections.Generic.Dictionary<string, Func<Adventure,bool>> FlagRules = new()
     {
-        "woods_entered" => P.Entered.Contains("woods"),
-        "cavern_entered" => P.Entered.Contains("cavern"),
-        "met_elena" => MetElena,
-        "elena_joined" => Joined("elena"),
-        "met_edmond" => Relation("edmond").Affection > 0,
-        "met_silas" => Relation("silas").Affection > 0,
-        "wounded" => S.Health * 2 < MaxHealth,
-        "defeated_shadow_whelp" => Defeated("shadow_whelp"),
-        "defeated_mordred" => Defeated("shadow_knight") || G.MordredChallenge,
-        "game_completed" => P.Endings.Count > 0,
-        "allen_sacrificed" => Known("level_19"),
-        "lilian_herb_quest" => Known("first_lilian"),
-        "elsa_blessing" => Known("first_elsa"),
-        "cecilia_song_heard" => Known("first_cecilia"),
-        "met_mordred" => Known("level_7") || Known("mordred_intro"),
-        "obtained_hero_blade" => P.HasBlade,
-        "blade_awakened" => Known("awaken_blade"),
-        "dragon_contract" => Contact,
-        "edmond_sacrificed" => Known("level_14"),
-        "met_merlin" => Known("travel_luminara"),
-        "met_adrian" => Known("travel_capital"),
-        "met_cassandra" => Known("level_16"),
-        "shadow_council_exposed" => P.Entered.Contains("capital_underground"),
-        "netharion_purified" => Purified,
-        _ => throw new InvalidDataException($"Unknown town story condition {key}.")
+        ["boulder_town_unlocked"] = a => a.Known("travel_boulder"),
+        ["luminara_city_unlocked"] = a => a.Known("travel_luminara"),
+        ["capital_unlocked"] = a => a.Known("travel_capital"),
+        ["met_elena"] = a => a.MetElena,
+        ["met_edmond"] = a => a.Relation("edmond").Affection > 0,
+        ["met_silas"] = a => a.Relation("silas").Affection > 0,
+        ["wounded"] = a => a.S.Health * 2 < a.MaxHealth,
+        ["defeated_shadow_whelp"] = a => a.Defeated("shadow_whelp"),
+        ["defeated_mordred"] = a => a.Defeated("shadow_knight") || a.G.MordredChallenge,
+        ["game_completed"] = a => a.P.Endings.Count > 0,
+        ["allen_sacrificed"] = a => a.Known("level_19"),
+        ["lilian_herb_quest"] = a => a.Known("first_lilian"),
+        ["elsa_blessing"] = a => a.Known("first_elsa"),
+        ["cecilia_song_heard"] = a => a.Known("first_cecilia"),
+        ["met_mordred"] = a => a.Known("level_7") || a.Known("mordred_intro"),
+        ["obtained_hero_blade"] = a => a.P.HasBlade,
+        ["blade_awakened"] = a => a.Known("awaken_blade"),
+        ["dragon_contract"] = a => a.Contact,
+        ["edmond_sacrificed"] = a => a.Known("level_14"),
+        ["met_merlin"] = a => a.Known("travel_luminara"),
+        ["met_adrian"] = a => a.Known("travel_capital"),
+        ["met_cassandra"] = a => a.Known("level_16"),
+        ["shadow_council_exposed"] = a => a.P.Entered.Contains("capital_underground"),
+        ["netharion_purified"] = a => a.Purified,
+        ["forest_entered"] = a => a.P.Entered.Contains("woods"),
+        ["forest_clear"] = a => a.Cleared(a.Zone("woods")),
+        ["forest_cleared"] = a => a.Cleared(a.Zone("woods")),
+        ["forest_cleared_narrative"] = a => a.Known("forest_clear"),
+        ["intro_shown"] = a => a.S.Stage != Stage.Opening,
+        ["reached_level_2"] = a => a.S.Level >= 2,
+        ["reached_level_3"] = a => a.S.Level >= 3,
+        ["reached_level_4"] = a => a.S.Level >= 4,
+        ["reached_level_5"] = a => a.S.Level >= 5,
+        ["learned_origin"] = a => a.HasMedallion,
+        ["defeated_zeras"] = a => a.Defeated("dark_mage"),
+        ["dragon_defeated"] = a => a.Defeated("netharion"),
+        ["boss_defeated"] = a => a.Defeated("netharion"),
+        ["dream_of_dragon"] = a => a.Known("dream_dragon"),
+        ["dream_of_goddess"] = a => a.Known("dream_goddess"),
+        ["oldethan_prophecy"] = a => a.Known("first_oldethan"),
+        ["shadow_memory_witnessed"] = a => a.Defeated("memory_of_selvator"),
+        ["dragon_scale_collected"] = a => a.HasScale,
+        ["goddess_tear_obtained"] = a => a.Known("tear"),
+        ["ancient_text_read"] = a => a.L.Fragments>0,
+        ["focus_sword"] = a => a.L.Choices.TryGetValue("way_vow",out int v) && v==0,
+        ["focus_scholar"] = a => a.Accepted("way_vow"),
+        ["trusted_mordred"] = a => a.L.Choices.TryGetValue("way_warning",out int v) && v==0,
+        ["saved_village"] = a => a.L.Choices.TryGetValue("way_village",out int v) && v==0,
+        ["pursued_dragon"] = a => a.Accepted("way_village"),
+        ["corruption_1"] = a => a.Tainted("way_first"),
+        ["corruption_2"] = a => a.Tainted("way_second"),
+        ["corruption_final"] = a => a.Tainted("way_final"),
+        ["final_purify"] = a => a.P.Ending=="purification",
+        ["final_destroy"] = a => a.P.Ending=="sacrifice",
+        ["final_absorb"] = a => a.P.Ending=="corruption"
     };
 
-    public Note[] Notes => Town.Notes.Where(n => S.Level >= n.Level && n.Flags.All(Flag)).ToArray();
+    internal bool Flag(string key) => S.Original is { } source && source.Meetings.Contains(key) || Data.Conditions[key](this);
+
+    public Note[] Notes
+    {
+        get
+        {
+            var eligible = Town.Notes.Where(n => S.Level >= n.Level && n.Flags.All(Flag));
+            if (Flag("game_completed")) eligible = eligible.Prepend(new Note("outro_"+Town.Key,1,[]));
+            return eligible.ToArray();
+        }
+    }
 
     public void ReadTown(string id)
     {
@@ -192,13 +278,16 @@ public sealed partial class Adventure
 
     private void Schedule(string key)
     {
-        if (!Known(key) && !P.Queue.Contains(key)) P.Queue.Add(key);
+        string gate="gate|"+key;
+        string next=Data.Extra.Interludes.ContainsKey(gate) ? gate : key;
+        if (!Known(key) && !P.Queue.Contains(next)) P.Queue.Add(next);
     }
 
     private void PlayQueue(Stage resume)
     {
         P.Resume = resume;
         S.Page = 0;
+        ResolveInterludes();
         if (P.Queue.Count > 0) S.Stage = Branch(CurrentScene) ? Stage.Crossroad : Stage.Story;
         else if (resume == Stage.Battle) StartBattle();
         else S.Stage = resume;
@@ -258,7 +347,7 @@ public sealed partial class Adventure
     }
     public void Travel(int index)
     {
-        if (S.Stage != Stage.Village || S.Level < Map.Towns[index].Level) throw new InvalidOperationException("Town locked.");
+        if (S.Stage != Stage.Village || !CanTravel(index)) throw new InvalidOperationException("Town locked.");
         Arrive(index);
         Announce($"你抵达了{Town.Name}。可以在旅途手记中查看当地见闻。");
         PlayQueue(Stage.Village);
@@ -294,20 +383,30 @@ public sealed partial class Adventure
         var weapon = Map.Weapons[tier-1];
         S.Gold -= GearPrice(weapon);
         G.Bargain = false;
+        EquipWeapon(tier);
+        Announce($"换上{weapon.Name}，攻击 +{weapon.Bonus}。");
+        PlayQueue(Stage.Village);
+    }
+
+    private void EquipWeapon(int tier)
+    {
+        WearWeapon(tier);
+        if (ShouldTrigger("blade","item_purchased|" + Map.Weapons[tier-1].Id)) Schedule("blade");
+    }
+
+    private void WearWeapon(int tier)
+    {
         if (tier == Map.Weapons.Length)
         {
             P.HasBlade = true;
             L.LostBlade = false;
             G.Weapon = 0;
-            Schedule("blade");
         }
         else
         {
             G.Weapon=tier;
             L.LostBlade=P.HasBlade;
         }
-        Announce($"换上{weapon.Name}，攻击 +{weapon.Bonus}。");
-        PlayQueue(Stage.Village);
     }
 
     public int[] PatrolRoster => Data.Foes.Select((foe, i) => (foe, i))
@@ -323,9 +422,19 @@ public sealed partial class Adventure
         Arrive(zone.Town);
         P.Region = id;
         S.Actions -= zone.Cost;
+        G.Patience -= TravelPatience(zone);
         S.Visits++;
-        RecordEvent($"前往{zone.Name}，消耗 {zone.Cost} 点行动力。");
-        RestAndMood(5, -2);
+        if (Data.Extra.Expeditions.TryGetValue(id,out var plan))
+        {
+            S.Gold -= plan.Fee;
+            RecordEvent($"{plan.Name}，消耗{JourneyCost(zone)}。");
+            RestAndMood(plan.Fatigue,plan.Mood);
+        }
+        else
+        {
+            RecordEvent($"前往{zone.Name}，消耗 {zone.Cost} 点行动力。");
+            RestAndMood(5, -2);
+        }
         P.Effects = new CombatState();
         bool first = P.Entered.Add(id);
         if (id == "woods" && first && L.Cycle == 1)
@@ -333,8 +442,7 @@ public sealed partial class Adventure
             S.Stage = Stage.Forest;
             return;
         }
-        if (!MetElena && id == "woods" && Roll() < Data.ElenaChance) Schedule("elena");
-        if (!MetElena && id == "cavern") Schedule("cave_elena");
+        MeetElena(id, first);
         if (first && id != "woods" && (L.Cycle == 1 || id is not ("cavern" or "peak"))) Schedule("visit_" + id);
         Discover(id);
         if (patrol)
@@ -345,6 +453,7 @@ public sealed partial class Adventure
         }
         else ChooseGroup();
         string enemy = Data.Foes[P.Formation[0]].Key;
+        TriggerInterlude("enemy_encounter|"+enemy);
         if (enemy == "shadow_knight") Schedule("mordred_intro");
         if (enemy == "netharion")
         {
@@ -356,6 +465,11 @@ public sealed partial class Adventure
 
     private void AfterVictory(Report report)
     {
+        // Multiple promotions can already be waiting in the saved battle report.
+        // Resolve kill events first, as in battle_settlement.js.
+        if (Data.Extra.Interludes.Count>0)
+            P.Queue.InsertRange(0,Effects.Fallen.Select(i=>"enemy_defeated|"+Data.Foes[i].Key)
+                .Where(Data.Extra.Interludes.ContainsKey));
         var key = Data.Foes[report.Monster].Key;
         if (key == "dark_mage") Schedule("zeras");
         if (key == "shadow_knight") Schedule("mordred_win");
@@ -370,14 +484,22 @@ public sealed partial class Adventure
             Schedule("decision");
             PlayQueue(Stage.Choice);
         }
-        else if (report.NewLevel == 2) S.Stage = Stage.Growth;
+        else CompleteGrowth(report.NewLevel);
+    }
+
+    private void CompleteGrowth(int promoted)
+    {
+        if (promoted==2 && Data.Extra.Interludes.Count==0) S.Stage=Stage.Growth;
         else PlayQueue(Stage.Village);
     }
 
     private void ScheduleGrowth(int promoted)
     {
+        if (promoted==2 && Data.Extra.Interludes.Count>0) Schedule("level_2");
+        if (promoted>=6) TriggerInterlude("level_up|"+promoted);
         if (promoted is >= 3 and <= 18 && promoted != 9) Schedule("level_" + promoted);
-        if (promoted == 4) Schedule("blade");
+        if (promoted >= 20 && Map.Scenes.ContainsKey("level_"+promoted)) Schedule("level_"+promoted);
+        if (promoted == 4 && !Data.Extra.Scenarios["blade"].Custom) Schedule("blade");
         if (promoted == 3) Schedule("way_vow");
         if (promoted == 7) Schedule("way_warning");
         if (S.Level >= 9 && Defeated("shadow_whelp"))

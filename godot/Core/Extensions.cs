@@ -159,6 +159,9 @@ public sealed partial class Adventure
             if (rain && key is "ashford_village" or "forest" or "plains") return key + "_rain";
             return night ? key + "_night" : key;
         }
+        // New image locations keep the web engine's music and seasonal ambient routes.
+        if (art.StartsWith("ModTown_",StringComparison.Ordinal)) return new("bgm_town_ashford",Day("ashford_village"));
+        if (art.StartsWith("ModZone_",StringComparison.Ordinal)) return new("bgm_zone_forest",Day("ashford_village"));
         return art switch
         {
             "Ashford" => new("bgm_town_ashford", Day("ashford_village")),

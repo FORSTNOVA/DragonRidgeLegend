@@ -11,7 +11,7 @@ using System.Text.RegularExpressions;
 
 namespace DragonRidge;
 
-public sealed record ModPack(Chapter Chapter, string Variant, Dictionary<string, string> Art, List<string> Report);
+public sealed record ModPack(Chapter Chapter, string Variant, Dictionary<string, string> Art, Dictionary<string,ModMovie> Movies, List<string> Report);
 
 public static partial class Mods
 {
@@ -60,10 +60,11 @@ public static partial class Mods
     {
         var art = new Dictionary<string,string>();
         var report = new List<string>();
+        var movies = new Dictionary<string,string>();
         if (safeMode || !Path.Exists(Path.Combine(root,"Mods")))
         {
             report.Add(safeMode ? "安全模式已开启，未读取外部模组。" : "未安装数据或图像模组。");
-            return new(Chapter.Read(source), "", art, report);
+            return new(Chapter.Read(source), "", art, [], report);
         }
         string mods = ExtensionFiles.Child(root,"Mods",true);
         var map = Documents.Read<Bindings>(bindings);
@@ -79,7 +80,7 @@ public static partial class Mods
         {
             if (owners.TryGetValue(key, out var previous))
             {
-                if (previous == name) throw new InvalidDataException($"Duplicate row in {name}: {key}.");
+                if (previous == name) throw new InvalidDataException($"Duplicate resource in {name}: {key}.");
                 report.Add($"覆盖    {key}    {previous} → {name}");
             }
             owners[key] = name;
@@ -109,33 +110,72 @@ public static partial class Mods
                         !Regex.IsMatch(id,@"^[A-Za-z0-9_-]{1,96}$",RegexOptions.NonBacktracking))
                         throw new InvalidDataException($"Invalid id or empty record {table}/{id} in {path}.");
                     var entry=new Entry(path,table,id,patch);
-                    Register(entry.Key,package.Name);
+                    if (table == "EnemyPoolConfig") entry = ExpandPool(entry);
+                    if (entries.TryGetValue(entry.Key, out var previous) && owners[entry.Key] == package.Name)
+                        report.Add($"同包后文件覆盖    {entry.Key}    {Path.GetRelativePath(package.Directory, previous.File)} → {file}");
+                    else Register(entry.Key,package.Name);
                     declared.Add(entry);
                     entries[entry.Key]=entry;
                 }
                 report.Add($"数据    {table}    {contents.Count} 项");
             }
-            ReadImages(package,map,art,Register,report);
+            ReadAssets(package,map,art,movies,Register,report);
         }
-        string baseline=data.ToJsonString();
+        var baseline=data.DeepClone().AsObject();
         var strings=new Strings(map,entries);
+        AddSites(data,map,entries,strings,art);
+        var poolKeys = PoolKeys(entries);
+        var plot = new Plot(map,entries,strings);
         var records = new Dictionary<string,List<Change>>();
         foreach (var entry in declared)
         {
             string key=entry.Key;
+            bool effective=entries[key]==entry;
             if (map.Tables[entry.Table].TryGetValue(entry.Id,out var row))
             {
                 // A table export contains unchanged aliases for some live
                 // fields. They must not override another table's actual edit.
                 if (JsonNode.DeepEquals(row.Source,entry.Value)) continue;
-                if (entry.Table=="EnemyPoolConfig" && IsFormationList(entry)) continue;
-                if (entry.Table=="LocalText_zh-CN" && row.Fields.Count==0) continue;
+                // Direct references to EnemyConfig supersede its historical alias
+                // to the template. Normalize and validate that independent foe once.
+                if (entry.Table == "EnemyConfig" && poolKeys.Contains(entry.Id)) continue;
+                if (entry.Table=="TownNarrative" && entry.Id!="_global_completed")
+                {
+                    ReadNotices(data,entry,row,effective);
+                    continue;
+                }
                 var changes = new List<Change>();
-                ReadFields(row,row.Source,entry.Value,"",entry.File,key,data,changes,strings);
-                if (entries[key]==entry) records[key]=changes;
+                // Check shadowed patches too, without changing the live story graph.
+                var reader = effective ? plot : new Plot(map,entries,strings);
+                JsonNode patch = ScalarFields(entry,reader.Read(entry,row),row);
+                if (entry is {Table:"NpcSchedule",Id:"schedule_elena"} && patch is JsonObject schedule &&
+                    schedule.ContainsKey("schedule"))
+                {
+                    ReadVisits(entry,data,changes);
+                    patch = schedule.DeepClone();
+                    patch.AsObject().Remove("schedule");
+                }
+                if (entry.Table == "EnemyPoolConfig" && IsFormationList(entry))
+                {
+                    patch = entry.Value.DeepClone();
+                    patch.AsObject().Remove("formations");
+                }
+                ReadFields(row,row.Source,patch,"",entry.File,key,data,changes,strings);
+                if (effective) records[key]=changes;
             }
-            else if (entry.Table is not ("LocalText_zh-CN" or "WeaponConfig" or "ArmorConfig" or "EnemyTemplateConfig"))
+            else if (entry.Table=="TownNarrative")
+            {
+                if (!data["Extra"]!["TownDetails"]!.AsObject().ContainsKey(entry.Id))
+                    throw new InvalidDataException($"Unknown town for {entry.Origin}.");
+                ReadNotices(data,entry,new Row(new JsonArray(),[]),effective);
+            }
+            else if (entry.Table is not ("LocalText_zh-CN" or "LocalText_en" or "WeaponConfig" or "ArmorConfig" or "EnemyTemplateConfig" or "EnemyConfig" or "SkillEffects" or "DialogueConfig"
+                or "AchievementConfig" or "AchievementReward" or "CalendarEvents" or "TitleConfig" or "EnemyPoolConfig"
+                or "NpcConfig" or "NpcDialogue" or "NpcSchedule" or "ActivityConfig"
+                or "LevelNarrative" or "QuestConfig" or "TownConfig" or "ZoneConfig"))
                 throw new InvalidDataException($"Unknown row in {entry.Origin}.");
+            else if (entry.Value is not JsonObject)
+                throw new InvalidDataException($"Expected an object in {entry.Origin}.");
         }
 
         // Resolve whole rows before writing values, so a lower priority field
@@ -179,11 +219,21 @@ public static partial class Mods
             foreach (var page in edit.Value.AsArray())
                 lines.Insert(at++,new JsonObject { ["Voice"]=speaker, ["Body"]=(string)page! });
         }
-        ApplyAdditions(data,map,entries,strings,art,targets);
+        LinkResidents(data,map,entries,strings,art);
+        LinkActivities(data,map,entries,strings);
+        LinkQuests(data,map,entries,strings);
+        ApplyAdditions(data,map,entries,strings,art,targets,poolKeys);
+        LinkEffects(data,map,entries);
+        var slotTitles=LinkProgress(data,map,entries,strings);
+        LinkScenarios(data,map,entries,targets);
+        ApplyCatalog(data, map, entries);
+        plot.Compile(data,passages);
+        LinkAreaGreetings(data,map,entries,strings);
+        var clips=LinkMovies(map,entries,movies);
         strings.CheckReferences();
         string json = data.ToJsonString();
-        string variant = json == baseline ? "" : SaveNamespace(data,targets,map);
-        try { return new(Chapter.Read(json), variant, art, report); }
+        string variant = SaveNamespace(data,targets,map,baseline,slotTitles);
+        try { return new(Chapter.Read(json), variant, art, clips, report); }
         catch (InvalidDataException error)
         {
             var files = entries.Values.Select(e => e.File).Distinct();
@@ -191,12 +241,45 @@ public static partial class Mods
         }
     }
 
-    private static string SaveNamespace(JsonObject effective,Dictionary<string,Change> changes,Bindings map)
+    private static string SaveNamespace(JsonObject effective,Dictionary<string,Change> changes,Bindings map,
+        JsonObject original,Dictionary<string,string> slotTitles)
     {
         // The 0.5 filenames hash the compact chapter. Exclude newly exposed
         // metadata when it was not edited. A new equipment ID/key, an actual
         // rule change or added enemy must still produce its own save namespace.
         var snapshot=effective.DeepClone().AsObject();
+        foreach (var (path,title) in slotTitles)
+        {
+            var (parent,key)=Target(snapshot,path);
+            parent[key]=title;
+        }
+        snapshot.Remove("Catalog");
+        original.Remove("Catalog");
+        foreach (var field in new[]{"SkillCues","PotionSound","Shopkeeper","Innkeeper","LastVisit"})
+        {
+            snapshot["Extra"]!.AsObject().Remove(field);
+            original["Extra"]!.AsObject().Remove(field);
+        }
+        if (JsonNode.DeepEquals(snapshot,original)) return "";
+        // Existing 1-front formations keep the original save namespace.
+        foreach (var region in snapshot["World"]!["Regions"]!.AsArray())
+        foreach (var group in region!["Groups"]!.AsArray())
+            if ((int)group!["Front"]! == 1) group.AsObject().Remove("Front");
+        // Raw text is also present at each gameplay destination. A translated
+        // display alone must not move an existing campaign to a different slot.
+        // Only new or changed bindings contribute to the namespace of 0.5–0.7 packs.
+        for (int i=0; i<original["Awards"]!.AsArray().Count; i++)
+            snapshot["Awards"]![i]!.AsObject().Remove("Id");
+        for (int i=0; i<original["Guild"]!["Calendar"]!.AsArray().Count; i++)
+        {
+            var day=snapshot["Guild"]!["Calendar"]![i]!.AsObject();
+            foreach (string name in new[]{"Season","Probability","Category"})
+                if (JsonNode.DeepEquals(day[name],original["Guild"]!["Calendar"]![i]![name])) day.Remove(name);
+        }
+        var extra = snapshot["Extra"]!.AsObject();
+        foreach (var field in extra.Select(p => p.Key).ToArray())
+            if (JsonNode.DeepEquals(extra[field], original["Extra"]![field])) extra.Remove(field);
+        if (extra.Count == 0) snapshot.Remove("Extra");
         if (!changes.Keys.Any(k=>k.StartsWith("Cover.",StringComparison.Ordinal))) snapshot.Remove("Cover");
         if (!changes.ContainsKey("ElenaChance")) snapshot.Remove("ElenaChance");
         foreach (string field in new[]{"Level","Experience","Unarmed","Unarmored","BaseXp","XpStep"})
@@ -298,14 +381,33 @@ public static partial class Mods
 
     private static JsonNode ConvertField(JsonNode? input, Field rule, string origin, JsonObject data)
     {
-        if (rule.Kind == "elenaSchedule")
+        if (rule.Kind == "boolean")
+            return input is JsonValue boolean && boolean.TryGetValue<bool>(out var flag)
+                ? flag : throw new InvalidDataException($"Expected a boolean in {origin}.");
+        if (rule.Kind == "attackTag")
         {
-            var parts=ExtensionFiles.Text(input,origin).Split('|');
-            if (parts is not ["woods","random",_,"cavern","always","peak","always"])
-                throw new InvalidDataException($"Expected woods|random|chance|cavern|always|peak|always in {origin}.");
-            input=parts[2];
-            rule=rule with { Kind="number" };
+            string tag=Identifier(input,origin);
+            if (tag is not ("melee" or "ranged" or "magic" or "pierce" or "aoe"))
+                throw new InvalidDataException($"Unsupported targetTag {tag} in {origin}.");
+            return tag;
         }
+        if (rule.Kind == "travelFlag")
+        {
+            if (JsonNode.DeepEquals(input,"")) return "";
+            return Identifier(input,origin);
+        }
+        if (rule.Kind == "shelf")
+            return ExtensionFiles.Text(input,origin) switch
+            {
+                "weapon" => "weapon", "armor" => "armor", "potion" => "potion",
+                _ => throw new InvalidDataException($"Expected weapon, armor or potion in {origin}.")
+            };
+        if (rule.Kind == "ailment")
+            return ExtensionFiles.Text(input,origin) switch
+            {
+                "bleed" => "bleed", "poison" => "poison",
+                _ => throw new InvalidDataException($"Expected bleed or poison in {origin}.")
+            };
         if (rule.Kind == "season")
             return ExtensionFiles.Text(input, origin) switch
             {

@@ -113,10 +113,12 @@ static class ExtensionCases
         Write(a+"config/LevelNarrative.json","""{"4":{"text":"<br>"}}""");
         Reject(()=>Load(),"Empty narrative");
         Write(a+"config/LevelNarrative.json","""{"4":{"quest":"other"}}""");
-        Reject(()=>Load(),"Structural field");
+        Reject(()=>Load(),"Unknown quest");
         Write(a+"config/LevelNarrative.json","""{"4":{"text":"旧炉。"}}""");
-        Write(a+"config/TownNarrative.json","""{"ashford":[{"text":"无效"}]}""");
-        Reject(()=>Load(),"Structural field");
+        Write(a+"config/TownNarrative.json","""{"ashford":[{"text":"全新的村庄。"}]}""");
+        check(Load().Chapter.World.Towns[0].Notes.Length==1,"full replacement of local notices");
+        Write(a+"config/TownNarrative.json","""{"ashford":[{"minLevel":2}]}""");
+        Reject(()=>Load(),"every text");
         Console.WriteLine("PASS story mods, chapter pagination, double edits, town and journal reload, structural rejection");
         Write(a+manifest,"""{"version":"1","priority":20,"files":["config/EnemyTemplateConfig.json","config/WeaponConfig.json","config/LocalText_zh-CN.json","config/HeroConfig.json","config/SkillConfig.json","config/SkillEffects.json","config/InnConfig.json","config/GameParams.json","config/ActivityConfig.json","config/FatigueMoodConfig.json","config/CalendarEvents.json"]}""");
         Write(a+"config/CalendarEvents.json","""{"event_birthday":{"trigger":{"month":3,"week":1}},"event_winter_solstice":{"trigger":{"season":"spring","week":1}}}""");

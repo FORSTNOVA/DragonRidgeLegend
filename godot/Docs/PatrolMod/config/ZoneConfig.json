@@ -1,0 +1,20 @@
+{
+  "zone_lamp_hill": {
+    "key": "lamp_hill",
+    "nameKey": "zone_name_lamp_hill",
+    "descKey": "zone_desc_lamp_hill",
+    "minLevel": "3",
+    "tipKey": "zone_tip_lamp_hill",
+    "enemyPoolKey": "lamp_hill",
+    "unlockDialogueKey": ""
+  },
+  "zone_mist_road": {
+    "key": "mist_road",
+    "nameKey": "zone_name_mist_road",
+    "descKey": "zone_desc_mist_road",
+    "minLevel": "3",
+    "tipKey": "zone_tip_mist_road",
+    "enemyPoolKey": "mist_road",
+    "unlockDialogueKey": "dialogue_post_lamp"
+  }
+}

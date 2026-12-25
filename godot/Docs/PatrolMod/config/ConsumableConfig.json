@@ -1,0 +1,12 @@
+{
+  "consumable_potion": {
+    "key": "health_potion",
+    "nameKey": "patrol_tonic",
+    "descKey": "consumable_desc_potion",
+    "type": "heal",
+    "healPercent": "0.40",
+    "cost": "25",
+    "maxCarry": "10",
+    "sfxKey": "sfx_special_heal"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "skill_armor_break": {
+    "key": "skill_armor_break",
+    "nameKey": "skill_name_armor_break",
+    "descKey": "skill_desc_armor_break",
+    "unlockLevel": "10",
+    "cooldown": "2",
+    "category": "active",
+    "targetTag": "ranged",
+    "effectKey": "eff_armor_break",
+    "energyCost": 0
+  }
+}

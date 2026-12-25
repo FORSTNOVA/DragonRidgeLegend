@@ -51,7 +51,7 @@ public partial class Main
         }
     }
 
-    private void ActionSounds(Exchange turn)
+    private void ActionSounds(Exchange turn, SkillCue? cue)
     {
         switch (turn.Move)
         {
@@ -73,7 +73,8 @@ public partial class Main
             case Move.Escape: Play(Hero.Report is {Outcome: Outcome.Escape} ? "sfx_flee" : "sfx_flee_fail"); break;
             case Move.Recover: break;
             default:
-                Play(turn.Move switch
+                if (cue is { Sound:string key }) Play(key);
+                else Play(turn.Move switch
                 {
                     Move.Skill => "sfx_skill_power_strike",
                     Move.Wheel => "sfx_skill_whirlwind_slash",
@@ -83,13 +84,13 @@ public partial class Main
                     _ => throw new ArgumentOutOfRangeException(nameof(turn.Move))
                 });
                 if (turn.Move is Move.Cry or Move.Rally or Move.Awaken) Play("sfx_status_buff");
-                if (turn.Move == Move.Wheel) Play("sfx_status_bleed");
+                if (turn.Move == Move.Wheel) Play(_game.VenomWheel ? "sfx_status_poison" : "sfx_status_bleed");
                 if (turn.Move == Move.Awaken) Play("sfx_magic_burst");
                 if (turn.Move == Move.Legend) Play("sfx_dragon_roar");
                 break;
         }
-        if (turn.Heal > 0) Play("sfx_heal");
-        if (turn.Events.BleedTick) Play("sfx_tick_bleed");
+        if (turn.Heal > 0) Play(turn.Move==Move.Potion ? _data.Extra.PotionSound : "sfx_heal");
+        if (turn.Events.BleedTick) Play(_game.VenomWheel ? "sfx_tick_poison" : "sfx_tick_bleed");
     }
 
     private void ResponseSounds(Exchange turn, Monster foe)

@@ -3,8 +3,6 @@ using Godot;
 
 namespace DragonRidge;
 
-public enum FlareKind { Power, Whirlwind, Cry, Break, Vital, Rally, Guard, Restore, Blessing, Poison, Burn }
-
 public partial class AbilityFlare : Node2D
 {
     private const float Duration = 0.34f, Peak = 0.08f;

@@ -1,0 +1,14 @@
+{
+  "quest_patrol": {
+    "questKey": "quest_patrol",
+    "nameKey": "quest_name_patrol",
+    "descKey": "quest_desc_patrol",
+    "nextQuest": "quest_forest_cleared"
+  },
+  "quest_post": {
+    "questKey": "quest_post",
+    "nameKey": "quest_name_post",
+    "descKey": "quest_desc_post",
+    "nextQuest": "quest_patrol"
+  }
+}

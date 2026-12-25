@@ -26,6 +26,7 @@ await exportDragonRidgeSave("localStorage", 2)
 - **成就与击杀** 桌面版按上述目录结构读取同一用户目录下的 `Global/achievements.json`。单独拷出的档案没有全局文件时会在预览说明。原版累计击杀按档案组取已导入的最大值。导入后的新增击杀按旅程分别记录，重复读档不会叠加。
 - **接续位置** 未完成的开场从序章开始，一般进度回到原城镇，终战后可接续最终抉择或已达成的结局。沿用险境的分区倍率。原版未提供完整敌方战局和随机数状态，无法复现存档瞬间的交战、临时增益和冷却。技能、任务指引和生命上限会依当前数据重算，调整会在预览中列出。
 - **队伍** 明确保存的名单优先。原版有独立的运行中队伍，写出的 `party` 可能为空，此时结合最近的加入、离开日志和招募标记推定，预览会提示。原档未提供足够记录时可在营地调整。未知装备、模组引用或无效数值会中止导入。
+- **扩展进度** 安装同一套表后可接续新城镇、居民关系、自定义课程、任务、剧情标记、成就及区域讨伐。原版的 `storyState._zoneClearedEnemies` 会按区域核对敌种。原版任务只存名称与说明。两者与剧情指令发放的模组任务唯一匹配时会恢复指引，原目标也会保存在任务册末页。同一种敌人出现在多处时，缺少位置的旧战绩仍计入图鉴，需要在相应地点重新讨伐才能算作该地全清。
 
 ## 试用随包示例
 
@@ -43,16 +44,24 @@ Mods/
       EnemyTemplateConfig.json
 ```
 
+### 林间列阵
+
+把随包的 `PatrolMod` 整个复制到 `Mods`，形成 `Mods/PatrolMod/mod.manifest.json`。建议单独启用这个示例，避免其他包覆盖同一行。它使用 26 张原版表。重启后新建「旅途」，从 3 级开始。
+
+- 在村里按 **F**，翻页找到向导伊莉丝，按 **N** 看近况。按 **D → 3** 查看新增工作，左右翻页，**Tab** 切回常规活动。按 **J → Q** 读任务「林中追迹」，按回车沿线索查看下一项任务。
+- 首次进低语森林，读完新插入的简报。两只暗影史莱姆在前，野猪和斥候在后。按 **1** 选择普攻目标，**Esc** 可取消。按 **4** 选提前学会的破甲战技，尝试攻击后排。每名敌人的生命和异常状态分别保存。
+- 从村里打开远行地图，按 **→** 翻到第四条路线「灯火坡」，或按 **PgDn** 看第五座城镇「雾松驿站」。进入驿站后按 **D → 1 → 1** 预览「雾中巡灯」。取消不收费，确认出发花 3 行动、1 耐心和 4 金。可在初探古道的剧情中保存并接续。击败野猪后，布拉姆会和你一起换灯芯。读完这段对白，手记才会接到「灯火归途」。
+- 打开「设置 → 模组与音轨」，按 **G** 看「冒险词典」。可按分类、键名、中英文内容查找词条，也可单看发生变化的条目。按 **PgUp / PgDn** 翻页。词典展示两种语言的已有文本，游戏界面仍以中文为主。
+
 ### 原版目录与新增条目
 
 将随包的 `OriginalMod` 整个复制到 `Mods` 后重启。示例「林边的脚印」同时使用九张原版表，按原版约定省略版本和优先级。长老会提到灰狼，汉斯有新问候，任务名改为「林边的脚印」，低语森林会出现灰林幼狼。进武器铺翻到第二页可以购买白蜡木短枪、栎木护腕。单类货架可用左右键翻页。
 
 - `files` 中的 `EnemyPoolConfig.json` 位于包内 `config/EnemyPoolConfig.json`，也支持 `GeneratedData_Story/QuestConfig.json` 这样的子路径和反斜杠。已有 Godot 包的 `config/...` 写法仍可用。没有 `config` 目录的平铺包以包根目录为起点。只使用清单确定的位置，缺文件会列出错误。图片放在同级 `assets` 目录。
 - 扩展 `WeaponConfig`、`ArmorConfig` 时，指定唯一行 ID、装备 `key`、名称与描述键、价格、等阶和属性。把行 ID 放入商店池并在中文表提供词条。高于英雄之刃的武器也可使用，剧情需要时可以重新购买英雄之刃。
-- 扩展 `EnemyTemplateConfig` 时列全名称、生命、攻防、经验、金币区间、已支持的特技、首领标记和简介。可选闪避率。用 `spriteKey` 指定已有敌人图，或提供 `assets/images/enemies/行ID.png`。必须把新敌人加入 `EnemyPoolConfig`。完整阵型支持一个前排和至多一个后排，按正整数相对权重抽取。剧情保底目标须单独保留在原区域，火蜥蜴由终战召唤。
-- `LocalText_zh-CN` 允许新增被引用的词条。原版对话表、NPC 问候、任务名、剧情图的已映射文本键可以跨包引用。文件排列顺序不影响解析。`LocalText_en` 目前映射标题页的英文游戏名。`NpcSchedule` 可改艾琳娜在森林的相遇概率，沿用 `woods|random|0.3|cavern|always|peak|always` 结构。
-- 原版独立 PNG 路径包括 `assets/images/enemies/forest_boar.png`、`npc/npc_hans.png`、`npc/npc_rio_t2.png`、`weapons/hero_blade.png`、`zones/woods.png` 和 `zones/ashford_card.png`。后五个示例同样从 `assets/images/` 起算。单边最大 4,096 像素。整张 Godot 图集仍放在 `assets/Art/`，按原分格与尺寸替换。
-- 原版未启用 Lua 运行库。清单中的 `luaScripts` 只检查 `lua/` 下的文件并在「模组与音轨」列出，不执行 Lua、JavaScript 或网页标记。未映射字段的更改、任意剧情跳转、未知 ID、越界路径和无效数值会报错。不能由此扩展游戏逻辑。
+- 扩展 `EnemyTemplateConfig` 时列全名称、生命、攻防、经验、金币区间、已支持的特技、首领标记和简介。可选闪避率。用 `spriteKey` 指定已有敌人图，或提供 `assets/images/enemies/行ID.png`。把新敌人加入 `EnemyPoolConfig` 的阵型。攻击类型可用 `melee`、`ranged` 或 `magic`。
+- 中文和英文词条可以跨包引用，按最终生效的键解析。新增的 `LocalText_zh-CN` 词条要有数据行引用，`LocalText_en` 需要同键的中文原文。只提供中文时也可以在词典中查到。
+- 原版未启用 Lua 运行库。清单中的 `luaScripts` 只检查 `lua/` 下的文件并在「模组与音轨」列出，不执行 Lua、JavaScript 或网页标记。未映射字段的更改、未知 ID、越界路径和无效数值会报错。
 
 ### 清单和数据
 
@@ -78,10 +87,10 @@ Mods/
 }
 ```
 
-- 优先级小的先加载。同一优先级按包目录名的序号顺序（Ordinal）加载。不同包改同一行时，最后一包的改动独占该行，前一包对该行其他字段的修改也会撤销。界面会列出覆盖关系。
-- 已核对原版全部 39 张表、916 行。其中 621 行有可改字段，其余可在整表导出时按原值携带。源码 `godot/Data/Bindings.json` 中，`Tables.表名.行ID.Source` 是原始结构，`Fields` 列出可编辑的属性、类型和范围。只写需要改的字段。嵌套对象按原结构书写。除完整敌阵外，数组保持原长度与顺序。
+- 优先级小的先加载。同一优先级按包目录名的序号顺序（Ordinal）加载。同一包内按 `files` 顺序处理。多个文件修改同一行时，最后一个文件独占该行，未提到的字段取内置原值。界面会列出覆盖关系。被覆盖的配置也须合法。
+- 已核对原版全部 39 张表、916 行。其中 914 行有可改字段，另两行是注释。源码 `godot/Data/Bindings.json` 中，`Tables.表名.行ID.Source` 是原始结构，`Fields` 列出映射及约束。只写需要改的字段。嵌套对象按原结构书写。阵型、城镇、见闻与剧情图等结构的额外约束见下文。
 - 例如在 `ActivityConfig.json` 中写入 `{"act_work_blacksmith":{"costAP":"1","rewards":{"gold":"44"}}}` 并把文件列入清单，可把铁匠铺打工改为花 1 点行动赚 44 金。名称、数值和对话的可编辑范围以当前映射为准。
-- 同包重复定义一行会报错。字体为简中子集，使用生僻字可在源码工程重新生成字库。
+- 随包宋体和黑体包含 U+4E00 到 U+9FEF 的汉字及游戏用字。生僻字和其他文字可能需要在源码工程重建字体。表中的装饰图标不作为 Godot 的字体或图片资源。
 - 铁匠铺按 `ShopConfig.json` 中 `shop_blacksmith` 的 `weaponPool` 和 `armorPool` 排列货架。用竖线分隔表内 ID，例如 `"armorPool":"armor_3|armor_1"`。ID 必须存在且不重复。英雄之刃是剧情必需品，武器池须保留 `weapon_4`。日程休息用 `ActivityConfig.act_rest_inn.costGold`，过夜疗伤用 `InnConfig`。
 - 图像在包内使用 `assets/Art/原文件名.png`，无需加入 `files`。文件名大小写与像素尺寸须与 `Bindings.json` 中的 `Art` 对应。例子是 `assets/Art/Dawn.png`，1672 × 941 像素。图集替换须保留分格。单张 PNG 上限 32 MiB。
 
@@ -91,21 +100,59 @@ Mods/
 | 主角与成长 | HeroConfig、LevelCurve、TitleConfig、GameParams |
 | 地点与活动 | ZoneConfig、TownConfig、ActivityConfig、FatigueMoodConfig、InnConfig |
 | 装备与补给 | WeaponConfig、ArmorConfig、ConsumableConfig、ShopConfig |
-| 技能演出 | SkillCinematicConfig 的 `flash`（rgba）、`flashDuration`、`shake` 和 `freeze`，不允许更改视频路径 |
-| 周历 | CalendarEvents 的 `trigger.year`、`month`、`week`、`totalWeeks`、`season`，沿用每条原有条件 |
+| 技能演出 | SkillCinematicConfig 的 `flash`（rgba）、`flashDuration`、`shake`、`freeze`、`file` 与 `muted` |
+| 周历 | CalendarEvents 的日期、季节、概率与剧情条件 |
 | 叙事 | TownNarrative、LevelNarrative、DialogueConfig、QuestConfig |
-| 事件图文本 | Scenario_Dream、Scenario_Elena、Scenario_Shop |
-| 剧情图文本 | Story_Cavern、Story_Epilogue、Story_Forest、Story_Peak、Story_Prophecy |
+| 事件图 | Scenario_Dream、Scenario_Elena、Scenario_Shop |
+| 剧情图 | Story_Cavern、Story_Epilogue、Story_Forest、Story_Peak、Story_Prophecy |
 | 人物、中文与奖励 | NpcConfig、NpcSchedule、NpcDialogue、LocalText_zh-CN、LocalText_en、AchievementConfig、AchievementReward |
 
-### 更改剧情段落
+### 地图、城镇和敌阵
 
-- `LevelNarrative` 可替换第 3 到第 19 级的 `text` 和 `_completed.text`。第 2 级沿用开场对话，以 `LocalText_zh-CN` 的各条文本为准。
-- `TownNarrative` 的四个城镇沿用原表的数组长度与排列，逐条修改 `text`，未动的项可写 `{}`。归乡段落 `_global_completed` 是字符串，`{townName}` 为阿什福德村。
-- `LocalText_zh-CN` 支持已映射剧情台词和艾琳娜的两项回复。汉斯的四级台词同时出现在剧情和交友页，使用短文本限制。
-- `Kind: passage` 的长文本最多 4096 字符。换行或 `<br>` 可另起一页，排版标签会被移除，过长的句子按标点分成不超过 88 字的页。保留说话者、剧情条件和下一段台词。
+- `TownConfig` 的 `order` 控制地图顺序，`unlockFlag` 控制剧情开放条件。新增城镇填写与行 ID 一致的 `key`、名称、说明、等级、顺序、背景、`npcs`、`services` 和 `zones`。地图每页 4 城，左右键翻看当前城镇的区域，每页 3 处。
+- 给现有城镇增添地点时，保留 `zones` 或 `hiddenZones` 原有的每个位置，再把新对象放到末尾。每处填写 `key`、`name`、`desc`、`minLvl` 和背景。秘境可以带 `requireFlag` 和 `requireMsg`。城镇、区域标识不可重复。
+- 对应的 `ZoneConfig` 行 ID 为 `zone_<区域键>`，等级要和城镇表一致。可用名称、简介和提示的本地化键，`unlockDialogueKey` 在初探时引出对白。`enemyPoolKey` 可以复用另一处的敌池。省略新增区域的这行时，使用城镇表中的名称与描述、同名敌池。原版战斗直接按区域找敌池，跨地区复用是本版的扩展。
+- `EnemyPoolConfig` 中的每个阵型有独立的 `formationId`、正整数 `weight`、前排 `front` 和后排 `back` 数组。总人数 1 至 4，前排最多 2 名，同种敌人可重复。剧情必遇目标要在原区域各保留一个单独前排的阵型。火蜥蜴由终战召唤。山道伏击和魔龙飞升沿用专用机制。
+- `LevelCurve.skillsUnlocked` 可以提前教授已有主动战技。`SkillConfig.targetTag` 可将单体技能设为近战、远程、魔法或贯穿。前排掩护下，远程和魔法打后排为七成，贯穿为八成，传说一击不减伤。群攻由旋风斩和绝地反击等原有技能机制决定。`effectKey` 可指向同型的新增或已有 `SkillEffects`。这不会创建新的技能按钮。
 
-生效数据变更后，自动档、手动档和成就画廊一起切换到带标识的文件名。标识来自合并后数据的 SHA-256 前 16 个十六进制字符。未改动的新增元数据不参与旧模组的存档标识计算。只换图像或音轨，以及原值不变的表，继续使用原档。无需重命名存档。
+### 居民、活动与周历
+
+- `NpcConfig` 新增居民后可用 `TownConfig.npcs` 排列名单。人物资料包括年龄、身份、权重和头像。`NpcDialogue` 可设置按进度出现的近况及好感达到 20 和 50 时的两段回忆。原有居民仍可用原来的问候。商店和旅店的 `npcKey` 可换成新居民。
+- `NpcSchedule.alwaysPresent` 接受 0 或 1。艾琳娜的 `schedule` 可按区域填写 `woods|random|0.3|cavern|always|peak|always`，同一区域只列一次。其他新增居民的 `schedule` 填空字符串。
+- `ActivityConfig` 支持 `combat`、`study`、`work`、`social`、`shop`、`rest`、`special`。费用可含 `costAP`、`costPatience`、`costGold`，条件可含 `minLevel`、`minTotalWeeks`、`season`、`minStats`、`npcKey`、`minAffection`。日程优先显示该类别新增的活动，每页 4 项。
+- `rewards` 可给金币、属性、经验、疲劳、心情或回满生命。社交好感需要居民、耐心花费与 `affection`，可再设 `affinity`。课程成绩 `courseScore` 对应 `act_study_` 开头的课程。探索活动用 `act_explore_<区域键>` 并至少花 1 行动，战利品由战斗结算。购物用 `uiAction` 打开 `showShop`、`showEquipment` 或 `buyPotion`，不同时发奖励。
+- `CalendarEvents.trigger` 可指定年、月、月内周、总周数、季节及 0 到 1 的概率，`conditionFlag` 另设剧情条件。未到周末时翻看日历不会提前抽取奇遇。
+
+### 剧情与任务
+
+- `DialogueConfig` 可增补对白、改说话人和引用的台词。`Story_*` 和 `Scenario_*` 共 8 张图，可在已映射的 21 条路径内调整入口、相邻节点与分支，插入对白或演出。保留主线的结构节点及动作。循环、跨越必要动作、无法抵达的新节点、未知说话人与悬空引用都会报错。梦境、相遇与商店事件可改原有触发时机与条件。购买事件既认货架行号 `weapon_2`，也认原版实际发出的武器键 `weapon_iron_sword`。
+- 在 `midNodes` 中可加 `enemy_encounter|敌人键`、`enemy_defeated|敌人键` 和 `level_up|等级` 事件，按原版在遇敌时读取首名敌人，胜利后分别处理被击败的成员，再处理升级。触发器必须唯一。已有的 2 至 5 级事件直接修改对应节点。原有条件节点也可调整 `condition` 和 `falseNode`。
+- 事件入口可用带 `triggerType` 的对白、演出或条件节点。条件以 `flag|标记`、`not_flag|标记`、`random|概率` 组合，`trueNode`、`falseNode` 分别指定条件成立与不成立的分支。新增事件的分支通过新节点连接到 `node_end`。示例见 `PatrolMod/config/Story_Forest.json` 中的 `node_post_clear`。每段最多 256 页。
+- 新增 `action` 节点要接在可读页面后面。原有动作可在完整保留原指令的情况下向后追加。每个动作包含 1 至 32 对命令和参数，以 `|` 分隔，例如 `set_flag|patrol_briefed|set_quest|quest_patrol|unlock_zone|lamp_hill`。翻过关联页面时执行，跳过剧情也会执行。
+- `set_flag` 只写新增标记。`unlock_zone` 设置 `zone_<区域键>_unlocked`，可在秘境的 `requireFlag` 中使用，等级仍须达标。`set_quest` 更新手记指引。`give_item` 接受武器行 ID 或键，按武器赠送规则装备。`achieve` 接受成就行 ID 或键。其他脚本命令不执行，加载时会给出错误。
+- `QuestConfig` 可添加任务、说明和 `nextQuest`。新任务要接入剧情指令、等级线索或其他任务的后续，不能成环。按 **J → Q** 查看任务，左右键浏览，回车查看关联线索。`LevelNarrative` 可替换第 2 至 19 级及 `_completed` 的文本与任务。提高等级上限后可以增补 20 至 99 级以内的段落。
+- `TownNarrative` 可以修改原位置的文本和条件，也能以 1 至 100 条完整文本重写列表。归乡段落 `_global_completed` 中可使用 `{townName}`。长文本 `passage` 最多 4,096 字符，换行或 `<br>` 可另起一页。排版标签会被移除，长句按标点分成不超过 88 字的页。
+
+### 成长、成就与保存
+
+- `HeroConfig` 支持初始等级、姓名键与基础防御。开局等级不超过 20 或设定上限中的较小值。`GameParams.maxLevel` 可设为 1 至 99。已导入的超等级旅程按导入规则继续。可设置升级加成、随等级调整敌方属性、战败损失的比例与上限。未修改战败参数时仍按原旅程规则失去随身金币。
+- `AchievementConfig` 可改或新增成就、设置隐藏状态。16 种条件涵盖击杀、等级、金币、战技、连击、残血、物品、首领、区域、考核、属性、好感、剧情与结局。`AchievementReward` 可发金币、药水、装备或称号。`TitleConfig` 中的称号可由等级表或成就奖励引用。
+- `GameParams.autoSaveIntervalMs` 范围为 1,000 至 86,400,000 毫秒。剧情、城镇、战斗和战报中可定时保存。暂停菜单和预览不会推进计时。动作结算自动保存仍保留。
+- 生效的进度数据变更后，自动档、手动档和成就画廊一起切换到带标识的文件名。标识取合并后数据 SHA-256 的前 16 个十六进制字符。只换图像、音轨、演出视频或英文词条不拆分存档。旧模组未修改的新增元数据不参与标识计算。
+
+### 图像、战技声音和视频
+
+- 单图以 `assets/images/` 为根目录。例如 `enemies/forest_boar.png`、`npc/npc_hans.png`、`npc/npc_rio_t2.png`、`weapons/hero_blade.png`、`zones/woods.png` 和 `zones/ashford_card.png`。单边最大 4,096 像素。新增地点可用 `backgroundKey` 引用内置场景，如 `boulder` 或 `plains`，也可以提供 `zones/<地点键>.png`，两种来源选一种。另可提供 `zones/<城镇键>_card.png` 作为地图卡片。
+- `SkillEffects.sfxKey` 和 `ConsumableConfig.sfxKey` 可指定已有单次音效。`vfxKey` 支持 14 种战技与状态的短特效，例如 `vfx_burn`、`vfx_poison` 和 `vfx_heal`。完整列表在源码 `Core/SkillCue.cs`。
+- 三段战技视频使用 `SkillCinematicConfig.file` 对应 `assets/skillvfx/` 下的文件名，`muted` 为布尔值。每个视频不超过 64 MiB 和 10 秒。可直接使用 Theora OGV，最大 2560 × 1440、60 帧每秒，音轨可用 Vorbis。只替换内置视频时也可以直接使用原有文件名。
+- 自定义 MP4 首次导入需要安装含 libtheora、libvorbis 的 FFmpeg，在启动游戏前把 `DRAGONRIDGE_FFMPEG` 设为可执行文件的绝对路径。程序只读取用户指定的路径，不从模组选择工具。在 PowerShell 中可以这样启动，以下命令要求 ffmpeg.exe 已在 PATH 中。
+
+```powershell
+$env:DRAGONRIDGE_FFMPEG = (Get-Command ffmpeg.exe -ErrorAction Stop).Source
+.\DragonRidge.exe
+```
+
+MP4 首次转换为 1280 × 720、每秒 24 帧的 OGV，按源文件内容缓存在游戏用户目录的 `movies` 中。缓存有效时不再调用 FFmpeg。内置视频和直接提供的 OGV 无需配置 FFmpeg。
 
 ## 试听与实时合成
 

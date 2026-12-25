@@ -58,10 +58,32 @@ public sealed partial class Adventure
     public ConditionTier FatigueTier => Data.Schedule.Fatigue.Single(t => S.Fatigue >= t.Min && S.Fatigue <= t.Max);
     public ConditionTier MoodTier => Data.Schedule.Mood.Single(t => S.Mood >= t.Min && S.Mood <= t.Max);
 
+    public int Attention(string id) => Data.Extra.Patience[id];
+
+    // Original shop actions open a shelf. They check available resources
+    // on the schedule, but do not charge AP or patience per transaction.
+    public bool CanVisit(MarketAction shop) => S.Stage == Stage.Village && S.Actions >= shop.Action &&
+        Patience >= Attention(shop.Id) && GateReason(shop.Id) == "";
+
+    public int TravelPatience(Region area) => area.Key is "woods" or "cavern" or "peak" || Data.Extra.Expeditions.ContainsKey(area.Key)
+        ? Attention(DragonRidge.Plan.TravelPrefix + area.Key) : 0;
+
+    public int TravelFee(Region area) => Data.Extra.Expeditions.TryGetValue(area.Key,out var plan) ? plan.Fee : 0;
+
+    public string JourneyCost(Region area)
+    {
+        string label=$"行动 {area.Cost}";
+        int patience=TravelPatience(area), gold=TravelFee(area);
+        if (patience>0) label+=$"  耐心 {patience}";
+        if (gold>0) label+=$"  {gold} 金";
+        return label;
+    }
+
     private Course Lesson(string key)
     {
         Routine task = Data.Schedule.Jobs[key];
         var text = new List<string>();
+        if (Attention(task.Id) > 0) text.Add($"耐心 -{Attention(task.Id)}");
         if (task.Income > 0) text.Add($"金币 +{task.Income}");
         foreach (var (code, value) in task.Stats) text.Add($"{StatNames[DragonRidge.Schedule.Attribute(code)]} {value:0.##}");
         if (text.Count < 2) text.Add($"疲劳 {task.Fatigue:+0;-0;0}");

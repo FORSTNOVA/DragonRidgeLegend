@@ -25,13 +25,15 @@ public partial class Main
         Btn("Back","返回日志",570,637,300,55,() => Dispatches(page),true,19,true,Key.Escape);
     }
 
-    private void Rumors()
+    private void Rumors() => Rumors(0);
+
+    private void Rumors(int page)
     {
         Modal("Rumors", 1050, 665);
         Type(_game.Town.Name + "    /    城镇见闻", 250, 111, 821, 56, 32, Cream, H.Left, true);
         Type("随着旅程推进，会有新的消息传来。", 250, 172, 837, 37, 18, Fog);
         Divider(250, 222, 936);
-        if (_game.Town.Key != "ashford")
+        if (_game.Town.Key is "boulder" or "luminara" or "capital")
             Btn("GuildHall", "冒险者公会", 739, 131, 220, 57, () => VisitFacility(false), true, 18, true, Key.G);
         if (_game.Town.Key == "capital")
             Btn("Palace", "艾尔德兰王宫", 972, 131, 220, 57, () => VisitFacility(true), false, 18, true, Key.P);
@@ -42,18 +44,29 @@ public partial class Main
             Btn("Letter", "艾伦留下的信", 937, 130, 243, 57, () => ReadMemory(letter,0,Rumors), true, 19, true);
         }
         var notes = _game.Notes;
-        for (int i = 0; i < notes.Length; i++)
+        const int perPage = 5;
+        int start = page * perPage;
+        if (notes.Length == 0)
+            Center("本城暂无符合条件的见闻。", 253, 343, 934, 64, 20, Fog);
+        for (int i = start; i < Math.Min(notes.Length,start+perPage); i++)
         {
             string id = notes[i].Id;
             bool read = _game.Known(id);
             var body = _game.Map.Scenes[id].Lines[0].Body;
             var title = body.Length > 34 ? body[..34] + "…" : body;
-            var button = Btn("Note" + i, "", 253, 245 + 78 * i, 934, 64,
+            var button = Btn("Note" + i, "", 253, 245 + 78 * (i-start), 934, 64,
                 () => Advance(() => _game.ReadTown(id)));
             var inner = Surface(button, 0, 0, 934, 64);
             Type(read ? "已读" : "新讯", 22, 12, 81, 40, 17, read ? Fog : Mint, H.Center, false, false, inner);
             Type(title, 115, 12, 769, 40, 19, Cream, H.Left, false, false, inner);
             Type("›", 859, 12, 48, 40, 25, Amber, H.Right, true, false, inner);
+        }
+        if (notes.Length > perPage)
+        {
+            Btn("PrevNotes","上一页",253,632,168,59,() => Rumors(page-1),false,18,page>0,Key.Left);
+            Center($"{page+1} / {(notes.Length+perPage-1)/perPage}",436,632,133,59,18,Amber);
+            Btn("NextNotes","下一页",1019,632,168,59,() => Rumors(page+1),false,18,
+                start+perPage<notes.Length,Key.Right);
         }
         Btn("Back", "返回城镇", 593, 632, 254, 59, Village, false, 20, true, Key.Escape);
     }
@@ -91,7 +104,8 @@ public partial class Main
         Btn("Revisit", Hero.Path.Endings.Count == 0 ? "通关后可回到最终抉择" : "回到最终抉择", 107, 641, 506, 57,
             () => Advance(_game.RevisitEnding), false, 19, Hero.Path.Endings.Count > 0, Key.R);
         Box(695, 125, 688, 622, .92f);
-        Type("传 说 记 录", 741, 163, 395, 53, 28, Amber, H.Left, true);
+        Type("传说记录", 741, 163, 145, 53, 28, Amber, H.Left, true);
+        Btn("Quests","任务册    Q",895,158,190,55,() => QuestView(_game.CurrentQuest),false,19,true,Key.Q);
         Btn("Log", "行旅日志    K", 1103, 158, 226, 55, () => Dispatches(), false, 19, true, Key.K);
         Line(742, 232, 589);
         var list = _game.Map.Quests;
@@ -108,8 +122,8 @@ public partial class Main
 
     private List<Episode> Memories()
     {
-        var result = new List<Episode> { new("黎明守夜", "Oath", _data.Opening) };
-        if (Hero.Path.Entered.Contains("woods")) result.Add(new("初入低语森林", "Whisper", _data.Forest));
+        var result = new List<Episode> { new(_data.Extra.Terms["story_name_prologue"], "Oath", _data.Opening) };
+        if (Hero.Path.Entered.Contains("woods")) result.Add(new(_data.Extra.Terms["story_name_forest"], "Whisper", _data.Forest));
         if (Hero.Level >= 2) result.Add(new("成长的力量", "Ashford", _data.Growth));
         result.AddRange(_game.GrowthRecaps());
         foreach (string id in Hero.Path.Read)

@@ -9,15 +9,23 @@ namespace DragonRidge;
 public partial class Main
 {
     private readonly Dictionary<Move, VideoStreamTheora> _clips = [];
+    private Dictionary<string,ModMovie> _movieSources = [];
     private readonly HashSet<Move> _played = [];
     private CombatState? _clipEncounter;
     private VideoStreamPlayer? _playing;
     private bool _skipClip;
 
-    private void LoadCinematics()
+    private void LoadCinematics(string folder)
     {
-        foreach (var (move, cue) in _data.Cinematics)
-            _clips.Add(move, ReadAsset<VideoStreamTheora>($"res://Clips/{cue.Key}.ogv"));
+        foreach (var (move,cue) in _data.Cinematics)
+        {
+            string path=_movieSources.TryGetValue(cue.Key,out var movie)
+                ? movie.Prepare(Path.Combine(folder,"movies"),System.Environment.GetEnvironmentVariable("DRAGONRIDGE_FFMPEG"))
+                : $"res://Clips/{cue.Key}.ogv";
+            var video=path.StartsWith("res://",StringComparison.Ordinal)
+                ? ReadAsset<VideoStreamTheora>(path) : new VideoStreamTheora { File=path };
+            _clips.Add(move,video);
+        }
     }
 
     private bool HandleCinematic(InputEvent input)
@@ -42,7 +50,8 @@ public partial class Main
         var overlay = Surface(_page, 0, 0, 1440, 810);
         float pad = 2 * cue.Shake;
         var player = Put(overlay, new VideoStreamPlayer {
-            Expand = true, Stream = _clips[move], Name = "Cinematic"
+            Expand = true, Stream = _clips[move], Name = "Cinematic",
+            Volume = _quiet || _movieSources.TryGetValue(cue.Key,out var movie) && movie.Muted ? 0 : _volumes[0]/100f
         }, -pad, -pad, 1440 + 2*pad, 810 + 2*pad);
         Put(overlay, new ColorRect { Color = new Color(0,0,0,.64f) }, 0, 746, 1440, 64);
         Type(_game.Describe(move).Name, 52, 749, 520, 54, 24, Amber, heading:true, parent:overlay);
@@ -71,17 +80,16 @@ public partial class Main
         player.Finished += () => finished = true;
         player.Play();
         if (!player.IsPlaying()) throw new InvalidDataException($"Cannot play skill cinematic {cue.Key}.");
-        double elapsed = 0;
+        ulong started = Time.GetTicksMsec();
         while (!finished && !_skipClip && !_closing)
         {
             await Frame();
-            elapsed += GetProcessDeltaTime();
-            if (elapsed > 12) throw new InvalidDataException($"Playback timed out for {cue.Key}.");
+            if (Time.GetTicksMsec()-started > 14000) throw new InvalidDataException($"Playback timed out for {cue.Key}.");
         }
         if (_smoke)
         {
             string result = finished ? "finish" : _skipClip ? "skip" : "closed";
-            GD.Print($"DRL_CLIP {move} {result} {elapsed:0.00}");
+            GD.Print($"DRL_CLIP {move} {result} {(Time.GetTicksMsec()-started)/1000d:0.00}");
         }
         player.Stop();
         _playing = null;

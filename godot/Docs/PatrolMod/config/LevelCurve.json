@@ -1,0 +1,11 @@
+{
+  "3": {
+    "level": "3",
+    "titleKey": "title_adventurer",
+    "xpRequired": "130",
+    "hpGain": "10",
+    "atkGain": "2",
+    "defGain": "1",
+    "skillsUnlocked": "skill_armor_break"
+  }
+}

@@ -10,6 +10,7 @@ namespace DragonRidge;
 public partial class Main : Control
 {
     private Chapter _data = null!;
+    private GlossaryIndex _glossary = null!;
     private Adventure _game = null!;
     private Journey Hero => _game.S;
     private Control _page = null!;
@@ -40,8 +41,10 @@ public partial class Main : Control
         string bindings = Godot.FileAccess.GetFileAsString("res://Data/Bindings.json");
         var pack = Mods.Load(root, chapter, bindings, _safeMode);
         _data = pack.Chapter;
+        _glossary = new GlossaryIndex(_data.Catalog);
         _extensions.AddRange(pack.Report);
         _variant = pack.Variant;
+        _movieSources = pack.Movies;
         if (_variant.Length > 0)
         {
             _extensions.Insert(0, $"独立存档    {_variant}");
@@ -100,7 +103,7 @@ public partial class Main : Control
             if (Path.Exists(_prefs)) ReadPreferences();
             _bank = SoundBank.Read(Godot.FileAccess.GetFileAsString("res://Data/Synth.json"));
             LoadCampaign(root);
-            LoadCinematics();
+            LoadCinematics(folder);
             if (!_safeMode && Path.Exists(Path.Combine(root, "Soundtrack"))) LoadPack(root);
             ConnectBuses();
             _native = new SynthOutput(this,_bank);
@@ -315,6 +318,7 @@ public partial class Main : Control
                 GetTree().Quit(1);
                 return;
             }
+            Autosave(delta);
             FadeChannels(delta);
             if (_outputLevel != null) UpdateLevel();
         }

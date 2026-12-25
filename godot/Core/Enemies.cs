@@ -51,17 +51,24 @@ public sealed partial class Adventure
     };
 
     public static bool KnownAbility(string key) => key == "0" || Specials.ContainsKey(key);
-    public static string AbilityName(Monster foe) => foe.Special == "0" ? "普通攻击" : Specials[foe.Special].Name;
-    public string Telegraph => Battle.Intent switch
+    public string AbilityName(Monster foe) => foe.Special switch
     {
-        Intent.Special => AbilityName(Foe),
+        "0" => "普通攻击",
+        "charge" or "poisonDart" or "rage" or "boneArmor" or "darkBolt" or "shieldBash" or "fireBreath" or "shadowFlame"
+            => Data.Extra.Terms["special_name_" + foe.Special],
+        _ => Specials[foe.Special].Name
+    };
+    public string Telegraph => ActionName(Foe, Battle.Intent);
+    private string ActionName(Monster foe, Intent intent) => intent switch
+    {
+        Intent.Special => AbilityName(foe),
         Intent.Hesitate => "迟疑",
         Intent.Frenzy => Effects.Frenzy == 5 ? "诅咒反噬" : Effects.Frenzy % 2 == 1 ? "暗影爆发" : "狂乱斩",
         Intent.Claws => "龙爪撕裂", Intent.Barrage => "暗影弹幕", Intent.Roar => "终焉咆哮",
         Intent.Breath => "暗影吐息", Intent.FallingFire => "陨落之火", Intent.Exhaust => "魔龙力竭", Intent.Chaos => "暗影狂乱",
-        Intent.Rush => "獠牙冲锋", Intent.Poison => "淬毒吹箭", Intent.Attack => "普通攻击",
+        Intent.Rush or Intent.Poison => AbilityName(foe), Intent.Attack => "普通攻击",
         Intent.Prepare => "蓄力", Intent.Heavy => "蓄力重击", Intent.Critical => "暴击",
-        _ => throw new ArgumentOutOfRangeException(nameof(Battle.Intent))
+        _ => throw new ArgumentOutOfRangeException(nameof(intent))
     };
 
     public int Incoming(bool guarding) => DamageAgainst(TargetKey,guarding).Damage;

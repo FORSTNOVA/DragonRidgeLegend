@@ -24,8 +24,7 @@ public sealed partial class Adventure
     private int DefenseOf(Hatchling guard) => EffectiveDefense(Lizard.Defense, guard.Shatter, false);
     private int MeleeDefense(int index) => Airborne ? GuardDefense(index) : EnemyDefense;
     public bool AimAtEscort(Move move, string actor, bool rear) =>
-        Airborne ? !rear && (move is Move.Strike or Move.Skill or Move.Counter or Move.Break or Move.Vital or Move.Legend ||
-            move == Move.Assist && actor != "lina") : rear;
+        Airborne ? !rear && HitOne(move,actor) : rear;
 
     public bool ChooseGuard(Move move, string actor, bool rear) =>
         Airborne && Dragon.Guards.Count > 1 && AimAtEscort(move, actor, rear);
@@ -68,18 +67,18 @@ public sealed partial class Adventure
 
     private void HitEscorts(Hatchling[] guards, Move move, string actor, int damage, int index, ref string log)
     {
-        bool all = move == Move.Wheel || actor == "lina";
+        bool all = Sweeps(move) || actor == "lina";
         int hits = 0, losses = 0;
         for (int i = 0; i < guards.Length; i++)
         {
             var guard = guards[i];
             int hit = all || i == index ? damage : 0;
-            if (move == Move.Wheel && i > 0)
+            if (Sweeps(move) && i > 0)
                 hit = Hit(move,Power(move,"damageMultiplier"), DefenseOf(guard));
-            if (move == Move.Wheel) guard.Bleed += Duration(move, "debuffDuration");
+            if (move == Move.Wheel && (all || i == index && damage > 0)) guard.Bleed += Duration(move, "debuffDuration");
             if (guard.Bleed > 0)
             {
-                hit += Math.Max(1, (int)(Lizard.Hp * Rules.EnemyBleedDmgPercent));
+                hit += Math.Max(1, (int)(Lizard.Hp * AilmentRate));
                 guard.Bleed--;
             }
             if (guard.Shatter > 0) guard.Shatter--;

@@ -39,7 +39,7 @@ public sealed class Journey
 
 public sealed class Encounter
 {
-    public required int Monster { get; init; }
+    public required int Monster { get; set; }
     public required int Health { get; set; }
     public required int Energy { get; set; }
     public int Round { get; set; } = 1;
@@ -61,6 +61,8 @@ public record Exchange(Move Move, int Damage, bool Critical, int Heal, Intent Re
 // been replaced on victory or a phase transition. They are never saved.
 public sealed record TurnEvents
 {
+    public RankHit? Hits { get; internal set; }
+    public int TargetHealth { get; internal set; }
     public bool Interrupted { get; internal set; }
     public bool Missed { get; internal set; }
     public bool FirstHit { get; internal set; }

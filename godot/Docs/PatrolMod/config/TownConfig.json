@@ -1,0 +1,139 @@
+{
+  "ashford": {
+    "key": "ashford",
+    "name": "阿什福德村",
+    "icon": "🏘",
+    "desc": "边疆小村，宁静祥和，英雄传说的起点",
+    "minLevel": 1,
+    "unlockFlag": "",
+    "order": 2,
+    "zones": [
+      {
+        "name": "低语森林",
+        "key": "woods",
+        "minLvl": 1,
+        "desc": "村外的茂密森林，暗影生物开始出没",
+        "icon": "🌲"
+      },
+      {
+        "name": "暗影洞窟",
+        "key": "cavern",
+        "minLvl": 3,
+        "desc": "村北废弃矿井深处的黑暗洞窟",
+        "icon": "🕳"
+      }
+    ],
+    "hiddenZones": [
+      {
+        "name": "东部荒野",
+        "key": "eastern_wilds",
+        "minLvl": 4,
+        "desc": "村庄东侧未开垦的荒野，传闻中有古代遗迹",
+        "icon": "🏜",
+        "requireFlag": "met_elena",
+        "requireMsg": "请先在洞窟或磐石镇结识艾琳娜"
+      },
+      {
+        "key": "lamp_hill",
+        "name": "灯火坡",
+        "desc": "林地与田野交界处的矮坡，可以望见村口的灯火。",
+        "minLvl": 3,
+        "icon": "🌲",
+        "backgroundKey": "plains",
+        "requireFlag": "intro_shown",
+        "requireMsg": "听完长老的嘱托再来。"
+      }
+    ],
+    "npcs": [
+      "npc_elder_allen",
+      "npc_hans",
+      "npc_martha",
+      "npc_mia",
+      "npc_old_tom",
+      "npc_gareth",
+      "npc_lilian",
+      "npc_oldethan",
+      "npc_elsa",
+      "npc_iris",
+      "npc_bram"
+    ],
+    "services": [
+      "shop",
+      "inn",
+      "goddess",
+      "save"
+    ]
+  },
+  "boulder": {
+    "key": "boulder",
+    "name": "磐石镇",
+    "icon": "⛰",
+    "desc": "巡林队在矿镇设了前哨，出发前可先来此打探消息。",
+    "minLevel": 5,
+    "unlockFlag": "intro_shown",
+    "order": 1,
+    "zones": [
+      {
+        "name": "北矿山道",
+        "key": "boulder_mines",
+        "minLvl": 5,
+        "desc": "通往北矿脉的山道，地精与暗影生物潜伏其中",
+        "icon": "⛏"
+      },
+      {
+        "name": "山麓古道",
+        "key": "boulder_pass",
+        "minLvl": 7,
+        "desc": "连接磐石镇与辉石城的古老商道",
+        "icon": "🏔"
+      }
+    ],
+    "hiddenZones": [],
+    "npcs": [
+      "npc_isabel",
+      "npc_garrick",
+      "npc_elena",
+      "npc_mordred",
+      "npc_lyra",
+      "npc_said",
+      "npc_lucius",
+      "npc_crow",
+      "npc_ernest",
+      "npc_cecilia"
+    ],
+    "services": [
+      "shop",
+      "inn",
+      "guild",
+      "goddess",
+      "save"
+    ]
+  },
+  "pinepost": {
+    "key": "pinepost",
+    "name": "雾松驿站",
+    "desc": "旧矿道旁的歇脚地。每到傍晚，巡林队就会点亮路灯。",
+    "icon": "🏘",
+    "order": 5,
+    "minLevel": 3,
+    "unlockFlag": "",
+    "backgroundKey": "boulder",
+    "zones": [
+      {
+        "key": "mist_road",
+        "name": "雾松古道",
+        "desc": "沿着路边的灯芯走，迷雾深处有野猪的足迹。",
+        "minLvl": 3,
+        "icon": "🌲",
+        "backgroundKey": "boulder_pass"
+      }
+    ],
+    "hiddenZones": [],
+    "services": [
+      "inn",
+      "shop",
+      "save"
+    ],
+    "npcs": []
+  }
+}

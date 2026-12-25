@@ -1,0 +1,11 @@
+{
+  "event_rank_oath": {
+    "key": "rank_oath",
+    "trigger": {
+      "totalWeeks": 1
+    },
+    "nameKey": "event_name_rank_oath",
+    "descKey": "event_desc_rank_oath",
+    "category": "personal"
+  }
+}

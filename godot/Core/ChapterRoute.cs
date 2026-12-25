@@ -147,7 +147,7 @@ public static class ChapterRoute
                 break;
             case Stage.Battle:
                 var turn = Turn(a);
-                a.Act(turn, a.Airborne && turn == Move.Legend);
+                a.Act(turn, a.Airborne && turn == Move.Legend && a.CanAimRear(turn));
                 break;
             case Stage.Report: a.ReturnHome(); break;
             default: throw new InvalidOperationException($"Route has reached {a.S.Stage}.");

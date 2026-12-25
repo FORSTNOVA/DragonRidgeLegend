@@ -77,7 +77,7 @@ public sealed partial class Adventure
 
     private void InnDream()
     {
-        if (P.Entered.Contains("woods") && !Known("dream") && Roll() < .4) Schedule("dream");
+        if (ShouldTrigger("dream","inn_rest")) Schedule("dream");
         else if (Contact && !Known("dream_dragon")) Schedule("dream_dragon");
         else if (HasTear && !Known("dream_goddess")) Schedule("dream_goddess");
         else if (S.Level >= 4 && !Known("dream_call") && DiscoveryRoll() < .35) Schedule("dream_call");

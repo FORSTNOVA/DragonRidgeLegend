@@ -80,6 +80,7 @@ public partial class Main
         }
         if (!ReadCollection(back)) return;
         _game = loaded;
+        _saveAge = 0;
         Play("sfx_ui_load");
         _preserve = slot != 0;
         if (_preserve) SaveAndShow();
@@ -137,11 +138,23 @@ public partial class Main
         }
     }
 
+    private double _saveAge;
+
+    private void Autosave(double delta)
+    {
+        // A modal can represent a preview or an unconfirmed change. Only write
+        // committed gameplay screens, and never the manual source slot.
+        if (_locked || _view is not ("Story" or "Village" or "Battle" or "Report")) return;
+        _saveAge += delta;
+        if (_saveAge * 1000 >= _data.Extra.SaveMs) Commit();
+    }
+
     private bool Commit()
     {
         try
         {
             _game.Save(_save, _preserve);
+            _saveAge = 0;
             _preserve = false;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -155,7 +168,7 @@ public partial class Main
         return Remember();
     }
 
-    private void TakePrize(string key) => VisitTown(() => _game.TakePrize(_book,key), PrizeView);
+    private void TakePrize(string key, int sheet) => VisitTown(() => _game.TakePrize(_book,key), () => PrizePage(sheet));
 
     private void OpenCollection(bool fromGame)
     {

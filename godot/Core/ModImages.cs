@@ -26,7 +26,7 @@ public static partial class Mods
         _ => gear.Key
     };
 
-    private static void ReadImages(Package pack, Bindings map, Dictionary<string,string> art,
+    private static void ReadAssets(Package pack, Bindings map, Dictionary<string,string> art, Dictionary<string,string> movies,
         Action<string,string> register,List<string> report)
     {
         if (!Path.Exists(Path.Combine(pack.Directory,"assets"))) return;
@@ -36,6 +36,19 @@ public static partial class Mods
             string name=Path.GetFileName(sub);
             string directory=ExtensionFiles.Child(assets,name,true);
             if (name=="Art") ReadFolder(directory,"Art");
+            else if (name=="skillvfx")
+            {
+                foreach (string item in Directory.GetFiles(directory).Order(StringComparer.Ordinal))
+                {
+                    string file=Path.GetFileName(item);
+                    if (file.EndsWith(".import",StringComparison.Ordinal)) continue;
+                    var path=ExtensionFiles.Child(directory,file);
+                    ModMovie.ValidateSource(path);
+                    register("skillvfx/"+file,pack.Name);
+                    movies[file]=path;
+                    report.Add("技能演出    "+file);
+                }
+            }
             else if (name=="images")
             {
                 foreach (string folder in Directory.GetDirectories(directory).Order(StringComparer.Ordinal))

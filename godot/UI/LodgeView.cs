@@ -1,5 +1,4 @@
 using Godot;
-using System.Linq;
 using H = Godot.HorizontalAlignment;
 
 namespace DragonRidge;
@@ -16,11 +15,11 @@ public partial class Main
             580, 78, 718, 34, 20, Amber, H.Right);
         Line(142, 124, 1156);
 
-        // 左上：玛莎头像与问候
+        // 旅店主人及问候
         Box(142, 136, 686, 128, .86f, true);
-        Portrait(_data.Guild.Residents.Single(r => r.Key == "martha"), 158, 148, 104);
-        Type("玛莎", 278, 146, 140, 26, 19, Amber, H.Left, true);
-        Type(_game.Greeting("martha"), 278, 176, 534, 80, 17, Cream, H.Left, false, true);
+        Portrait(_game.Innkeeper, 158, 148, 104);
+        Type(_game.Innkeeper.Name, 278, 146, 462, 26, 19, Amber, H.Left, true);
+        Type(_data.Extra.Terms[Hero.Health * 2 < _game.MaxHealth ? "inn_greeting_low_hp" : "inn_greeting_normal"], 278, 176, 534, 80, 17, Cream, H.Left, false, true);
 
         // 右上：角色状态面板
         Box(846, 136, 452, 128, .84f);

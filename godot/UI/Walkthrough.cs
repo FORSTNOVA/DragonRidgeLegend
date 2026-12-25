@@ -40,6 +40,9 @@ public partial class Main
                 await CheckTransfer(file,format);
             }
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--original-mod-test")) await CheckOriginalMod();
+            else if (_testPack && OS.GetCmdlineUserArgs().Contains("--ranks-test")) await CheckRanks();
+            else if (_testPack && OS.GetCmdlineUserArgs().Contains("--site-art-test")) await CheckSiteArt();
+            else if (_testPack && OS.GetCmdlineUserArgs().Contains("--movies-test")) await CheckMoviePack();
             else if (_testPack) await CheckExtensions();
             else if (OS.GetCmdlineUserArgs().Contains("--synth-test")) await CheckSynth();
             else if (OS.GetCmdlineUserArgs().Contains("--status-test")) await CheckStatusTurns();
@@ -63,6 +66,12 @@ public partial class Main
             }
             // The test profile is created for this run under a unique RidgeTest GUID.
             string folder = Path.GetDirectoryName(_mainSave)!;
+            string movies=Path.Combine(folder,"movies");
+            if (Directory.Exists(movies))
+            {
+                foreach (var path in Directory.EnumerateFiles(movies,"*.ogv")) File.Delete(path);
+                Directory.Delete(movies);
+            }
             foreach (var file in Directory.EnumerateFiles(folder)) File.Delete(file);
             Directory.Delete(folder);
             GD.Print("DRL_PASS");
@@ -108,7 +117,7 @@ public partial class Main
 
     private async Task Press(string name, params string[] destinations)
     {
-        bool selecting = _view == "Targets" && name != "Back";
+        bool selecting = _view is "Targets" or "FormationTargets" && name != "Back";
         var button = _buttons[name];
         Require(!button.Disabled && button.IsVisibleInTree(), $"Unavailable {name}");
         var center = button.GetGlobalRect().GetCenter();
@@ -125,7 +134,7 @@ public partial class Main
             viewport.PushInput(click, true);
         }
         await Frame();
-        if (!_still && (selecting || name == "Strike" && _view != "Targets"))
+        if (!_still && (selecting || name == "Strike" && _view is not ("Targets" or "FormationTargets")))
             Require(_locked, $"no attack animation after {name}");
         if (_locked)
         {
@@ -147,6 +156,8 @@ public partial class Main
             if (!observedClip && _playing != null)
             {
                 observedClip = true;
+                if (_testPack && _playing.Stream==_clips[Move.Awaken] && _movieSources[_data.Cinematics[Move.Awaken].Key].Muted)
+                    Require(_playing.Volume==0,"muted clip played with sound");
                 end = Time.GetTicksMsec() + 16000;
                 if (_skipNextCinematic)
                 {

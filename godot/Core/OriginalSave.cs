@@ -16,7 +16,8 @@ public record OriginalRecord(int Minutes, int Kills, string[] Awards, string[] M
 {
     // Original LevelSystem keeps awarding experience past the last story rank.
     public const int LevelLimit = 9999;
-    internal static readonly string[] MeetingKeys = ["met_edmond","met_silas","met_cassandra","met_adrian","met_merlin"];
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SavedObjective? Task { get; init; }
 }
 public record Transfer(Adventure Game, string Source, string[] Notes);
 
@@ -121,7 +122,7 @@ public static class OriginalSave
             notes.Add("原版未保存完整敌方战局，不接续战斗。");
             notes.Add("技能、被动依等级重算，清除临时状态和冷却。");
             notes.Add("出战场次从导入后统计，保留原版累计击杀。");
-            notes.Add("任务按剧情标记重算，随机数按导入进度生成。");
+            notes.Add("任务进度按剧情标记重算，随机数按导入进度生成。");
             game.ValidateState("原版存档");
             return new(game,format,notes.ToArray());
         }
@@ -189,6 +190,8 @@ public static class OriginalSave
             var scores = Object(week,"courseScores");
             if (scores.ContainsKey("combat")) G.CombatScore = Number(scores,"combat",0,10000000);
             if (scores.ContainsKey("magic")) G.MagicScore = Number(scores,"magic",0,10000000);
+            foreach (var plan in data.Extra.Plans.Where(p => p.Score > 0 && scores.ContainsKey(p.Course)))
+                G.Scores[plan.Course] = Number(scores,plan.Course,0,10000000);
             foreach (var (when,entry) in Object(week,"examResults"))
             {
                 if (entry is not JsonObject exam) throw Invalid(week,"examResults");
@@ -304,14 +307,18 @@ public static class OriginalSave
 
         private void Story()
         {
+            P.Story.Flags.UnionWith(data.ScriptFlags.Where(Flag));
             string town = Text(root["currentTown"],"currentTown");
             P.Town = Array.FindIndex(game.Map.Towns,t=>t.Key==town);
             if (P.Town<0) throw Invalid(root,"currentTown");
             foreach (var t in game.Map.Towns.Skip(1))
-                if (town==t.Key || Flag(t.Key switch {
-                    "boulder"=>"boulder_town_unlocked", "luminara"=>"luminara_city_unlocked",
-                    "capital"=>"capital_unlocked",_=>throw Invalid(root,"currentTown")}))
-                    Mark("travel_"+t.Key);
+            {
+                string flag=t.Key switch {
+                    "boulder"=>"boulder_town_unlocked", "luminara"=>"luminara_city_unlocked", "capital"=>"capital_unlocked",
+                    _=>t.Key+"_unlocked"
+                };
+                if (town==t.Key || Flag(flag)) Mark("travel_"+t.Key);
+            }
             foreach (var area in game.Map.Regions)
                 if (Flag(area.Key+"_entered")) Enter(area.Key);
 
@@ -324,7 +331,8 @@ public static class OriginalSave
                 else if (Flag(key))
                 {
                     Enter(zone);
-                    P.Defeated.UnionWith(game.Zone(zone).Roster());
+                    var area = game.Zone(zone);
+                    foreach (int index in area.Roster()) game.RecordVictory(area,index);
                 }
             }
             foreach (var (key,enemy) in new[]{
@@ -405,21 +413,22 @@ public static class OriginalSave
             if (regions.Length != 1)
                 throw new InvalidDataException($"当前模组无法唯一定位剧情敌人 {key}。");
             Enter(regions[0].Key);
-            P.Defeated.Add(id);
+            game.RecordVictory(regions[0],id);
             if (game.Map.Scenes.ContainsKey("victory_"+key)) Mark("victory_"+key);
         }
 
         private void RecordKills(string zone,JsonNode? values)
         {
-            if (zone is not ("woods" or "cavern") || values is not JsonArray list) throw Invalid(flags,zone);
-            var roster = game.Zone(zone).Roster();
+            var area = game.Map.Regions.SingleOrDefault(r=>r.Key==zone);
+            if (area==null || values is not JsonArray list) throw Invalid(flags,zone);
+            var roster = area.Roster();
             foreach (var entry in list)
             {
                 var name = Text(entry,zone);
-                int index = Array.FindIndex(data.Foes,f=>f.Name==name || f.Key==name);
-                if (!roster.Contains(index)) throw new InvalidDataException($"区域 {zone} 无法匹配战绩 {name}");
+                var candidates = roster.Where(i=>data.Foes[i].Name==name || data.Foes[i].Key==name).ToArray();
+                if (candidates.Length!=1) throw new InvalidDataException($"区域 {zone} 无法唯一匹配战绩 {name}");
                 Enter(zone);
-                P.Defeated.Add(index);
+                game.RecordVictory(area,candidates[0]);
             }
         }
 
@@ -430,15 +439,38 @@ public static class OriginalSave
             {
                 foreach (var (id,value) in account)
                 {
-                    var award = data.Awards.SingleOrDefault(a=>"achieve_"+a.Key==id);
+                    var award = data.Awards.SingleOrDefault(a=>a.Id==id);
                     if (award==null || value is not JsonObject row) throw Invalid(account,id);
                     if (Truth(row,"earned")) earned.Add(award.Key);
                 }
                 notes.Add($"读取手动档时合入 {earned.Count} 项原版成就。");
             }
             else notes.Add("未附全局成就，读取后按已知进度判定。");
+            SavedObjective? quest = null;
+            if (root["currentQuest"] != null)
+            {
+                var objective = Object(root,"currentQuest");
+                string ReadText(string field,int limit)
+                {
+                    string raw = Text(objective[field],"currentQuest."+field);
+                    string plain = System.Net.WebUtility.HtmlDecode(Tags.Replace(raw,"")).Trim();
+                    if (plain.Length == 0 || plain.Length > limit || plain.Any(char.IsControl)) throw Invalid(objective,field);
+                    return plain;
+                }
+                quest = new(ReadText("name",18),objective.ContainsKey("desc") ? ReadText("desc",112) : null);
+                // Electron persists the resolved name and description, without the quest ID.
+                var matches=data.Extra.Requests.Where(q=>data.ScriptQuests.Contains(q.Key) &&
+                    q.Name==quest.Name && q.Brief==quest.Brief).ToArray();
+                if (matches.Length==1)
+                {
+                    P.Story.Quest=matches[0].Key;
+                    P.Story.AssignedAt=S.Level;
+                    notes.Add($"原目标「{quest.Name}」与模组任务完全匹配，接续该剧情指引。");
+                }
+                else notes.Add($"原目标「{quest.Name}」保存在任务册末页。");
+            }
             S.Original = new OriginalRecord(Number(root,"playTime",0,int.MaxValue),L.Kills,earned.ToArray(),
-                OriginalRecord.MeetingKeys.Where(Flag).ToArray());
+                data.Meetings.Where(Flag).ToArray()) { Task = quest };
         }
     }
 }

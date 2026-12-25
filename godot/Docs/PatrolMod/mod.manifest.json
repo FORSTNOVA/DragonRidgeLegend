@@ -1,0 +1,33 @@
+{
+  "name": "林间列阵",
+  "version": "1.0.0",
+  "priority": 10,
+  "files": [
+    "HeroConfig.json",
+    "GameParams.json",
+    "EnemyPoolConfig.json",
+    "EnemyTemplateConfig.json",
+    "Story_Forest.json",
+    "DialogueConfig.json",
+    "LocalText_zh-CN.json",
+    "LocalText_en.json",
+    "AchievementConfig.json",
+    "AchievementReward.json",
+    "TitleConfig.json",
+    "CalendarEvents.json",
+    "NpcConfig.json",
+    "NpcDialogue.json",
+    "ActivityConfig.json",
+    "TownConfig.json",
+    "SkillConfig.json",
+    "LevelCurve.json",
+    "QuestConfig.json",
+    "TownNarrative.json",
+    "LevelNarrative.json",
+    "ZoneConfig.json",
+    "ShopConfig.json",
+    "InnConfig.json",
+    "SkillEffects.json",
+    "ConsumableConfig.json"
+  ]
+}

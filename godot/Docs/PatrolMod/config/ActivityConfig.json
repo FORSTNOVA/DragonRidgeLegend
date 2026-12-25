@@ -1,0 +1,58 @@
+{
+  "act_work_tracks": {
+    "key": "act_work_tracks", "name": "核对足迹", "category": "work",
+    "costAP": "1", "costPatience": "0", "costGold": "2",
+    "requirements": {"minLevel":"2","season":"spring","minStats":{"STR":"5"}},
+    "rewards": {"stats":{"CHA":"0.5"},"gold":"18"},
+    "description": "替向导分拣泥模。付 2 金租用工具，交付后获得 18 金与魅力。"
+  },
+  "act_work_watch": {
+    "key": "act_work_watch", "name": "守望林口", "category": "work",
+    "costAP": "2", "costPatience": "0",
+    "requirements": {"minTotalWeeks":"2"},
+    "rewards": {"stats":{"WIL":[1,2]},"gold":[16,32],"fatigue":4},
+    "description": "值一班夜岗。获得 16 至 32 金与意志，疲劳增加 4。"
+  },
+  "act_work_lantern": {
+    "key": "act_work_lantern", "name": "修理提灯", "category": "work",
+    "costAP": "1", "costPatience": "1",
+    "requirements": {"minStats":{"AGI":"7"}},
+    "rewards": {"gold":"21","fatigue":2},
+    "description": "拆下受潮的灯芯，换上干燥的棉绳。可得 21 金。"
+  },
+  "act_work_ferry": {
+    "key": "act_work_ferry", "name": "雨季摆渡", "category": "work",
+    "costAP": "2", "costPatience": "0",
+    "requirements": {"season":"summer"},
+    "rewards": {"goldMin":20,"goldMax":35,"stats":{"STR":1},"mood":2},
+    "description": "涨水时带巡林队过河。可得 20 至 35 金，提升力量和心情。"
+  },
+  "act_work_courier": {
+    "key": "act_work_courier", "name": "送达巡报", "category": "work",
+    "costAP": "2", "costPatience": "0",
+    "requirements": {"minLevel":"4"},
+    "rewards": {"gold":"23","xp":10,"fatigue":2},
+    "description": "为哨站传送书信。获得 23 金和基础经验 10 点。"
+  },
+  "act_study_trails": {
+    "key": "act_study_trails", "name": "山径测绘", "category": "study",
+    "costAP": "1", "costPatience": "0", "costGold": "5",
+    "requirements": {"minLevel":2},
+    "rewards": {"stats":{"INT":1},"courseScore":5,"fatigue":1},
+    "description": "辨认等高线，绘制路线图。获得 5 学分和智力。"
+  },
+  "act_explore_mist_road": {
+    "key": "act_explore_mist_road", "name": "雾中巡灯", "category": "combat",
+    "costAP": "3", "costPatience": "1", "costGold": "4",
+    "requirements": {"minLevel":3},
+    "rewards": {"fatigue":"7","mood":"-1"},
+    "description": "到雾松古道检查巡灯。路费在出发时支付，战利品按实际击败的敌人结算。"
+  },
+  "act_social_stars": {
+    "key": "act_social_stars", "name": "星下辨路", "category": "social",
+    "costAP": "1", "costPatience": "1",
+    "requirements": {"npcKey":"npc_iris","minAffection":2},
+    "rewards": {"affection":4,"affinity":0.2,"mood":3},
+    "description": "请伊莉丝教你用星星辨认方向。好感增加 4，羁绊增加 0.2。"
+  }
+}

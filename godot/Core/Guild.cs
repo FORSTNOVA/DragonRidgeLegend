@@ -8,9 +8,11 @@ namespace DragonRidge;
 
 public record Fellow(string Key, int Frame, string Name, string Title, int Hp, int Defense, bool Front,
     string Passive, string Skill, int Cooldown, string Effect);
+public record ResidentProfile(string Age,string Role,int Weight);
 public record Resident(string Key, string Name, string Title, int Town, int Frame);
 public record GreetingLine(int Minimum, int Maximum, string[] Flags, string Body);
-public record Occasion(string Key, string Name, string Description, int? Year, int? Month, int? Week, int? Total, string? Gate);
+public record Occasion(string Key, string Name, string Description, int? Year, int? Month, int? Week, int? Total, string? Gate,
+    int? Season, double Probability, string? Category);
 public record WeekPlan(int Week, string Date, string Events);
 public record Passive(string Name, string Description, int Level, double Value);
 public record Community(Fellow[] Companions, Resident[] Residents, Dictionary<string, GreetingLine[]> Greetings,
@@ -24,19 +26,19 @@ public record Community(Fellow[] Companions, Resident[] Residents, Dictionary<st
         if (!Companions.Select(m => m.Key).SequenceEqual(roles) ||
             Companions.Where((m, i) => m.Frame != i || m.Hp <= 0 || m.Defense <= 0 || m.Cooldown <= 0 ||
                 !Scenes.ContainsKey("invite_" + m.Key)).Any() ||
-            Residents.Length != 34 || Residents.Select(n => n.Key).Distinct().Count() != Residents.Length ||
-            Residents.Where((n, i) => n.Frame != i || n.Town < 0 || n.Town >= world.Towns.Length ||
+            Residents.Length is < 34 or > 256 || Residents.Select(n => n.Key).Distinct().Count() != Residents.Length ||
+            Residents.Where(n => n.Frame is < -1 or >= 34 || n.Town < 0 || n.Town >= world.Towns.Length ||
                 !Scenes.ContainsKey("first_" + n.Key) || !Scenes.ContainsKey("trust_" + n.Key) ||
                 !Greetings.ContainsKey(n.Key) || Greetings[n.Key].Length == 0).Any() ||
             Greetings.Values.SelectMany(g => g).Any(line => line.Body.Length is 0 or > 104 ||
                 line.Minimum < 1 || line.Minimum > line.Maximum || line.Maximum > 20) ||
             Events.Count != 23 || Events.Any(e => e.Key != e.Value.Key || e.Value.Weight <= 0 ||
                 e.Value.Tier is < 1 or > 3 || e.Value.Options.Length is not (0 or 2) || !Scenes.ContainsKey("week_"+e.Key)) ||
-            Scenes.Count != 97 || Scenes.Keys.Intersect(world.Scenes.Keys).Any() ||
-            Calendar.Length != 9 || Calendar.Select(e => e.Key).Distinct().Count() != Calendar.Length ||
-            Calendar.Any(e => e.Name.Length == 0 || e.Gate is not (null or "woods_entered" or "cavern_entered") ||
+            Scenes.Count != 29 + 2*Residents.Length || Scenes.Keys.Intersect(world.Scenes.Keys).Any() ||
+            Calendar.Length < 9 || Calendar.Select(e => e.Key).Distinct().Count() != Calendar.Length ||
+            Calendar.Any(e => e.Name.Length == 0 ||
                 e.Year is <= 0 || e.Total is <= 0 || e.Month is < 1 or > 12 || e.Week is < 1 or > 4 ||
-                (e.Total != null ? e.Year != null || e.Month != null || e.Week != null : e.Month == null || e.Week == null)) ||
+                e.Season is not (null or 3 or 6 or 9 or 12) || e.Probability is < 0 or > 1) ||
             !Passives.Keys.SequenceEqual(effects) ||
             Passives.Values.Any(p => p.Level is < 1 or > 20 || p.Value <= 0))
             throw new InvalidDataException("Chapter.json contains invalid town or companion data.");
@@ -75,6 +77,8 @@ public sealed class SquadBattle
     public bool FirstHitUsed { get; set; }
     public int ReserveDamage { get; set; }
     public int ReserveBleed { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int ReserveShatter { get; set; }
 }
 
 public sealed class GuildState
@@ -111,6 +115,7 @@ public sealed class GuildState
     public bool ResetUsed { get; set; }
     public int CombatScore { get; set; }
     public int MagicScore { get; set; }
+    public Dictionary<string,int> Scores { get; set; } = [];
 }
 
 public sealed partial class Adventure
@@ -140,6 +145,7 @@ public sealed partial class Adventure
             !G.Lineup.Keys.All(IsCompanion) || front is < 1 or > 2 ||
             G.Lineup.Keys.Any(k => !Known("invite_"+k) && !P.Queue.Contains("invite_"+k)) ||
             G.Boosts is < 0 or > 3 || G.CombatScore < 0 || G.MagicScore < 0 ||
+            G.Scores.Any(p => p.Value < 0 || !Data.Extra.Plans.Any(x => x.Score > 0 && x.Course == p.Key)) ||
             new[] {G.Agility, G.Intellect, G.Charm, G.Will}.Any(x => x is < 5 or > 100) ||
             G.Passed.Any(g => !Exams.Any(e => e.Grade == g && e.Week <= WeekNumber && Qualified(e) >= e.Count)) ||
             G.Talents.Any(k => !Tree.Any(t => t.Key == k && Requirement(t) == "")))
@@ -151,13 +157,15 @@ public sealed partial class Adventure
                 Team.Switches is < 0 or > 2 || Team.DeathSaves < 0 || Team.DeathSaves > SecondChances ||
                 Team.Shield < 0 || Team.Shield > ShieldCapacity ||
                 Team.ReserveDamage < 0 || Team.ReserveDamage > 0 && (!HasRear || RearHealth <= 0) ||
+                Team.ReserveShatter < 0 || Team.ReserveShatter > Duration(Move.Break,"defReduceDuration") ||
+                Team.ReserveShatter > 0 && (!HasRear || Escorted || InFormation) ||
                 Team.ReserveBleed < 0 || Team.ReserveBleed > BleedLimit || Team.ReserveBleed > 0 && Team.ReserveDamage == 0 ||
                 Team.Allies.Any(p => p.Value is null || p.Value.Hp < 0 || p.Value.Hp > Member(p.Key).Hp ||
                     p.Value.Poison < 0 || p.Value.Stun is < 0 or > 1 ||
                     p.Value.Cooldown < 0 || p.Value.Cooldown > Member(p.Key).Cooldown))
                 throw new InvalidDataException($"Invalid allied combat state in {file}.");
         }
-        else if (Team.Allies.Count != 0 || Team.ReserveDamage != 0 || Team.ReserveBleed != 0 ||
+        else if (Team.Allies.Count != 0 || Team.ReserveShatter != 0 || Team.ReserveDamage != 0 || Team.ReserveBleed != 0 ||
             Team.Switches != 0 || Team.Shield != 0 ||
             Team.FirstHitUsed || Team.DeathSaves != 0)
             throw new InvalidDataException($"Combat state outside a battle in {file}.");

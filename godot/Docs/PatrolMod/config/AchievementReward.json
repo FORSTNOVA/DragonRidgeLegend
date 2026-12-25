@@ -1,0 +1,12 @@
+{
+  "reward_rank_apprentice": {
+    "achieveKey": "achieve_rank_apprentice",
+    "rewardType": "title",
+    "rewardKey": "title_patrol"
+  },
+  "reward_rank_patrol": {
+    "achieveKey": "achieve_rank_patrol",
+    "rewardType": "gold",
+    "rewardAmount": "15"
+  }
+}

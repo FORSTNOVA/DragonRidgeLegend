@@ -1,0 +1,11 @@
+{
+  "eff_armor_break": {
+    "effectKey": "eff_armor_break",
+    "type": "armor_break",
+    "damageMultiplier": "1.0",
+    "defReducePercent": "0.30",
+    "defReduceDuration": "3",
+    "sfxKey": "sfx_special_fire",
+    "vfxKey": "vfx_burn"
+  }
+}

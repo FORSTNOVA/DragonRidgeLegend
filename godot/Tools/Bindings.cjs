@@ -25,7 +25,7 @@ module.exports=({chapter,read,d,project,pageSources})=>{
         for(const [key,f] of Object.entries(fields)){
             for(const address of f.Paths){
                 const target=address.split(".").reduce((n,k)=>n[k],chapter);
-                if(typeof target!==(["text","decimalText","passage"].includes(f.Kind)?"string":"number"))throw Error("Bad target "+address);
+                if(typeof target!==(f.Kind==="boolean"?"boolean":["text","decimalText","passage","travelFlag"].includes(f.Kind)?"string":"number"))throw Error("Bad target "+address);
             }
             if(key!=="" && key.split(".").reduce((n,k)=>n[k],baseline)===undefined)throw Error("Missing field "+id+"."+key);
         }
@@ -46,7 +46,7 @@ module.exports=({chapter,read,d,project,pageSources})=>{
         const fields={name:str(prefix+"Name",8),hp:int(prefix+"Hp",f.Key==="netharion"?20:1,50000),atk:int(prefix+"Attack",0,5000),
             def:int(prefix+"Defense",0,5000),xp:int(prefix+"Experience",0,10000),
             "gold.0":int(prefix+"GoldMin",0,100000),"gold.1":int(prefix+"GoldMax",0,100000),
-            special:str(prefix+"Special",32),story:str(prefix+"Story",122)};
+            special:str(prefix+"Special",32),story:str(prefix+"Story",122),boss:rule(prefix+"Boss","boolean",0,1)};
         if(Object.hasOwn(row,"dodge"))fields.dodge=num(prefix+"Dodge",0,.9);
         bind("EnemyTemplateConfig",f.Key,fields);
     });
@@ -74,6 +74,10 @@ module.exports=({chapter,read,d,project,pageSources})=>{
         const prefix="World.Towns."+i+".";
         const fields={name:str(prefix+"Name",9),minLevel:int(prefix+"Level",1,20)};
         const row=d("TownConfig")[t.Key];
+        const town="Extra.TownDetails."+t.Key+".";
+        fields.desc=str(town+"Description",36);
+        fields.order=int(town+"Order",1,999);
+        fields.unlockFlag=rule(town+"Flag","travelFlag",0,0);
         for (const field of ["zones","hiddenZones"]) {
             row[field].forEach((area,j)=>{
                 let index=chapter.World.Regions.findIndex(r=>r.Key===area.key);
@@ -81,6 +85,10 @@ module.exports=({chapter,read,d,project,pageSources})=>{
                 fields[field+"."+j+".name"]=str(target+"Name",8);
                 fields[field+"."+j+".desc"]=str(target+"Desc",48);
                 fields[field+"."+j+".minLvl"]=int(target+"Level",1,20);
+                if(field==="hiddenZones"){
+                    fields[field+"."+j+".requireFlag"]=rule("Extra.Doors."+area.key+".Flag","travelFlag",0,0);
+                    fields[field+"."+j+".requireMsg"]=str("Extra.Doors."+area.key+".Message",36);
+                }
             });
         }
         bind("TownConfig",t.Key,fields);
@@ -121,7 +129,7 @@ module.exports=({chapter,read,d,project,pageSources})=>{
     });
     const shop=d("ShopConfig").shop_blacksmith;
     bind("ShopConfig","shop_blacksmith",{
-        weaponPool:str("Schedule.WeaponPool",4096), armorPool:str("Schedule.ArmorPool",4096)
+        npcKey:str("Extra.Shopkeeper",96), weaponPool:str("Schedule.WeaponPool",4096), armorPool:str("Schedule.ArmorPool",4096)
     });
     loc(d("InnConfig").inn_boar_rest.nameKey,"Schedule.InnName",10);
     const bottle=d("ConsumableConfig").consumable_potion;
@@ -132,8 +140,8 @@ module.exports=({chapter,read,d,project,pageSources})=>{
     const hero={heroName:str("Hero.Name",4),heroBaseHp:int("Hero.Health",1,5000),heroBaseAtk:int("Hero.Attack",1,500),
         heroStartGold:int("Hero.Gold",0,100000),heroStartPotions:int("Hero.Potions",0,99)};
     for(const [id,r] of Object.entries(d("HeroConfig")))if(Object.hasOwn(hero,r.key))bind("HeroConfig",id,{value:hero[r.key]});
-    bind("InnConfig","inn_boar_rest",{baseCost:int("InnCost",1,10000),costPerLevel:int("InnStep",1,500),maxCost:int("InnCap",1,10000)});
-    bind("ConsumableConfig","consumable_potion",{healPercent:num("PotionRatio",.01,1),cost:int("PotionCost",2,5000),maxCarry:int("PotionLimit",1,99)});
+    bind("InnConfig","inn_boar_rest",{npcKey:str("Extra.Innkeeper",96),baseCost:int("InnCost",1,10000),costPerLevel:int("InnStep",1,500),maxCost:int("InnCap",1,10000)});
+    bind("ConsumableConfig","consumable_potion",{sfxKey:str("Extra.PotionSound",96),healPercent:num("PotionRatio",.01,1),cost:int("PotionCost",2,5000),maxCarry:int("PotionLimit",1,99)});
     const game={
         innCostBase:int("InnCost",1,10000),innCostPerLevel:int("InnStep",1,500),innCostCap:int("InnCap",1,10000),
         potionHealPercent:num("PotionRatio",.01,1),potionCost:int("PotionCost",2,5000),maxPotions:int("PotionLimit",1,99),
@@ -315,6 +323,26 @@ module.exports=({chapter,read,d,project,pageSources})=>{
     }
     // Key indirections (localization, NPC speech and dialogue graph nodes)
     // can refer to strings supplied by another package, in either file order.
+    // Resolve localized references only to fields that actually consume them.
+    // The raw bilingual catalog below is kept separate from these destinations.
+    for(const key of Object.keys(chapter.Extra.Terms)){
+        const max=/^npc_|^special_name/.test(key)?14:key.startsWith("zone_tip_")?36:
+            /^(story|scenario)_name_/.test(key)?14:key.startsWith("pool_name_")?12:key.startsWith("skill_desc_")?150:80;
+        tables["LocalText_zh-CN"][key].Fields["zh-CN"]=str("Extra.Terms."+key,max);
+    }
+    for(const row of Object.values(tables.TitleConfig))
+        row.Fields.desc=str("Extra.Terms."+row.Source.key+"_desc",80);
+    chapter.Extra.Store.forEach((store,i)=>{
+        const prefix="Extra.Store."+i+".";
+        Object.assign(tables.ActivityConfig[store.Id].Fields,{
+            name:str(prefix+"Name",10), description:str(prefix+"Text",46),
+            costAP:int(prefix+"Action",0,10), shopCategory:rule(prefix+"Shelf","shelf",0,0)
+        });
+    });
+    for(const [id,row] of Object.entries(tables.ActivityConfig))
+        row.Fields.costPatience=int("Extra.Patience."+id,0,3);
+    for(const row of Object.values(tables.NpcSchedule))
+        row.Fields.alwaysPresent=int(row.Source.npcKey==="npc_elena" ? "Extra.ElenaAlways" : "Extra.Residents."+row.Source.npcKey.slice(4),0,1);
     function links(table,row,obj,parent=""){
         for(const [field,value] of Object.entries(obj)){
             const name=parent+field;
@@ -322,7 +350,7 @@ module.exports=({chapter,read,d,project,pageSources})=>{
                 links(table,row,value,name+".");
                 continue;
             }
-            if (typeof value!=="string" || !(field.endsWith("Key") || parent==="conditionalDialogues."))continue;
+            if (typeof value!=="string" || !(/Key(?:Low|Normal)?$/.test(field) || parent==="conditionalDialogues."))continue;
             if(["key","npcKey","speakerKey","questKey","dialogueKey","effectKey","storyKey"].includes(field) &&
                 !(table==="EnemyConfig" && field==="storyKey"))continue;
             const key=Object.hasOwn(tables.DialogueConfig,value)?tables.DialogueConfig[value].Source.textKey:value;
@@ -335,12 +363,48 @@ module.exports=({chapter,read,d,project,pageSources})=>{
         for(const row of Object.values(rows))
             if(typeof row.Source==="object")links(table,row,row.Source);
     }
+    // A level or prize can point at a new title without renaming every use
+    // of the old translation. Prize order comes from the original table.
+    for (const [id,row] of Object.entries(tables.LevelCurve)) {
+        if (row.Source.titleKey) row.Fields.titleKey.Paths=["Levels."+(Number(id)-1)+".Title"];
+    }
+    Object.entries(raw("AchievementReward")).forEach(([id,reward],i)=>{
+        if (reward.rewardType==="title") tables.AchievementReward[id].Fields.rewardKey.Paths=["Prizes."+i+".Title"];
+    });
+    for(const [lang,section] of [["zh-CN","Chinese"],["en","English"]]){
+        for(const [key,row] of Object.entries(tables["LocalText_"+lang]))
+            if (!Object.hasOwn(row.Fields,lang)) row.Fields[lang]=str("Catalog."+section+"."+key,4096);
+    }
     for(const id of ["2","3"])tables.GameParams[id].Fields.value=int(id==="2"?"Hero.BaseXp":"Hero.XpStep",id==="2"?1:0,10000);
     for(const id of ["6","9"])tables.HeroConfig[id].Fields.value=
         id==="6"?int("Hero.Level",1,20):int("Hero.Experience",0,99999);
     for(const id of ["10","11"])tables.HeroConfig[id].Fields.value=
         str(id==="10"?"Hero.Unarmed":"Hero.Unarmored",8);
-    for (const file of fs.readdirSync(path.join(project,"Art")).filter(n=>n.endsWith(".png")).sort()){
+    tables.HeroConfig[2].Fields.value=rule("Hero.Name","ref/text",1,4);
+  tables.HeroConfig[5].Fields.value=int("Extra.Defense",0,500);
+  const advanced={
+    maxLevel:int("Extra.MaxLevel",1,99),hpGainOnLevelUp:int("Extra.Health",0,500),
+    atkGainOnLevelUp:int("Extra.Attack",0,100),defGainOnLevelUp:int("Extra.Armor",0,100),
+    enemyScalingPerLevel:num("Extra.LevelScaling",0,1),
+    deathGoldLossPercent:num("Extra.LossPercent",0,1),deathGoldLossCap:int("Extra.LossCap",0,1000000),
+    enemyPoisonDmgPercent:num("Extra.EnemyPoison",0,1),autoSaveIntervalMs:int("Extra.SaveMs",1000,86400000)
+  };
+  for(const row of Object.values(tables.GameParams))
+    if(Object.hasOwn(advanced,row.Source.key)) row.Fields.value=advanced[row.Source.key];
+  for(const [key,tag] of Object.entries(chapter.Extra.Targets)){
+      if(tag!=="self") tables.SkillConfig[key].Fields.targetTag=rule("Extra.Targets."+key,"attackTag",0,0);
+  }
+  for(const key of Object.keys(chapter.Extra.Effects))
+    tables.SkillConfig[key].Fields.effectKey=str("Extra.Effects."+key,96);
+  for(const key of Object.keys(chapter.Extra.Ailments))
+    tables.SkillEffects[skills[key].effectKey].Fields.debuff=rule("Extra.Ailments."+key,"ailment",0,0);
+  for(const key of ["power_strike","whirlwind","battle_cry","last_stand"]){
+    const dest=tables.SkillEffects["eff_"+key],source=tables.SkillEffects["skill_effect_"+key];
+    for(const [name,binding] of Object.entries(source.Fields))
+        if(Object.hasOwn(dest.Source,name))dest.Fields[name]=binding;
+  }
+  tables.LevelNarrative[2].Fields.text=passage(["Growth.0.Body"]);
+  for (const file of fs.readdirSync(path.join(project,"Art")).filter(n=>n.endsWith(".png")).sort()){
         const b=fs.readFileSync(path.join(project,"Art",file));
         art[file]=[b.readUInt32BE(16),b.readUInt32BE(20)];
     }

@@ -7,7 +7,15 @@ namespace DragonRidge;
 
 public partial class Main
 {
+    private static readonly string[] PlanNames = ["外出探险", "课程学习", "打工赚钱", "社交互动", "购物补给", "休息恢复", "特殊活动"];
     private void OpenActivity(int group)
+    {
+        var plans = _data.Extra.Plans.Where(p => p.Group == group).ToArray();
+        if (plans.Length == 0) StandardActivity(group);
+        else ExtraPlans(group, PlanNames[group], plans);
+    }
+
+    private void StandardActivity(int group)
     {
         switch (group)
         {
@@ -18,7 +26,7 @@ public partial class Main
             case 1: Academy(); break;
             case 2: ActivityMenu("打工赚钱", group); break;
             case 3: Social(); break;
-            case 4: Armory(); break;
+            case 4: ActivityMenu("购物补给", group); break;
             case 5: ActivityMenu("休息恢复", group); break;
             case 6: ActivityMenu("特殊活动", group); break;
             default: throw new ArgumentOutOfRangeException(nameof(group));
@@ -43,14 +51,32 @@ public partial class Main
             var course = _game.Courses.Single(c => c.Key == id);
             string reason = _game.TrainingReason(course);
             Option(index, course.Name, reason == "" ? $"行动 {course.Cost}   ·   {course.Benefit}" : reason,
-                () => VisitTown(() => _game.Train(id), () => OpenActivity(group)), reason == "");
+                () => VisitTown(() => _game.Train(id), () => StandardActivity(group)), reason == "");
         }
         if (group == 2)
         {
             var job = _game.SmithJob;
-            Option(0, job.Name, $"行动 {job.Cost}   ·   获得 {job.Income} 金   ·   疲劳 +{job.Fatigue}",
-                () => VisitTown(() => _game.Do(Errand.Smith), () => OpenActivity(group)), _game.Can(Errand.Smith));
+            string gate = _game.GateReason(job.Id);
+            Option(0, job.Name, gate != "" ? gate : $"行动 {job.Cost}   ·   获得 {job.Income} 金   ·   疲劳 +{job.Fatigue}",
+                () => VisitTown(() => _game.Do(Errand.Smith), () => StandardActivity(group)), _game.Can(Errand.Smith));
             Course(1, "work");
+        }
+        else if (group == 4)
+        {
+            for (int i = 0; i < _data.Extra.Store.Length; i++)
+            {
+                var shop = _data.Extra.Store[i];
+                string tab = shop.Shelf switch
+                {
+                    "weapon" => "Weapons", "armor" => "Armors", "potion" => "Remedies",
+                    _ => throw new ArgumentOutOfRangeException(nameof(shop))
+                };
+                int patience = _game.Attention(shop.Id);
+                string gate = _game.GateReason(shop.Id);
+                string detail = gate != "" ? gate : _game.CanVisit(shop) ? shop.Text : $"需行动 {shop.Action}、耐心 {patience}";
+                Option(i, shop.Name, detail, () => Armory(tab), _game.CanVisit(shop));
+            }
+            Type("选择分类查看货架。进店不消耗行动力或耐心。", 338, 512, 764, 44, 18, Mint);
         }
         else if (group == 5)
         {
@@ -103,7 +129,7 @@ public partial class Main
         Type("保持良好心情与低疲劳可提升课程收益。", 152, 336, 384, 24, 15, Fog);
 
         // 左栏下部：7 个活动入口按钮
-        string[] plans = ["外出探险", "课程学习", "打工赚钱", "社交互动", "购物补给", "休息恢复", "特殊活动"];
+        var plans = PlanNames;
         for (int i = 0; i < plans.Length; i++)
         {
             int index = i;
@@ -112,7 +138,8 @@ public partial class Main
             float by = 390f + (index / 2) * 66f;
             float bw = fullRow ? 424f : 206f;
 
-            Btn($"Plan{index}", $"{plans[index]}  [{index + 1}]", bx, by, bw, 56,
+            string extra = _data.Extra.Plans.Any(p => p.Group == index) ? " +" : "";
+            Btn($"Plan{index}", $"{plans[index]}{extra}  [{index + 1}]", bx, by, bw, 56,
                 () => OpenActivity(index), false, 18, true, (Key)((int)Key.Key1 + index));
         }
 

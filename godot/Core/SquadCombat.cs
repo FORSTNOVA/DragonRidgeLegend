@@ -23,10 +23,11 @@ public sealed partial class Adventure
 
     // The pass ambush and standard dragon wave share two enemy slots.
     // Classic flight keeps the dragon targetable behind its guards (Flight.cs).
-    public bool HasRear => Escorted || P.Formation.Count > 0 && (Foe.Key, Data.Foes[P.Formation[0]].Key) is
+    public bool HasRear => InFormation ? BackProtected : Escorted || P.Formation.Count > 0 && (Foe.Key, Data.Foes[P.Formation[0]].Key) is
         ("bandit_scout", "mountain_bandit") or ("fire_lizard", "fire_lizard");
-    public Monster Rear => Escorted ? Lizard : EnemyAt(P.Formation[0], Area);
-    public int RearHealth => Escorted ? Dragon.Guards[0].Health : Rear.Hp - Team.ReserveDamage;
+    public Monster Rear => InFormation ? AtSlot(FirstRear.Slot) : Escorted ? Lizard : EnemyAt(P.Formation[0], Area);
+    private int ReserveDefense => EffectiveDefense(Rear.Defense,Team.ReserveShatter,false);
+    public int RearHealth => InFormation ? FirstRear.Health : Escorted ? Dragon.Guards[0].Health : Rear.Hp - Team.ReserveDamage;
     public bool CanReachBack(string key) => HasRear && key is "elena" or "adrian" or "silverwing" or "alwyn";
 
     private void DamageRear(int damage)
@@ -36,7 +37,7 @@ public sealed partial class Adventure
         {
             Effects.Fallen.Add(P.Formation[0]);
             P.Formation.RemoveAt(0);
-            Team.ReserveBleed = Team.ReserveDamage = 0;
+            Team.ReserveShatter = Team.ReserveBleed = Team.ReserveDamage = 0;
         }
     }
 
@@ -60,7 +61,8 @@ public sealed partial class Adventure
             if (WideAttack) return AffectedRank()[0];
             if (Battle.Intent == Intent.FallingFire) return FireTarget();
             if (Battle.Intent == Intent.Roar) return Targets().MaxBy(t => t.Life).Key;
-            bool ranged = Battle.Intent == Intent.Poison ||
+            bool ranged = Data.Extra.Aim.TryGetValue(Foe.Key,out var aim) ? aim is "ranged" or "magic" :
+                Battle.Intent == Intent.Poison ||
                 Battle.Intent == Intent.Special && Foe.Special is "darkBolt" or "shadowCurse" or
                 "boulderThrow" or "crystalShard" or "voidBolt" or "profaneLight" or "boneLance";
             return ranged ? Targets().OrderBy(t => t.Front).ThenBy(t => t.Life).First().Key
@@ -129,8 +131,15 @@ public sealed partial class Adventure
         splash = 0;
         string log = $"{member.Name} · {member.Skill}";
         if (!rear) log += $"造成 {damage} 点伤害";
-        if (rear || key == "lina" && HasRear)
+        if (rear || key == "lina" && !InFormation && HasRear)
+        {
             splash = key switch { "lina" => strength, "alwyn" => strength * 8 / 10, _ => strength * 7 / 10 };
+            if (InFormation)
+            {
+                (damage, splash) = (splash, 0);
+                log += $"贯穿后排，造成 {damage} 点伤害";
+            }
+        }
         if (key == "mordred") log += "，敌人眩晕";
         if (heal > 0) log += $"，回复 {heal}";
         return log;

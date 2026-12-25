@@ -101,7 +101,7 @@ public sealed partial class Adventure
             case "villager_gift":
                 int bottles = Math.Min(Data.PotionLimit - S.Potions, 2);
                 S.Potions += bottles;
-                return bottles > 0 ? $"获得 {bottles} 瓶治疗药水" : "药水已满，无法再携带。";
+                return bottles > 0 ? $"获得 {bottles} 瓶{Data.Schedule.PotionName}" : "药水已满，无法再携带。";
             case "strange_dream": return StatGain(1,2);
             case "forest_song": return StatGain(5,2);
             case "mysterious_traveler": return "东部荒野的线索已收入手记。击败低语森林全部三种敌人后，4 级可以前往。";
@@ -151,7 +151,7 @@ public sealed partial class Adventure
                 var bond = Relation("hans");
                 int gain = Math.Min(3, 200 - bond.Affection);
                 bond.Affection += gain;
-                result = $"力量 +{AddStat(0,2):0.##}，汉斯好感 +{gain}";
+                result = $"力量 +{AddStat(0,2):0.##}，{Data.Guild.Residents.Single(n=>n.Key=="hans").Name}好感 +{gain}";
                 break;
             case ("wandering_knight",0):
                 G.ElenaRumor = true;

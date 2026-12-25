@@ -25,11 +25,13 @@ $example = Join-Path $game 'ExampleMod'
 foreach ($sample in 'mod.manifest.json','config\EnemyTemplateConfig.json') {
     Copy-Item -LiteralPath (Join-Path $root "Docs\ExampleMod\$sample") -Destination (Join-Path $example $sample)
 }
-$original = Join-Path $root 'Docs\OriginalMod'
-foreach ($file in Get-ChildItem -LiteralPath $original -File -Recurse -Filter '*.json') {
-    $target = Join-Path (Join-Path $game 'OriginalMod') $file.FullName.Substring($original.Length + 1)
-    [System.IO.Directory]::CreateDirectory((Split-Path -Parent $target)) | Out-Null
-    Copy-Item -LiteralPath $file.FullName -Destination $target
+foreach ($name in 'OriginalMod','PatrolMod') {
+    $original = Join-Path $root "Docs\$name"
+    foreach ($file in Get-ChildItem -LiteralPath $original -File -Recurse -Filter '*.json') {
+        $target = Join-Path (Join-Path $game $name) $file.FullName.Substring($original.Length + 1)
+        [System.IO.Directory]::CreateDirectory((Split-Path -Parent $target)) | Out-Null
+        Copy-Item -LiteralPath $file.FullName -Destination $target
+    }
 }
 Copy-Item -LiteralPath (Join-Path $root 'Tools\ExportWebSave.js') -Destination $game
 # Earlier Godot recordings are an opt-in overlay, not a second copy in the PCK.
@@ -38,7 +40,7 @@ $effects = Join-Path $game 'ShortSounds'
 foreach ($file in 'manifest.json','Click.wav','Cut.wav','Impact.wav','Treasure.wav') {
     Copy-Item -LiteralPath (Join-Path $root "Sound\$file") -Destination $effects
 }
-$inputs = @('DragonRidge.exe','DragonRidge.pck','data_DragonRidge_windows_x86_64','Licenses','试玩说明.txt','Extensions.md','Parity.md','ExampleMod','OriginalMod','ExportWebSave.js','ShortSounds') |
+$inputs = @('DragonRidge.exe','DragonRidge.pck','data_DragonRidge_windows_x86_64','Licenses','试玩说明.txt','Extensions.md','Parity.md','ExampleMod','OriginalMod','PatrolMod','ExportWebSave.js','ShortSounds') |
     ForEach-Object { (Resolve-Path -LiteralPath (Join-Path $game $_)).Path }
 $zip = Join-Path $root 'Docs\DragonRidge-Win64.zip'
 Compress-Archive -LiteralPath $inputs -DestinationPath $zip -CompressionLevel Optimal -Force

@@ -1,0 +1,12 @@
+{
+  "33": {
+    "key": "autoSaveIntervalMs",
+    "value": "30000",
+    "descKey": "param_desc_autosave"
+  },
+  "36": {
+    "key": "energyStart",
+    "value": "80",
+    "descKey": "param_desc_energy_start"
+  }
+}

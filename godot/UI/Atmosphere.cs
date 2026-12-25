@@ -20,16 +20,21 @@ public partial class Main
         if (!landscape && !(narrative && (_game.Map.Towns.Any(t => t.Art == art) || _game.Map.Regions.Any(r => r.Art == art))))
             return null; // Menus and portrait illustrations use their gold dust layer.
 
+        bool customTown=art.StartsWith("ModTown_",StringComparison.Ordinal);
+        bool customZone=art.StartsWith("ModZone_",StringComparison.Ordinal);
         string motif = art switch
         {
             "Ashford" => "ashford", "Boulder" or "Mine" => "boulder",
             "Luminara" or "Sanctuary" or "Shrine" or "Ruins" or "Dream" => "luminara",
             "Capital" => "capital", "Whisper" or "Wilds" => "woods",
             "Cavern" or "Crypt" => "cavern", "Plains" or "Pass" or "Road" => "plains", "Peak" => "peak",
+            "Netharion" => "boss",
+            _ when customTown => "ashford",
+            _ when customZone => "woods",
             _ => throw new ArgumentOutOfRangeException(nameof(art),art,"Missing landscape.")
         };
         if (view == "Battle") motif = _game.Foe.Boss ? "boss" : "battle";
-        bool outside = art is "Ashford" or "Boulder" or "Luminara" or "Capital" or "Whisper" or "Wilds"
+        bool outside = customTown || customZone || art is "Ashford" or "Boulder" or "Luminara" or "Capital" or "Whisper" or "Wilds"
             or "Plains" or "Pass" or "Road" or "Peak" or "Ruins";
         return new(motif, _game.Season, outside && _game.Raining, outside && _game.Night, outside);
     }

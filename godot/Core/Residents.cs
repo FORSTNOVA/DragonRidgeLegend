@@ -10,16 +10,31 @@ public record Outing(string Key, string Name, int Cost, int Patience, int Thresh
 public sealed partial class Adventure
 {
     public int Patience => G.Patience;
+    public Resident Shopkeeper => Data.Guild.Residents.Single(n=>"npc_"+n.Key==Data.Extra.Shopkeeper);
+    public Resident Innkeeper => Data.Guild.Residents.Single(n=>"npc_"+n.Key==Data.Extra.Innkeeper);
     public Bond Relation(string key) => G.Bonds[key];
-    public Resident[] Residents => Data.Guild.Residents.Where(n => n.Town == P.Town && Present(n.Key)).ToArray();
+    public string ResidentAge(string key) => Data.Extra.Profiles[key].Age is "unknown" ? "年龄不详" : Data.Extra.Profiles[key].Age + " 岁";
+    public string ResidentRole(string key) => Data.Extra.Profiles[key].Role;
+
+    public Resident[] Residents
+    {
+        get
+        {
+            var locals=Data.Guild.Residents.Where(n=>n.Town==P.Town && Present(n.Key));
+            if (Data.Extra.Orders.TryGetValue(Town.Key,out var order))
+                return locals.Where(n=>order.Contains(n.Key)).OrderBy(n=>Array.IndexOf(order,n.Key)).ToArray();
+            return locals.ToArray();
+        }
+    }
 
     private bool Present(string key) => key switch
     {
-        "elder_allen" => !Flag("allen_sacrificed"),
+        "hans" or "martha" => Data.Extra.Residents[key] == 1,
+        "elder_allen" => Data.Extra.Residents[key] == 1 && !Flag("allen_sacrificed"),
         "edmond" => !Flag("edmond_sacrificed"),
         "otto" or "klaude" => !Flag("shadow_council_exposed"),
         "king_ordwin" => Flag("shadow_council_exposed"),
-        _ => true
+        _ => !Data.Extra.Residents.TryGetValue(key,out var present) || present==1
     };
 
     public string Greeting(string key)
@@ -132,8 +147,7 @@ public sealed partial class Adventure
         SpendTime(key, item.Name, item.Affection, item.Affinity, detail);
         int promoted = GainExperience(item.Experience);
         ScheduleGrowth(promoted);
-        if (promoted == 2) S.Stage = Stage.Growth;
-        else PlayQueue(Stage.Village);
+        CompleteGrowth(promoted);
     }
 
     private void SpendTime(string key, string action, int points, int affinity, string detail)

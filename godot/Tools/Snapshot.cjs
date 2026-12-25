@@ -46,8 +46,8 @@ const chapter={
 const pageSources=new WeakMap();
 chapter.World=require("./World.cjs")({read,d,text,chapter,project,pageSources});
 chapter.Guild=require("./Guild.cjs")({read,text,chapter,project});
-chapter.Awards=Object.values(read("GeneratedData_Achievement/AchievementConfig")).map(a=>({
-    Key:a.key,Name:text(a.nameKey),Description:text(a.descKey),Condition:a.conditionType,Parameter:a.conditionParam
+chapter.Awards=Object.entries(read("GeneratedData_Achievement/AchievementConfig")).map(([Id,a])=>({
+    Key:a.key,Name:text(a.nameKey),Description:text(a.descKey),Condition:a.conditionType,Parameter:a.conditionParam,Id
 }));
 const finalBoss = fs.readFileSync(path.join(project,"../src/engine/battle_boss_ai.js"),"utf8");
 const knight = finalBoss.match(/var frenzyLines = \[([\s\S]*?)\];/)[1];
@@ -72,5 +72,8 @@ chapter.Conversations = Object.values(read("GeneratedData_Npc/NpcDialogue")).map
 chapter.Schedule=require("./Schedule.cjs")({d,text});
 chapter.PotionRatio=+d("ConsumableConfig").consumable_potion.healPercent;
 Object.assign(chapter,require("./Rules.cjs")({d,text,parameters}));
+const words=(source,lang)=>Object.fromEntries(Object.entries(source).map(([key,text])=>[key,text[lang]]));
+chapter.Catalog={Chinese:words(loc,"zh-CN"), English:words(read("GeneratedData_Loc/LocalText_en"),"en"), Changed:[]};
+chapter.Extra=require("./Extra.cjs")({d,read,hero,parameters,loc});
 fs.writeFileSync(path.join(project,"Data/Chapter.json"),JSON.stringify(chapter,null,2)+"\n");
 require("./Bindings.cjs")({chapter,read,d,project,pageSources});

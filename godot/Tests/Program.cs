@@ -1,6 +1,12 @@
 using DragonRidge;
 using System.Text.Json;
 
+if (args is ["--mod-fields"])
+{
+    BindingCases.Run();
+    return;
+}
+
 if (args is ["--web-audio"])
 {
     AudioReference.Compare();
@@ -156,6 +162,18 @@ SaveBoundary.Verify(chapter,path,Check);
 TransferCases.Verify(chapter,path,Check);
 ExtensionCases.Verify(path, Check);
 OriginalMods.Verify(path, Check);
+FormationCases.Verify(path, Check);
+AdvancedMods.Verify(chapter, path, Check);
+CatalogCases.Verify(chapter, path, Check);
+PlotCases.Verify(chapter, path, Check);
+ActionCases.Verify(path,Check);
+InterludeCases.Verify(path,Check);
+NamespaceCases.Verify(path,Check);
+ProgressCases.Verify(path, Check);
+ScenarioCases.Verify(path, Check);
+BattleModCases.Verify(path, Check);
+ReachCases.Verify(chapter,path,Check);
+MovieCases.Verify(path, Check);
 Tactics.Verify(chapter, path, Check);
 DragonCases.Verify(chapter, path, Check);
 FinalBattle.Verify(chapter, path, Check);

@@ -1,0 +1,48 @@
+{
+  "woods": {
+    "poolKey": "woods",
+    "nameKey": "pool_name_woods",
+    "formations": [
+      {
+        "formationId": "paired_scouts",
+        "weight": 100,
+        "front": [
+          "shadow_slime",
+          "shadow_slime"
+        ],
+        "back": [
+          "forest_boar",
+          "goblin_scout"
+        ]
+      }
+    ]
+  },
+  "lamp_hill": {
+    "poolKey": "lamp_hill",
+    "nameKey": "pool_name_lamp_hill",
+    "formations": [
+      {
+        "formationId": "lamp_hill_patrol",
+        "weight": 1,
+        "front": [
+          "shadow_slime"
+        ],
+        "back": []
+      }
+    ]
+  },
+  "mist_road": {
+    "poolKey": "mist_road",
+    "nameKey": "pool_name_mist_road",
+    "formations": [
+      {
+        "formationId": "mist_road_patrol",
+        "weight": 1,
+        "front": [
+          "forest_boar"
+        ],
+        "back": []
+      }
+    ]
+  }
+}

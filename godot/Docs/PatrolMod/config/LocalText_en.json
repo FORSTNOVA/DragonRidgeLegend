@@ -1,0 +1,107 @@
+{
+  "dialogue_ranks_text": {
+    "en": "Remember the forge lesson? Don't let the slimes pin you down.<br>Watch their positions. Whirlwind can reach the scout behind them."
+  },
+  "achieve_name_rank_apprentice": {
+    "en": "First Badge"
+  },
+  "achieve_desc_rank_apprentice": {
+    "en": "Reach level 3 to earn the Patrol Apprentice title."
+  },
+  "achieve_name_rank_patrol": {
+    "en": "Under the Canopy"
+  },
+  "achieve_desc_rank_patrol": {
+    "en": "Enter the forest for the first time."
+  },
+  "event_name_rank_oath": {
+    "en": "Patrol Muster"
+  },
+  "event_desc_rank_oath": {
+    "en": "Hans gives you the last badge. The patrol sets out today."
+  },
+  "npc_name_iris": {
+    "en": "Iris"
+  },
+  "npc_title_iris": {
+    "en": "Patrol Guide"
+  },
+  "npc_name_bram": {
+    "en": "Bram"
+  },
+  "npc_title_bram": {
+    "en": "East Watch"
+  },
+  "dialogue_iris": {
+    "en": "Two sets of prints. The lighter ones came around the brush."
+  },
+  "dialogue_iris_ready": {
+    "en": "Hans says you are ready. If surrounded, locate the scout first."
+  },
+  "dialogue_iris_forest": {
+    "en": "Did you see the two shadows moving in step?"
+  },
+  "dialogue_iris_memory": {
+    "en": "You held the map upside down and still found the west trail before I did."
+  },
+  "dialogue_iris_trust": {
+    "en": "Next time, I will follow your tracks."
+  },
+  "dialogue_bram": {
+    "en": "I light the lanterns at sunset. If you get lost, follow the brightest one."
+  },
+  "dialogue_bram_clear": {
+    "en": "The air is clearing. I can rest a while tonight."
+  },
+  "quest_name_patrol": {
+    "en": "Tracking the patrol"
+  },
+  "quest_desc_patrol": {
+    "en": "Head to the woods. Look beyond the two slimes and aim Armor Break at the goblin scout in the rear."
+  },
+  "zone_name_lamp_hill": {
+    "en": "Lantern Hill"
+  },
+  "zone_desc_lamp_hill": {
+    "en": "The lights of the village are visible from this little hill."
+  },
+  "zone_tip_lamp_hill": {
+    "en": "A patrol passes this way."
+  },
+  "pool_name_lamp_hill": {
+    "en": "Lantern Hill patrol"
+  },
+  "zone_name_mist_road": {
+    "en": "Old Pine Road"
+  },
+  "zone_desc_mist_road": {
+    "en": "Follow the lamps. Boar tracks lead into the mist."
+  },
+  "zone_tip_mist_road": {
+    "en": "Do not startle the boar."
+  },
+  "pool_name_mist_road": {
+    "en": "Old Pine Road patrol"
+  },
+  "post_lamp": {
+    "en": "Follow the lamps. Stay on the road until the mist clears."
+  },
+  "patrol_tonic": {
+    "en": "Pine Salve"
+  },
+  "patrol_stock": {
+    "en": "Check your sword and armor before taking the old road."
+  },
+  "patrol_welcome": {
+    "en": "You saw the lights by the wood too? Come in, rest a while."
+  },
+  "post_light": {
+    "en": "The wind blew out the last lamp. Hold the ladder while I change the wick.<br>See the lights in the fog? The patrol is coming home."
+  },
+  "quest_name_post": {
+    "en": "Lights on the Way Home"
+  },
+  "quest_desc_post": {
+    "en": "The lamps are lit. Return to Ashford and ask Iris about the patrol."
+  }
+}

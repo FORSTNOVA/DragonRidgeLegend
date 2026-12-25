@@ -143,10 +143,26 @@ static class Campaign
                 LegacyCases.Secrets(a, path, foes, seen, check);
                 Console.WriteLine("PASS secret areas revisited, 3 hidden bosses and 2 discoveries");
             }
-            a.Travel(0);
-            foreach(var note in a.Notes) { a.ReadTown(note.Id); a.ReadPage(true); }
-            a.Travel(1);
-            foreach(var note in a.Notes) { a.ReadTown(note.Id); a.ReadPage(true); }
+            foreach (int town in a.TownOrder)
+            {
+                a.Travel(town);
+                foreach (var note in a.Notes)
+                {
+                    a.ReadTown(note.Id);
+                    if (note.Id == "outro_"+a.Town.Key)
+                    {
+                        Check(a.Pages[0].Body.Contains(a.Town.Name),"homecoming placeholder did not match town");
+                        if (n==0)
+                        {
+                            a.Save(path);
+                            a=Adventure.Load(data,path);
+                            Check(a.CurrentScene==note.Id && a.Pages[0].Body.Contains(a.Town.Name),"reopen homecoming");
+                        }
+                    }
+                    a.ReadPage(true);
+                    Check(a.Known(note.Id),"missing bulletin history");
+                }
+            }
             Check(a.L.Events.Count == 60 && a.L.Events.First().Contains(a.Town.Name) && a.L.Events.Any(s => s.Contains("结局")),
                 "recent dispatches and 60 entry cap");
             seen.UnionWith(a.P.Read.Where(data.World.Scenes.ContainsKey));

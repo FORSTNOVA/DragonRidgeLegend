@@ -79,14 +79,14 @@ public partial class Main
         Inlay("Inn", "前往旅店", 550, 661, 219, 82, "inn", "休息  ·  疗伤", Lodge, false, true, Key.Key3);
         Job(Errand.Shop, "购买药水", "potion", $"每瓶 {_game.PotionPrice} 金", 783, Key.Key4);
         if (!_game.HasTraveled)
-            Inlay("Explore", "前往低语森林", 1016, 661, 337, 82, "trees", _game.TravelNote(_game.Area),
+            Inlay("Explore", "前往" + _game.Area.Name, 1016, 661, 337, 82, "trees", _game.TravelNote(_game.Area),
                 () => Destination(_game.Area, Village), true, true, Key.Enter);
         else
             Inlay("Explore", "远行地图", 1016, 661, 337, 82, "trees", "探索区域  ·  前往城镇",
                 () => World(Hero.Path.Town), true, true, Key.Enter);
     }
 
-    private void Destination(Region region, Action back, bool patrol = false)
+    private void Destination(Region region, Action back, bool patrol = false, int page = 0)
     {
         Refresh("Destination", region.Art, .85f, .91f, .5f);
         var mode = _game.L.Classic ? $"险境   × {region.Scale:0.##}" : "旅途";
@@ -104,15 +104,27 @@ public partial class Main
             Type($"追踪目标    {foe.Name}    ·    最多再探 {_game.HuntsLeft(region)} 次必定遇到", 71, 251, 837, 48, 19, Amber);
         }
         Box(70, 314, 1300, 355, .91f);
-        Type("可能遭遇", 107, 328, 210, 50, 27, Amber, H.Left, true);
+        var pool=Type("可能遭遇", 107, 328, 130, 50, 27, Amber, H.Left, true);
+        pool.MouseFilter=Control.MouseFilterEnum.Stop;
+        pool.TooltipText = _data.Extra.Terms["pool_name_" + region.Key];
         string risk = _game.Risk(region);
         DrawMapTag(_page,risk,242,339,68,30,RiskColor(risk));
         Type($"你 Lv. {Hero.Level}    /    推荐 Lv. {region.Level}", 334, 334, 278, 41, 17, FantasySkin.IvoryWarm);
-        var tip = region.Key == "boulder_pass" ? "山贼会和斥候连续出战" :
-            target == "void_voice" ? "先击败虚空之声，再挑战魔龙" : "点击敌人查看情报";
+        string tip = region.Key == "dream_realm" ? "点击敌人查看情报" : _data.Extra.Terms["zone_tip_" + region.Key];
         Type(tip, 616, 334, 709, 41, 18, Fog, H.Right);
         Line(107, 389, 1218);
-        var roster = patrol ? _game.PatrolRoster : region.Roster();
+        var all = patrol ? _game.PatrolRoster : region.Roster();
+        const int perPage = 5;
+        int pages = (all.Length + perPage - 1) / perPage;
+        var roster = all.Skip(page * perPage).Take(perPage).ToArray();
+        if (pages > 1)
+        {
+            Btn("PrevRoster", "上页", 870, 224, 140, 54, () => Destination(region, back, patrol, page - 1),
+                false, 18, page > 0, Key.Left);
+            Center($"{page + 1} / {pages}", 1016, 224, 188, 54, 20, Amber);
+            Btn("NextRoster", "下页", 1210, 224, 140, 54, () => Destination(region, back, patrol, page + 1),
+                false, 18, page + 1 < pages, Key.Right);
+        }
         float w = 1240f / roster.Length;
         for (int i = 0; i < roster.Length; i++)
         {
@@ -120,31 +132,39 @@ public partial class Main
             var monster = _game.EnemyAt(index, region);
             float x = 100 + w * i;
             var card = Btn("File" + index, "", x + 6, 403, w - 12, 239,
-                () => Dossier(monster, () => Destination(region, back, patrol)));
+                () => Dossier(monster, () => Destination(region, back, patrol, page)));
             var inner = Surface(card, 0, 0, w - 12, 239);
             float center = (w - 12) / 2;
             Enemy(inner, monster, center, 150, 188, 139);
             Type(monster.Name, 0, 152, w - 12, 39, 21, Cream, H.Center, true, false, inner);
-            string description = Hero.Path.Defeated.Contains(index) ? "已击败" : monster.Boss ? "首领" : "未击败";
+            bool beaten = patrol ? Hero.Path.Defeated.Contains(index) : _game.DefeatedHere(region,index);
+            string description = beaten ? "已击败" : monster.Boss ? "首领" : "未击败";
             Type($"{description}  ·  生命 {monster.Hp}  攻击 {monster.Attack}", 0, 196, w - 12, 30,
-                15, Hero.Path.Defeated.Contains(index) ? Mint : Amber, H.Center, false, false, inner);
+                15, beaten ? Mint : Amber, H.Center, false, false, inner);
         }
         Type($"行动  {Hero.Actions} / {Hero.Budget}      生命  {Hero.Health} / {_game.MaxHealth}      药水  {Hero.Potions}", 74, 702, 780, 64, 22, Cream);
         Btn("Cancel", "返 回", 861, 705, 187, 62, back, false, 21, true, Key.Escape);
         bool can = _game.CanGo(region);
-        Btn("Depart", can ? $"出 发    ·    行动 -{region.Cost}" : _game.TravelNote(region),
-            1066, 705, 304, 62, () => Advance(() => _game.Depart(region.Key, patrol)), true, 21, can, Key.Enter);
+        string charge = $"出发  ·  {_game.JourneyCost(region)}";
+        Btn("Depart", can ? charge : _game.TravelNote(region),
+            1066, 705, 304, 62, () => Advance(() => _game.Depart(region.Key, patrol)), true, charge.Length > 16 ? 16 : 21, can, Key.Enter);
     }
 
     private void Dossier(Monster monster, Action back)
     {
         Modal("Dossier", 990, 524);
         Enemy(_page, monster, 451, 564, 340, 328);
-        Type(monster.Boss ? "首 领" : "敌 情", 665, 188, 463, 40, 18, Amber);
+        string headline = monster.Key switch
+        {
+            "dark_mage" => _data.Extra.Terms["npc_name_zeras"] + "  ·  " + _data.Extra.Terms["npc_title_zeras"],
+            "netharion" => _data.Extra.Terms["npc_name_netharion"] + "  ·  " + _data.Extra.Terms["npc_title_netharion"],
+            _ => monster.Boss ? "首 领" : "敌 情"
+        };
+        Type(headline, 665, 188, 463, 40, headline.Length > 24 ? 14 : 18, Amber);
         Type(monster.Name, 663, 228, 473, 60, 34, Cream, H.Left, true);
         Type($"生命 {monster.Hp}     攻击 {monster.Attack}     防御 {monster.Defense}     经验 {monster.Experience}",
             665, 300, 478, 38, 18, Mint);
-        Type($"招式   {Adventure.AbilityName(monster)}", 665, 340, 463, 36, 18, Amber);
+        Type($"招式   {_game.AbilityName(monster)}", 665, 340, 463, 36, 18, Amber);
         string story = monster.Story.Replace("\n\n", "\n");
         Type(story, 665, 390, 499, 170, story.Length > 102 ? 17 : 18, Cream, H.Left, false, true);
         Btn("Back", "返 回", 907, 579, 228, 56, back, true, 20, true, Key.Escape, Key.Enter);

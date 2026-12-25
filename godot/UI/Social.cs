@@ -10,14 +10,14 @@ public partial class Main
     private void LocalNews(Resident npc, Conversation chat, int selected)
     {
         Modal("LocalNews", 994, 422);
-        Portrait(npc,264,264,226);
-        Corners(256,256,242,242);
+        Portrait(npc, 264, 264, 226);
+        Corners(256, 256, 242, 242);
         Play(_bank.Dialogue(npc.Name));
-        Type(npc.Name,532,262,618,46,29,Amber,H.Left,true);
-        Line(532,320,620);
-        Type(_game.NewsFrom(chat),532,344,620,172,21,Cream,H.Left,false,true);
-        Type("打听近况不消耗行动力或耐心。",264,524,620,48,17,Fog);
-        Btn("Back","返回交友",928,516,220,58,() => Social(selected),true,19,true,Key.Escape,Key.Enter);
+        Type(npc.Name, 532, 262, 618, 46, 29, Amber, H.Left, true);
+        Line(532, 320, 620);
+        Type(_game.NewsFrom(chat), 532, 344, 620, 172, 21, Cream, H.Left, false, true);
+        Type("打听近况不消耗行动力或耐心。", 264, 524, 620, 48, 17, Fog);
+        Btn("Back", "返回交友", 928, 516, 220, 58, () => Social(selected), true, 19, true, Key.Escape, Key.Enter);
     }
 
     private void Social(int selected = 0)
@@ -25,6 +25,12 @@ public partial class Main
         Refresh("Social", _game.Town.Art, .8f, .95f, .4f);
 
         var residents = _game.Residents;
+        if (residents.Length == 0)
+        {
+            Center("本城当前没有可拜访的居民。", 200, 332, 1040, 60, 28, Cream, true);
+            Btn("Back", "返回城镇", 600, 442, 240, 56, Village, true, 20, true, Key.Escape);
+            return;
+        }
         var npc = residents[selected];
         var bond = _game.Relation(npc.Key);
         var topics = _game.Topics(npc.Key);
@@ -41,18 +47,27 @@ public partial class Main
         Type($"耐心  {_game.Patience} / 3", 1086, 41, 132, 40, 19, _game.Patience > 0 ? Mint : Coral, H.Right);
         Btn("Week", "结束本周", 1252, 32, 140, 58, () => WeekFrom(() => Social(selected)), false, 18, true);
 
-        // 左侧：本城居民列表（5~10 人，不翻页）
+        // 左侧：本城居民列表（不超过 10 人保留原样，超过 10 人每页 9 人分页）
         int count = residents.Length;
-        float gap = count > 8 ? 5f : 7f;
-        float rowH = Math.Min(68f, (582f - gap * (count - 1)) / count);
-        for (int i = 0; i < count; i++)
+        bool paged = count > 10;
+        const int pageSize = 9;
+        int page = paged ? selected / pageSize : 0;
+        int pages = paged ? (count + pageSize - 1) / pageSize : 1;
+        int start = paged ? page * pageSize : 0;
+        int end = paged ? Math.Min(count, start + pageSize) : count;
+
+        float gap = paged ? 6f : (count > 8 ? 5f : 7f);
+        float rowH = paged ? 54f : Math.Min(68f, (582f - gap * (count - 1)) / count);
+        for (int i = start; i < end; i++)
         {
             int index = i;
+            int slot = i - start;
             var person = residents[i];
             var rel = _game.Relation(person.Key);
-            float y = 118 + i * (rowH + gap);
+            float y = 118 + slot * (rowH + gap);
 
             var item = Btn($"Npc_{person.Key}", "", 48, y, 318, rowH, () => Social(index), i == selected, 17, true);
+            item.TooltipText = _game.ResidentRole(person.Key);
             var inner = Surface(item, 0, 0, 318, rowH);
 
             if (i == selected)
@@ -61,10 +76,18 @@ public partial class Main
             float topY = rowH >= 60 ? 8 : 4;
             float botY = rowH >= 60 ? 36 : 27;
 
-            Type(person.Name, 16, topY, 178, 24, 18, Cream, H.Left, true, false, inner);
-            Type($"羁绊 {rel.Affinity:0.0}", 196, topY, 108, 24, 16, rel.Affinity > 0 ? Mint : Fog, H.Right, false, false, inner);
+            Type(person.Name, 16, topY, 198, 24, 18, Cream, H.Left, true, false, inner);
+            Type($"羁绊 {rel.Affinity:0.0}", 216, topY, 88, 24, 16, rel.Affinity > 0 ? Mint : Fog, H.Right, false, false, inner);
             Type(person.Title, 16, botY, 204, 22, 16, Fog, H.Left, false, false, inner);
             Type($"好感 {rel.Affection}", 222, botY, 82, 22, 16, Amber, H.Right, false, false, inner);
+        }
+
+        if (paged)
+        {
+            Btn("PrevResidents", "上一页", 48, 660, 104, 40, () => Social((page - 1) * pageSize), false, 17, page > 0, Key.Pageup);
+            Box(156, 660, 102, 40, .86f);
+            Type($"{page + 1} / {pages}", 156, 665, 102, 30, 17, Cream, H.Center, true);
+            Btn("NextResidents", "下一页", 262, 660, 104, 40, () => Social((page + 1) * pageSize), false, 17, page + 1 < pages, Key.Pagedown);
         }
 
         // 右上：肖像与人物信息、好感羁绊、台词
@@ -73,9 +96,12 @@ public partial class Main
         Corners(390, 118, 232, 232, 20);
 
         Box(644, 118, 748, 232, .89f);
-        Type(npc.Name, 668, 128, 280, 40, 30, Cream, H.Left, true);
-        Type(npc.Title, 954, 136, 228, 30, 18, Amber);
-        Type(bond.Title, 1188, 136, 180, 30, 18, Mint, H.Right, true);
+        var nameLabel = Type(npc.Name, 668, 128, 286, 38, 28, Cream, H.Left, true);
+        nameLabel.TooltipText = _game.ResidentRole(npc.Key);
+        nameLabel.MouseFilter = Control.MouseFilterEnum.Pass;
+        Type(npc.Title, 958, 136, 164, 30, 18, Amber);
+        Type(_game.ResidentAge(npc.Key), 1126, 136, 98, 30, 17, Fog);
+        Type(bond.Title, 1228, 136, 140, 30, 18, Mint, H.Right, true);
 
         Type($"好感  {bond.Affection} / 200", 668, 172, 185, 24, 16, Amber);
         Gauge(668, 198, 185, 8, bond.Affection, 200, new Color("d5a252"));
@@ -86,12 +112,12 @@ public partial class Main
         Type($"本周次数  {bond.Weekly} / 2", 1090, 172, 146, 34, 16, bond.Weekly >= 2 ? Coral : Cream);
         Type($"耐心  {_game.Patience} / 3", 1242, 172, 126, 34, 16, _game.Patience > 0 ? Mint : Coral, H.Right);
 
-        Line(668, 218, 700);
+        Line(668, 214, 700);
         var chat = _data.Conversations.SingleOrDefault(c => c.Key == npc.Key);
         Play(_bank.Dialogue(npc.Name));
-        Type(_game.Greeting(npc.Key), 668, 228, chat == null ? 700 : 532, 112, 18, Cream, H.Left, false, true);
+        Type(_game.Greeting(npc.Key), 668, 222, chat == null ? 700 : 532, 122, 17, Cream, H.Left, false, true);
         if (chat != null)
-            Btn("News", "最近如何", 1212, 249, 156, 56, () => LocalNews(npc,chat,selected), false, 18, true, Key.N);
+            Btn("News", "最近如何", 1212, 252, 156, 56, () => LocalNews(npc, chat, selected), false, 18, true, Key.N);
 
         // 右中：每周交谈（3 个具体谈话选项）
         bool canTalk = talkReason == "";
@@ -155,10 +181,10 @@ public partial class Main
         }
 
         // 底部：操作反馈与页面导航
-        Box(48, 718, 906, 66, .85f);
-        Type(Hero.Message, 68, 725, 866, 52, 17, Cream, H.Left, false, true);
+        Box(48, 712, 906, 82, .85f);
+        Type(Hero.Message, 66, 718, 870, 72, 16, Cream, H.Left, false, true);
 
-        Btn("ToParty", "同行伙伴", 974, 722, 198, 58, () => Party(), false, 20, true);
-        Btn("Back", "返回村镇", 1188, 722, 204, 58, Village, true, 20, true, Key.Escape);
+        Btn("ToParty", "同行伙伴", 974, 724, 198, 58, () => Party(), false, 20, true);
+        Btn("Back", "返回村镇", 1188, 724, 204, 58, Village, true, 20, true, Key.Escape);
     }
 }

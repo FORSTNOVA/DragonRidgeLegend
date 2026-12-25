@@ -50,11 +50,13 @@ public partial class Main
             default: throw new ArgumentOutOfRangeException(nameof(tab));
         }
 
-        // 底部汉斯问候与返回村镇
+        // 商人问候与返回村镇
         Line(142, 656, 1156);
         Box(142, 666, 920, 76, .78f);
         Rect(144, 674, 4, 60, Amber);
-        Type(tab == "Remedies" ? $"玛莎  ·  {_game.Greeting("martha")}" : $"汉斯  ·  {_game.Greeting("hans")}", 160, 672, 888, 64, 17, Cream, H.Left, false, true);
+        var host = tab == "Remedies" ? _game.Innkeeper : _game.Shopkeeper;
+        string greeting = tab == "AllGoods" ? _data.Schedule.Greeting : _game.Greeting(host.Key);
+        Type($"{host.Name}  ·  {greeting}", 160, 672, 888, 64, 17, Cream, H.Left, false, true);
 
         Btn("Back", "返回村镇  [Esc]", 1084, 676, 214, 56, Village, false, 19, true, Key.Escape);
     }
@@ -146,11 +148,11 @@ public partial class Main
 
     private void DrawRemedies()
     {
-        // 左侧：玛莎头像与药水介绍
+        // 药水柜台
         Box(142, 188, 486, 452, .86f, true);
         Corners(150, 196, 470, 436, 18);
-        Portrait(_data.Guild.Residents.Single(r => r.Key == "martha"), 295, 218, 180);
-        Center("玛莎的药水柜台", 168, 412, 434, 30, 18, Amber, true);
+        Portrait(_game.Innkeeper, 295, 218, 180);
+        Center($"{_game.Innkeeper.Name}的药水柜台", 168, 412, 434, 30, 18, Amber, true);
         Line(198, 450, 374);
         Center(_data.Schedule.PotionName, 168, 464, 434, 36, 24, Cream, true);
         Type(_data.Schedule.PotionDescription, 174, 510, 422, 114, 17, Fog, H.Center, false, true);

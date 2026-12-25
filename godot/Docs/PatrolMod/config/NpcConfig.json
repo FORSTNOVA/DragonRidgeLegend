@@ -1,0 +1,22 @@
+{
+  "npc_iris": {
+    "key": "iris",
+    "nameKey": "npc_name_iris",
+    "titleKey": "npc_title_iris",
+    "age": "29",
+    "role": "scout",
+    "location": "ashford",
+    "weight": "2",
+    "portraitKey": "portrait_isabel"
+  },
+  "npc_bram": {
+    "key": "bram",
+    "nameKey": "npc_name_bram",
+    "titleKey": "npc_title_bram",
+    "age": "43",
+    "role": "watchman",
+    "location": "ashford",
+    "weight": "1",
+    "portraitKey": "portrait_gareth"
+  }
+}

@@ -113,7 +113,8 @@ module.exports = function guild({read, text, project, chapter}) {
             Month:"season" in t ? firstMonth[t.season] : "month" in t ? t.month : null,
             Week:"week" in t ? t.week : null,
             Total:"totalWeeks" in t ? t.totalWeeks : null,
-            Gate:"conditionFlag" in event ? event.conditionFlag : null
+            Gate:"conditionFlag" in event ? event.conditionFlag : null,
+            Season:null, Probability:1, Category:event.category
         };
     });
     const Passives=Object.fromEntries(Object.values(read("GeneratedData/SkillConfig"))

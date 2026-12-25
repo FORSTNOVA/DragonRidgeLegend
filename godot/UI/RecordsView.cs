@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using H = Godot.HorizontalAlignment;
 
@@ -5,12 +6,14 @@ namespace DragonRidge;
 
 public partial class Main
 {
-    private void RecordsView(bool fromGame, int page = 0)
+    private void RecordsView(bool fromGame, int page = 0, int sheet = 0)
     {
         Refresh("Collection", "Home", .8f, .94f, .4f);
 
         var awards = _data.Awards;
         var endings = _data.World.Endings;
+        const int perPage = 13;
+        int sheets = (awards.Length + perPage - 1) / perPage;
 
         // 顶部标题、模式与页签
         Type("旅途纪要", 48, 24, 300, 50, 38, Cream, H.Left, true);
@@ -44,25 +47,29 @@ public partial class Main
 
         if (page == 0)
         {
-            // 成就总览：3 列同时展示全部 13 项
+            // 成就总览：3 列分页展示，每页 13 项
             const float cardW = 434, cardH = 104, stepX = 455, stepY = 118;
-            for (int i = 0; i < awards.Length; i++)
+            int start = sheet * perPage;
+            int end = Mathf.Min(start + perPage, awards.Length);
+            for (int i = start; i < end; i++)
             {
                 var award = awards[i];
                 bool earned = _book.Earned.Contains(award.Key);
-                float x = 48 + (i % 3) * stepX;
-                float y = 124 + (i / 3) * stepY;
+                bool hidden = !earned && _data.Extra.Hidden.Contains(award.Key);
+                int slot = i - start;
+                float x = 48 + (slot % 3) * stepX;
+                float y = 124 + (slot / 3) * stepY;
 
                 Box(x, y, cardW, cardH, earned ? .94f : .58f, earned);
                 Rect(x + 2, y + 10, earned ? 5 : 4, cardH - 20, earned ? Mint : new Color(Fog, .28f));
 
-                Type($"{i + 1:00}", x + 18, y + 12, 36, 28, 17, earned ? Amber : new Color(Fog, .5f), H.Left, true);
-                Type(award.Name, x + 56, y + 10, 240, 32, 21, earned ? Cream : new Color(Fog, .68f), H.Left, true);
+                Type($"{i + 1:00}", x + 18, y + 12, 44, 28, 17, earned ? Amber : new Color(Fog, .5f), H.Left, true);
+                Type(hidden ? "隐藏成就" : award.Name, x + 64, y + 10, 232, 32, 21, earned ? Cream : new Color(Fog, .68f), H.Left, true);
                 Type(earned ? "已达成" : "未达成", x + 304, y + 12, 112, 28, 17,
                     earned ? Mint : new Color(Fog, .55f), H.Right, earned);
 
                 Rect(x + 18, y + 46, cardW - 36, 1, new Color(earned ? Amber : Fog, earned ? .36f : .18f));
-                Type(award.Description, x + 18, y + 54, cardW - 36, 42, 17,
+                Type(hidden ? "达成后揭晓" : award.Description, x + 18, y + 54, cardW - 36, 42, 17,
                     earned ? Cream : new Color(Fog, .62f), H.Left, false, true);
             }
 
@@ -114,10 +121,19 @@ public partial class Main
 
         // 底部导航
         Line(48, 714, 1344);
+        bool paged = page == 0 && sheets > 1;
         Type(page == 0
                 ? $"当前模式    {ModeTitle}     ·     已达成 {_book.Earned.Count} / {awards.Length} 项成就"
                 : "点击已解锁的结局卡片可重温完整结局，返回后保留在结局画廊页。",
-            48, 728, 1080, 52, 18, Fog);
+            48, 728, paged ? 652 : 1080, 52, 18, Fog);
+        if (paged)
+        {
+            Btn("PrevPage", "上一页", 720, 726, 156, 54,
+                () => RecordsView(fromGame, 0, sheet - 1), false, 18, sheet > 0, Key.Left);
+            Type($"第 {sheet + 1} / {sheets} 页", 884, 738, 120, 32, 18, Cream, H.Center, true);
+            Btn("NextPage", "下一页", 1012, 726, 156, 54,
+                () => RecordsView(fromGame, 0, sheet + 1), false, 18, sheet + 1 < sheets, Key.Right);
+        }
         Btn("Back", "返回菜单", 1188, 726, 204, 54, fromGame ? () => Options(true) : TitleScreen, true, 20, true, Key.Escape);
     }
 }

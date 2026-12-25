@@ -94,10 +94,22 @@ public sealed partial class Adventure
     private static int MonthAt(int elapsed) => (elapsed / 4 + 2) % 12 + 1;
     private static int YearAt(int elapsed) => (elapsed / 4 + 2) / 12 + 1;
 
+    // A preview and the actual week must agree. Derive a stable per-run draw
+    // without consuming the battle/story random stream when the diary is read.
+    private bool OnCalendar(Occasion e, int elapsed)
+    {
+        if (e.Season is int first && (MonthAt(elapsed) - first + 12) % 12 >= 3) return false;
+        if (e.Probability == 1) return true;
+        uint hash = unchecked((uint)elapsed + 2166136261u);
+        foreach (byte b in L.Run.ToByteArray()) hash = unchecked((hash ^ b) * 16777619);
+        foreach (char c in e.Key) hash = unchecked((hash ^ c) * 16777619);
+        return hash / 4294967296.0 < e.Probability;
+    }
+
     public Occasion[] Occasions(int elapsed) => Data.Guild.Calendar.Where(e =>
         (e.Year == null || e.Year == YearAt(elapsed)) && (e.Month == null || e.Month == MonthAt(elapsed)) &&
         (e.Week == null || e.Week == elapsed % 4 + 1) && (e.Total == null || e.Total == elapsed + 1) &&
-        (e.Gate == null || Flag(e.Gate)) && (e.Key != "elder_visit_wk10" || !Flag("allen_sacrificed"))).ToArray();
+        (e.Gate == null || Flag(e.Gate)) && OnCalendar(e,elapsed) && (e.Key != "elder_visit_wk10" || !Flag("allen_sacrificed"))).ToArray();
 
     public string Festival => string.Join(" · ", Occasions(S.Week).Select(e => e.Name));
 
@@ -139,6 +151,12 @@ public sealed partial class Adventure
             if (S.Level < 8) return "需达到 8 级";
         }
         if (S.Fatigue >= 80 && course.Key is not ("home" or "meditate")) return "请先休息";
+        if (Data.Schedule.Jobs.TryGetValue(course.Key, out var task))
+        {
+            string reason = GateReason(task.Id);
+            if (reason != "") return reason;
+            if (Patience < Attention(task.Id)) return $"耐心需 {Attention(task.Id)} 点";
+        }
         if (S.Gold < course.Gold) return "金币不足";
         return S.Actions < course.Cost ? "行动不足" : "";
     }
@@ -156,6 +174,7 @@ public sealed partial class Adventure
         int fatigue, mood;
         if (Data.Schedule.Jobs.TryGetValue(key, out var job))
         {
+            G.Patience -= Attention(job.Id);
             var gains = job.Stats.Select(stat => Gain(DragonRidge.Schedule.Attribute(stat.Key), stat.Value)).ToList();
             if (job.Income > 0)
             {

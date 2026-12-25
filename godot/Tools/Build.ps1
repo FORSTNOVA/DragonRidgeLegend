@@ -23,6 +23,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Original audio events changed' }
         node Tests/Story.cjs
         if ($LASTEXITCODE -ne 0) { throw 'Original data or JavaScript reference results changed' }
+        dotnet run --project Tests\Forest.Tests.csproj -c Release -- --mod-fields
+        if ($LASTEXITCODE -ne 0) { throw 'Mod field comparison failed' }
     }
     dotnet build DragonRidge.csproj --verbosity quiet
     if ($LASTEXITCODE -ne 0) { throw 'C# build failed' }

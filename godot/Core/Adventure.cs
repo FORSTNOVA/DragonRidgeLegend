@@ -11,22 +11,25 @@ public sealed partial class Adventure
     public Journey S { get; }
     public Balance Rules => Data.Tuning;
     private int ExtraLevels => Math.Max(0, S.Level - Data.Levels.Length);
-    public int LevelLimit => S.Original is null ? Data.Levels.Length : OriginalRecord.LevelLimit;
+    public int LevelLimit => S.Original is null ? Data.Extra.MaxLevel : OriginalRecord.LevelLimit;
     public bool HasTraveled => S.Visits > 0 || P.Entered.Count > 0;
     // LevelSystem.checkLevelUp grants 10 HP, 2 ATK and 1 DEF per level beyond LevelCurve.
-    public Rank Rank => ExtraLevels == 0 ? Data.Levels[S.Level - 1] :
-        new Rank("", Data.Hero.BaseXp + (S.Level-1) * Data.Hero.XpStep, 10, 2, 1);
+    public Rank Rank => RankAt(S.Level);
+    private Rank RankAt(int level) => level <= Data.Levels.Length ? Data.Levels[level - 1] :
+        new Rank("", Data.Hero.BaseXp + (level-1) * Data.Hero.XpStep, Data.Extra.Health, Data.Extra.Attack, Data.Extra.Armor);
     public string Title => L.Honor == "" ? Data.Levels.Take(S.Level).Last(r => r.Title.Length > 0).Title :
         Data.Prizes.Single(p => p.Key == L.Honor).Title;
     private int BaseHealth => Data.Hero.Health + (int)(Stat(2) * 1.5) + 8 * (S.Level - 1)
-        + Data.Levels.Take(S.Level).Sum(r => r.Health) + 10 * ExtraLevels + BonusHealth;
+        + Data.Levels.Take(S.Level).Sum(r => r.Health) + Data.Extra.Health * ExtraLevels + BonusHealth;
     public int MaxHealth => BaseHealth * (Joined("silverwing") ? 125 : 100) / 100;
-    private int BaseAttack => Data.Hero.Attack + (int)(Stat(0) * .7) + Data.Levels.Take(S.Level).Sum(r => r.Attack) + 2 * ExtraLevels
+    private int BaseAttack => Data.Hero.Attack + (int)(Stat(0) * .7) + Data.Levels.Take(S.Level).Sum(r => r.Attack) + Data.Extra.Attack * ExtraLevels
         + WeaponBonus + BonusAttack;
     private int ArmedAttack => BaseAttack * (Joined("adrian") ? 110 : 100) / 100;
     private int Bless(int attack) => G.Blessings > 0 ? (int)(attack * 1.1) : attack;
     public int Attack => Bless(ArmedAttack);
-    private int BaseDefense => (int)(Stat(2) * .3) + Data.Levels.Take(S.Level).Sum(r => r.Defense) + ExtraLevels
+    // Recalculation in LevelSystem overwrites heroBaseDef (2). Apply only the configured difference.
+    private int BaseDefense => Math.Max(0, (int)(Stat(2) * .3) + Data.Extra.Defense - 2)
+        + Data.Levels.Take(S.Level).Sum(r => r.Defense) + Data.Extra.Armor * ExtraLevels
         + ArmorBonus + BonusDefense;
     public int Defense => BaseDefense * (100 + (Joined("mordred") ? 15 : 0) +
         (Joined("alwyn") && HeroFront ? 10 : 0)) / 100;
@@ -84,6 +87,7 @@ public sealed partial class Adventure
     internal void ValidateState(string path)
     {
         ValidateTrail(path);
+        ValidateStory(path);
         var s = S;
         var chapter = Data;
         if (!Enum.IsDefined(s.Stage) || s.Level < 1 || s.Level > LevelLimit ||
@@ -103,11 +107,13 @@ public sealed partial class Adventure
             throw new InvalidDataException($"Invalid encounter in {path}.");
         if (s.Report is { } r && (r.Monster < 0 || r.Monster >= chapter.Foes.Length || r.Rounds < 1 || !Enum.IsDefined(r.Outcome)))
             throw new InvalidDataException($"Invalid battle report in {path}.");
+        ValidateLine(path);
         ValidateGuild(path);
         ValidateLegacy(path);
         if (s.Original is { } original && (original.Minutes < 0 ||
             original.Kills < 0 || original.Kills > L.Kills-S.Wins ||
-            original.Meetings.Any(key=>!OriginalRecord.MeetingKeys.Contains(key)) ||
+            original.Task is { } task && (task.Name.Length is 0 or > 18 || task.Brief is { Length: 0 or > 112 }) ||
+            original.Meetings.Any(key=>!Data.Meetings.Contains(key)) ||
             original.Awards.Distinct().Count() != original.Awards.Length ||
             original.Awards.Any(k => !Data.Awards.Any(a => a.Key == k))))
             throw new InvalidDataException($"Invalid original save record in {path}.");
@@ -124,14 +130,24 @@ public sealed partial class Adventure
 
     public void ReadPage(bool skip = false)
     {
-        int count = Pages.Length;
+        var pages=Pages;
+        int count = pages.Length;
+        int end = skip ? count : S.Page + 1;
+        for (int i=S.Page;i<end;i++)
+            if (pages[i].After is string text)
+                foreach (var command in Data.Commands[text]) command(this);
         if (!skip && S.Page + 1 < count) S.Page++;
         else
         {
             S.Page = 0;
             switch (S.Stage)
             {
-                case Stage.Forest: ChooseGroup(); StartBattle(); break;
+                case Stage.Forest:
+                    MeetElena("woods", true);
+                    ChooseGroup();
+                    TriggerInterlude("enemy_encounter|"+Data.Foes[P.Formation[0]].Key);
+                    PlayQueue(Stage.Battle);
+                    break;
                 case Stage.Story: EndScene(); break;
                 case Stage.Growth: PlayQueue(Stage.Village); break;
                 case Stage.Opening: S.Stage = Stage.Village; break;
@@ -146,9 +162,9 @@ public sealed partial class Adventure
 
     public bool Can(Errand task) => S.Stage == Stage.Village && task switch
     {
-        Errand.Smith => S.Actions >= SmithJob.Cost && S.Fatigue < 80,
-        Errand.Study => S.Actions >= Data.Schedule.Jobs["combat"].Cost && S.Fatigue < 80,
-        Errand.Inn => S.Actions >= InnRest.Cost && S.Gold >= InnRest.Gold,
+        Errand.Smith => GateReason(SmithJob.Id) == "" && S.Actions >= SmithJob.Cost && Patience >= Attention(SmithJob.Id) && S.Fatigue < 80,
+        Errand.Study => TrainingReason(Courses.Single(c => c.Key == "combat")) == "",
+        Errand.Inn => GateReason(InnRest.Id) == "" && S.Actions >= InnRest.Cost && Patience >= Attention(InnRest.Id) && S.Gold >= InnRest.Gold,
         Errand.Lodge => S.Health < MaxHealth && S.Gold >= InnPrice,
         Errand.Shop => S.Gold >= PotionPrice && S.Potions < Data.PotionLimit,
         Errand.NextWeek => true,
@@ -169,16 +185,18 @@ public sealed partial class Adventure
         {
             case Errand.Smith:
                 S.Actions -= SmithJob.Cost;
+                G.Patience -= Attention(SmithJob.Id);
                 S.Gold += SmithJob.Income;
                 double gain = AddStat(0, factor * SmithJob.Stats["STR"]);
                 RestAndMood(SmithJob.Fatigue, SmithJob.Mood);
-                Announce($"汉斯递来一袋工钱。金币 +{SmithJob.Income}，力量 +{gain:0.##}，疲劳 {SmithJob.Fatigue:+0;-0;0}，心情 {SmithJob.Mood:+0;-0;0}。");
+                Announce($"{Shopkeeper.Name}递来一袋工钱。金币 +{SmithJob.Income}，力量 +{gain:0.##}，疲劳 {SmithJob.Fatigue:+0;-0;0}，心情 {SmithJob.Mood:+0;-0;0}。");
                 break;
             case Errand.Study:
                 Train("combat");
                 break;
             case Errand.Inn:
                 S.Actions -= InnRest.Cost;
+                G.Patience -= Attention(InnRest.Id);
                 S.Gold -= InnRest.Gold;
                 S.Health = MaxHealth;
                 RestAndMood(InnRest.Fatigue, InnRest.Mood);
@@ -195,7 +213,7 @@ public sealed partial class Adventure
             case Errand.Shop:
                 S.Gold -= PotionPrice;
                 S.Potions++;
-                Announce($"购入一瓶治疗药水。战斗中使用可恢复 {PotionHeal} 点生命。");
+                Announce($"购入一瓶{Data.Schedule.PotionName}。战斗中使用可恢复 {PotionHeal} 点生命。");
                 break;
             case Errand.NextWeek:
                 S.Week++;

@@ -1,0 +1,18 @@
+{
+  "achieve_rank_apprentice": {
+    "key": "rank_apprentice",
+    "nameKey": "achieve_name_rank_apprentice",
+    "descKey": "achieve_desc_rank_apprentice",
+    "conditionType": "hero_level",
+    "conditionParam": "3",
+    "hidden": "0"
+  },
+  "achieve_rank_patrol": {
+    "key": "rank_patrol",
+    "nameKey": "achieve_name_rank_patrol",
+    "descKey": "achieve_desc_rank_patrol",
+    "conditionType": "story_flag",
+    "conditionParam": "forest_entered",
+    "hidden": "1"
+  }
+}

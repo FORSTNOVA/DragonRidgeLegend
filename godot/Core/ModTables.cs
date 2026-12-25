@@ -14,6 +14,7 @@ public static partial class Mods
     {
         private const string Table="LocalText_zh-CN";
         private readonly HashSet<string> used = [];
+        private readonly HashSet<string> linked = [];
 
         public string Resolve(string key,string origin)
         {
@@ -22,6 +23,11 @@ public static partial class Mods
                 var row=entries.TryGetValue("DialogueConfig/"+key,out var edit) && edit.Value is JsonObject changed && changed.ContainsKey("textKey")
                     ? edit.Value : dialogue.Source;
                 key=ExtensionFiles.Text(row["textKey"],origin);
+            }
+            else if (entries.TryGetValue("DialogueConfig/"+key, out var added))
+            {
+                linked.Add(key);
+                key=Identifier(added.Value["textKey"],added.Origin);
             }
             if (entries.TryGetValue(Table+"/"+key,out var value))
             {
@@ -36,6 +42,9 @@ public static partial class Mods
 
         public void CheckReferences()
         {
+            foreach (var row in entries.Values.Where(e => e.Table == "DialogueConfig" && !linked.Contains(e.Id)))
+                if (!map.Tables[row.Table].ContainsKey(row.Id))
+                    throw new InvalidDataException($"Unreferenced dialogue in {row.Origin}.");
             foreach (var row in entries.Values.Where(e=>e.Table==Table && !used.Contains(e.Id)))
                 if (!map.Tables[Table].TryGetValue(row.Id,out var builtin) ||
                     builtin.Fields.Count==0 && !JsonNode.DeepEquals(row.Value,builtin.Source))
@@ -43,13 +52,28 @@ public static partial class Mods
         }
     }
 
-    private static JsonObject Fields(Entry entry, params string[] allowed)
+    private static void ApplyCatalog(JsonObject data, Bindings map, Dictionary<string,Entry> entries)
     {
-        if (entry.Value is not JsonObject obj) throw new InvalidDataException($"Expected an object in {entry.Origin}.");
-        foreach (var field in obj.Select(p=>p.Key))
-            if (!allowed.Contains(field)) throw new InvalidDataException($"Unknown field {field} in {entry.Origin}.");
-        return obj;
+        var book = data["Catalog"]!;
+        var changed = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var row in entries.Values.Where(e => e.Table is "LocalText_zh-CN" or "LocalText_en"))
+        {
+            bool cn = row.Table == "LocalText_zh-CN";
+            string language = cn ? "zh-CN" : "en";
+            if (map.Tables[row.Table].TryGetValue(row.Id, out var builtin) && JsonNode.DeepEquals(row.Value,builtin.Source))
+                continue;
+            if (!cn && !map.Tables["LocalText_zh-CN"].ContainsKey(row.Id) && !entries.ContainsKey("LocalText_zh-CN/" + row.Id))
+                throw new InvalidDataException($"English entry without Chinese source in {row.Origin}.");
+            var fields = Fields(row, language);
+            var value = ConvertField(fields[language], new Field([],"text",1,4096), row.Origin, data);
+            book[cn ? "Chinese" : "English"]![row.Id] = value;
+            changed.Add(row.Id);
+        }
+        foreach (string key in changed) book["Changed"]!.AsArray().Add(key);
     }
+
+    private static JsonObject Fields(Entry entry, params string[] allowed) =>
+        Section(entry.Value,entry.Origin,allowed);
 
     private static string Identifier(JsonNode? node,string origin)
     {
@@ -64,10 +88,11 @@ public static partial class Mods
         groups.Any(item=>item is JsonObject group && (group.ContainsKey("front") || group.ContainsKey("back")));
 
     private static void ApplyAdditions(JsonObject data,Bindings map,Dictionary<string,Entry> entries,
-        Strings strings, Dictionary<string,string> art, Dictionary<string,Change> edits)
+        Strings strings, Dictionary<string,string> art, Dictionary<string,Change> edits, HashSet<string> poolKeys)
     {
         var world=data["World"]!;
         var foes=data["Foes"]!.AsArray();
+        var sprites=foes.ToDictionary(f=>(string)f!["Key"]!, f=>(Atlas:(string)f!["Atlas"]!, Frame:(int)f!["Frame"]!));
         var weapons=world["Weapons"]!.AsArray();
         var armor=world["Armor"]!.AsArray();
         var regions=world["Regions"]!.AsArray();
@@ -79,20 +104,37 @@ public static partial class Mods
         {
             if (row.Table is "WeaponConfig" or "ArmorConfig") AddGear(row);
             if (row.Table=="EnemyTemplateConfig") AddFoe(row);
+            if (row.Table=="EnemyConfig" && !poolKeys.Contains(row.Id))
+                throw new InvalidDataException($"No formation uses {row.Origin}.");
+        }
+        foreach (string key in poolKeys.Order(StringComparer.Ordinal))
+        {
+            bool builtin = map.Tables["EnemyConfig"].TryGetValue(key,out var enemy);
+            if (!builtin && !entries.ContainsKey("EnemyConfig/" + key)) continue;
+            if (foes.Any(foe => (string)foe!["Key"]! == key))
+                throw new InvalidDataException($"Duplicate EnemyConfig and EnemyTemplateConfig ID: {key}.");
+            AddFoe(AsTemplate(key,enemy,entries,strings,foes));
+            data["Extra"]!["ClassicFoes"]!.AsArray().Add(key);
         }
         var indexes=foes.Select((f,i)=>(Id:(string)f!["Key"]!,i)).ToDictionary(x=>x.Id,x=>x.i);
-        foreach (var row in entries.Values.Where(e=>e.Table=="EnemyPoolConfig" && IsFormationList(e)))
+        foreach (var row in entries.Values.Where(e=>e.Table=="EnemyTemplateConfig" && map.Tables[e.Table].ContainsKey(e.Id)))
+            ApplyAppearance(row,foes[indexes[row.Id]]!,row.Value.AsObject(),false);
+        foreach (var row in entries.Values.Where(e=>e.Table=="EnemyPoolConfig" && map.Tables[e.Table].ContainsKey(e.Id) && IsFormationList(e)))
         {
             var src=map.Tables[row.Table][row.Id].Source;
             if (JsonNode.DeepEquals(row.Value,src)) continue;
             var region=regions.Single(r=>(string)r!["Key"]! == row.Id)!;
-            ReplaceGroups(row,src,region,foes,indexes);
+            ReplaceGroups(row,region,foes,indexes);
         }
 
-        foreach (var row in extra.Where(r=>r.Table=="EnemyTemplateConfig"))
+        LinkPools(map,entries,regions,foes,indexes,data,strings);
+        foreach (var row in extra.Where(r=>r.Table is "EnemyTemplateConfig" or "EnemyConfig"))
             if (!regions.Any(r=>r!["Groups"]!.AsArray().Any(g=>g!["Members"]!.AsArray().Any(m=>(int)m! == indexes[row.Id]))))
                 throw new InvalidDataException($"No formation uses {row.Origin}.");
 
+        var tuning=data["Extra"]!;
+        tuning["Scaled"]=edits.ContainsKey("Extra.LevelScaling");
+        tuning["LimitedLoss"]=edits.ContainsKey("Extra.LossPercent") || edits.ContainsKey("Extra.LossCap");
         var hero=data["Hero"]!;
         if (edits.ContainsKey("Hero.BaseXp") || edits.ContainsKey("Hero.XpStep"))
         {
@@ -135,7 +177,7 @@ public static partial class Mods
 
         void AddFoe(Entry row)
         {
-            var source=Fields(row,"name","hp","atk","def","xp","gold","special","boss","story","dodge","spriteKey");
+            var source=Fields(row,"name","hp","atk","def","xp","gold","special","boss","story","dodge","spriteKey","attackType");
             if (source["gold"] is not JsonArray {Count:2} gold ||
                 source["boss"] is not JsonValue flag || !flag.TryGetValue<bool>(out var boss))
                 throw new InvalidDataException($"Expected a gold range and boolean boss in {row.Origin}.");
@@ -153,46 +195,56 @@ public static partial class Mods
                 ["Dodge"]=source.ContainsKey("dodge")
                     ? ConvertField(source["dodge"],new Field([],"number",0,.9),row.Origin+".dodge",data) : 0
             };
+            ApplyAppearance(row,monster,source,true);
+            foes.Add(monster);
+        }
+
+        void ApplyAppearance(Entry row,JsonNode monster,JsonObject source,bool added)
+        {
+            if (source.ContainsKey("attackType"))
+            {
+                string type=ExtensionFiles.Text(source["attackType"],row.Origin+".attackType");
+                if (type is not ("melee" or "ranged" or "magic"))
+                    throw new InvalidDataException($"Unknown attackType in {row.Origin}.");
+                if (added || !JsonNode.DeepEquals(source["attackType"],map.Tables[row.Table][row.Id].Source["attackType"]))
+                    data["Extra"]!["Aim"]![row.Id]=type;
+            }
             if (source.ContainsKey("spriteKey"))
             {
                 string key=Identifier(source["spriteKey"],row.Origin);
-                var original=foes.SingleOrDefault(f=>(string)f!["Key"]! == key);
-                if (!map.Tables["EnemyTemplateConfig"].ContainsKey(key) || original is null)
+                if (!sprites.TryGetValue(key,out var original))
                     throw new InvalidDataException($"Unknown built-in sprite {key} in {row.Origin}.");
-                monster["Atlas"]=(string)original["Atlas"]!;
-                monster["Frame"]=(int)original["Frame"]!;
+                monster["Atlas"]=original.Atlas;
+                monster["Frame"]=original.Frame;
             }
-            else
+            else if (added)
             {
                 if (!art.ContainsKey("enemies/"+row.Id))
                     throw new InvalidDataException($"Supply assets/images/enemies/{row.Id}.png or spriteKey for {row.Origin}.");
                 monster["Atlas"]="Portrait";
                 monster["Frame"]=0;
             }
-            foes.Add(monster);
         }
     }
 
-    private static void ReplaceGroups(Entry entry,JsonNode source,JsonNode region,JsonArray foes,Dictionary<string,int> indexes)
+    private static void ReplaceGroups(Entry entry,JsonNode region,JsonArray foes,Dictionary<string,int> indexes)
     {
         var table=Fields(entry,"formations","poolKey","nameKey");
-        foreach (string field in new[]{"poolKey","nameKey"})
-            if (table.ContainsKey(field) && !JsonNode.DeepEquals(source[field],table[field]))
-                throw new InvalidDataException($"Structural field {field} in {entry.Origin}.");
+        if (table.ContainsKey("poolKey") && Identifier(table["poolKey"],entry.Origin)!=entry.Id)
+            throw new InvalidDataException($"Mismatched poolKey in {entry.Origin}.");
         if (table["formations"] is not JsonArray {Count:>0 and <=256} groups)
             throw new InvalidDataException($"Expected 1..256 formations in {entry.Origin}.");
         var names=new HashSet<string>();
         var formations=new JsonArray();
-        var mandatory=new HashSet<string>{"dark_mage","wild_guardian","shadow_whelp","ancient_dragon_golem",
-            "memory_of_selvator","shadow_knight","void_voice","netharion"};
+        var mandatory=RequiredBosses;
         var required=region["Groups"]!.AsArray().Select(g=>(string)foes[(int)g!["Members"]![0]!]!["Key"]!)
             .Where(mandatory.Contains).ToHashSet();
         foreach (var node in groups)
         {
-            if (node is not JsonObject item || item["front"] is not JsonArray {Count:1} front ||
-                item["back"] is not JsonArray {Count:<=1} back ||
+            if (node is not JsonObject item || item["front"] is not JsonArray {Count:<=2} front ||
+                item["back"] is not JsonArray back || front.Count + back.Count is <1 or >4 ||
                 item.Any(p=>p.Key is not ("formationId" or "weight" or "front" or "back")))
-                throw new InvalidDataException($"Expected one front and up to one rear enemy in {entry.Origin}.");
+                throw new InvalidDataException($"Expected 1 to 4 enemies, at most two in front in {entry.Origin}.");
             string id=Identifier(item["formationId"],entry.Origin);
             if (!names.Add(id)) throw new InvalidDataException($"Duplicate formation {id} in {entry.Origin}.");
             var members=new JsonArray();
@@ -200,12 +252,12 @@ public static partial class Mods
             {
                 string key=Identifier(member,entry.Origin);
                 if (!indexes.TryGetValue(key,out int index) || key=="fire_lizard" ||
-                    mandatory.Contains(key) && (back.Count>0 || !required.Remove(key)))
+                    mandatory.Contains(key) && (back.Count>0 || front.Count!=1 || !required.Remove(key)))
                     throw new InvalidDataException($"Unknown or misplaced encounter {key} in {entry.Origin}.");
                 members.Add(index);
             }
             var weight=ConvertNumber(item["weight"],new Field([],"integer",1,100000),entry.Origin+"."+id);
-            formations.Add(new JsonObject { ["Weight"]=weight,["Members"]=members });
+            formations.Add(new JsonObject { ["Weight"]=weight,["Front"]=front.Count,["Members"]=members });
         }
         if (required.Count!=0)
             throw new InvalidDataException($"Missing required encounters {string.Join(", ",required)} in {entry.Origin}.");

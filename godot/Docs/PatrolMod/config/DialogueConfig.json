@@ -1,0 +1,20 @@
+{
+  "dialogue_ranks": {
+    "dialogueKey": "dialogue_ranks",
+    "speakerKey": "npc_hans",
+    "textKey": "dialogue_ranks_text",
+    "responses": ""
+  },
+  "dialogue_post_lamp": {
+    "dialogueKey": "dialogue_post_lamp",
+    "speakerKey": "npc_bram",
+    "textKey": "post_lamp",
+    "responses": ""
+  },
+  "dialogue_post_light": {
+    "dialogueKey": "dialogue_post_light",
+    "speakerKey": "npc_bram",
+    "textKey": "post_light",
+    "responses": ""
+  }
+}

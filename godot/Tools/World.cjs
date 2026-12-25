@@ -237,7 +237,7 @@ module.exports = function world({read, d, text, chapter, project, pageSources}) 
             const area=z.key,cfg=allZones["zone_"+area],bg=areaArt[area];
             if(z.minLvl!==+cfg.minLevel)throw Error("Mismatched unlock level "+area);
             if(!Object.hasOwn(multipliers,area))throw Error("Missing zone multiplier "+area);
-            const groups=pools[area].formations.map(x=>({Weight:x.weight,Members:x.front.concat(x.back).map(index)}));
+            const groups=pools[area].formations.map(x=>({Weight:x.weight,Front:x.front.length,Members:x.front.concat(x.back).map(index)}));
             regions.push({Key:area,Town:towns.length-1,Name:z.name,Desc:z.desc,Level:z.minLvl,Art:bg,Cost:area==="peak"?3:2,
                 Secret:t.hiddenZones.includes(z),Scale:multipliers[area],Groups:groups});
             if(area!=="woods"){
@@ -251,7 +251,7 @@ module.exports = function world({read, d, text, chapter, project, pageSources}) 
     }
     regions.push({Key:"dream_realm",Town:1,Name:"梦境回廊",Desc:"从旅店的梦里，再次走入那片倒悬的天穹。",
         Level:13,Art:"Dream",Cost:2,Secret:true,Scale:1,
-        Groups:pools.dream_realm.formations.map(x=>({Weight:x.weight,Members:x.front.concat(x.back).map(index)}))});
+        Groups:pools.dream_realm.formations.map(x=>({Weight:x.weight,Front:x.front.length,Members:x.front.concat(x.back).map(index)}))});
     const mission=Object.values(s("QuestConfig")).map(x=>({Key:x.questKey,Name:text(x.nameKey),Brief:text(x.descKey)}));
     const armor=Object.entries(d("ArmorConfig")).map(([Id,x])=>({Id,Key:x.key,Name:text(x.nameKey),Description:text(x.descKey),Price:+x.cost,Bonus:+x.defBonus}));
     const weapons=Object.entries(d("WeaponConfig")).map(([Id,x])=>({Id,Key:x.key,Name:text(x.nameKey),Description:text(x.descKey),Price:+x.cost,Bonus:+x.atkBonus}));

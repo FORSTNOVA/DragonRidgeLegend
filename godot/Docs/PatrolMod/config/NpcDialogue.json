@@ -1,0 +1,19 @@
+{
+  "npc_talk_iris": {
+    "npcKey": "npc_iris",
+    "defaultTextKey": "dialogue_iris",
+    "conditionalDialogues": {
+      "event_confession": "dialogue_iris_trust",
+      "event_first_memory": "dialogue_iris_memory",
+      "forest_entered": "dialogue_iris_forest",
+      "hero_level_3": "dialogue_iris_ready"
+    }
+  },
+  "npc_talk_bram": {
+    "npcKey": "npc_bram",
+    "defaultTextKey": "dialogue_bram",
+    "conditionalDialogues": {
+      "forest_entered": "dialogue_bram_clear"
+    }
+  }
+}

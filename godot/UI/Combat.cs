@@ -53,7 +53,7 @@ public partial class Main
         var b = _game.Battle;
         var foe = _game.Foe;
         bool party = _game.Team.Allies.Count != 0;
-        bool pair = _game.HasRear;
+        bool pair = _game.HasRear && !_game.InFormation;
         _wingId = "";
         var live = _game.Team.Allies.Where(p => p.Value.Hp > 0).Select(p => p.Key).ToArray();
         if (live.Length > 0)
@@ -85,16 +85,21 @@ public partial class Main
             Box(1059,206,200,65,.91f);
             Center(_game.Airborne ? $"火蜥蜴  ×{_game.Dragon.Guards.Count}" : $"{_game.Rear.Name}  {_game.RearHealth}/{_game.Rear.Hp}",1059,208,200,30,16,Amber);
             string pressure = _game.Airborne ? "生命   " + _game.EscortHealth :
-                _game.Team.ReserveBleed > 0 ? $"后排追击  ·  流血 {_game.Team.ReserveBleed}" : "存活时追加攻击";
+                _game.Team.ReserveBleed > 0 ? $"后排追击  ·  {_game.AilmentName} {_game.Team.ReserveBleed}" : "存活时追加攻击";
             Center(pressure,1059,239,200,26,15,Coral);
         }
-        float width = foe.Key switch
+        _rankActors.Clear();
+        if (_game.InFormation) DrawFormation(_game.FormationViews());
+        else
         {
-            "shadow_slime" => 266, "forest_boar" => 413, "goblin_scout" => 339, "fire_lizard" => 309,
-            "netharion" => 462, _ => foe.Boss ? 424 : 375
-        };
-        _opponent = Actor(MonsterArt(foe),foe.Frame,_game.Airborne ? 1125 : pair ? 985 : 1058,
-            _game.Airborne ? 515 : Ground,pair ? 302 : width,foe.Boss ? 354 : 325);
+            float width = foe.Key switch
+            {
+                "shadow_slime" => 266, "forest_boar" => 413, "goblin_scout" => 339, "fire_lizard" => 309,
+                "netharion" => 462, _ => foe.Boss ? 424 : 375
+            };
+            _opponent = Actor(MonsterArt(foe),foe.Frame,_game.Airborne ? 1125 : pair ? 985 : 1058,
+                _game.Airborne ? 515 : Ground,pair ? 302 : width,foe.Boss ? 354 : 325);
+        }
         for (int i = _guards.Count - 1; i >= 0; i--) _guards[i].MoveToFront();
         int wound = _game.StartDamage;
         if (party) TeamBar(wound > 0 ? 26 : 0);
@@ -143,7 +148,7 @@ public partial class Main
             b.Intent == Intent.Barrage ? "攻击后排  ·  穿甲" :
             b.Intent == Intent.Chaos ? "攻击全队  ·  恐惧" :
             b.Intent == Intent.Prepare ? "下回合重击" : b.Power == 0 ? "无直接伤害" :
-            $"{(_game.Airborne ? "魔龙" : pair ? "前排" : "预计")} {_game.Incoming(false)} 点伤害";
+            $"{(_game.Airborne ? "魔龙" : _game.InFormation ? "首敌" : pair ? "前排" : "预计")} {_game.Incoming(false)} 点伤害";
         Type("意图    " + _game.Telegraph, 971, 131, 218, 41, 19, Amber);
         Type(signal, 1172, 131, 195, 41, 18, Coral, H.Right);
 
@@ -159,10 +164,10 @@ public partial class Main
         }
         Btn("Inspect", "情报", 1269, 269, 124, 47, () => Dossier(foe, Combat), false, 17, true, Key.I);
         Btn("Intel", "战报  T", 1269, 329, 124, 47, () => Intel(), false, 17, true, Key.T);
-        if (active.Bleed + active.Shatter > 0)
+        if (!_game.InFormation && active.Bleed + active.Shatter > 0)
         {
             Box(846, 205, 203, 43);
-            Center($"流血 {active.Bleed}    破甲 {active.Shatter}", 846, 205, 203, 43, 17, Coral);
+            Center($"{_game.AilmentName} {active.Bleed}    破甲 {active.Shatter}", 846, 205, 203, 43, 17, Coral);
         }
         Btn("Pause", "菜单", 1269, 209, 124, 47, () => Options(true), false, 17, true, Key.Escape);
         Box(46, 594, 1348, 179, .95f);
@@ -180,10 +185,10 @@ public partial class Main
         if (_game.MustRecover) Command(Move.Recover, "恢复行动", "shield", _game.Dragon.Afraid ?
             "恐惧  ·  跳过一回合" : "眩晕  ·  跳过一回合", 0, Key.Key1);
         else Command(Move.Strike, "挥剑", "strike", $"伤害 {low} - {high}", 0, Key.Key1);
-        string guard = pair ? $"本回合防御 +{_game.GuardBonus}" :
+        string guard = pair || _game.InFormation ? $"本回合防御 +{_game.GuardBonus}" :
             _game.TargetKey == "hero" ? $"预计承伤 {_game.Incoming(true)}" : "当前目标为同伴";
         Command(Move.Guard, _game.GuardName, "shield", guard, 1, Key.Key2);
-        Command(Move.Potion, "治疗药水", "potion", $"恢复 {_game.PotionHeal}  ·  剩 {Hero.Potions}", 2, Key.Key3);
+        Command(Move.Potion, _data.Schedule.PotionName, "potion", $"恢复 {_game.PotionHeal}  ·  剩 {Hero.Potions}", 2, Key.Key3);
         if (!_game.ShowArts) Command(Move.Skill, first.Name, "skill", skill, 3, Key.Key4);
         else Inlay("Arts", "战斗技能", 856, 674, 245, 80, "skill", $"可用 {_game.Arts.Count(a => _game.Can(a.Move))} 招",
                 Techniques, false, !_game.MustRecover, Key.Key4, "4");
@@ -206,16 +211,17 @@ public partial class Main
             bool enabled = state == "";
             var button = Btn(art.Move.ToString(), "", 228 + i % 3 * 334, 228 + i / 3 * 123, 316, 108,
                 () => { Combat(); TakeTurn(art.Move); }, enabled, 20, enabled, keys[i]);
+            button.TooltipText = _game.SkillText(art.Move);
             var inside = Surface(button, 0, 0, 316, 108);
             Type($"{i + 1}   {art.Name}", 17, 10, 193, 44, 22, enabled ? Cream : Fog, H.Left, true, false, inside);
             Type(enabled ? $"{_game.Cost(art.Move)} 能量" : state, 174, 13, 124, 38, 16,
                 enabled ? Mint : Amber, H.Right, false, false, inside);
             Type(art.Description, 17, 56, 286, 37, 16, enabled ? Cream : Fog, H.Left, false, false, inside);
         }
-        if (_game.HasRear)
+        if (_game.CanAimRear(Move.Legend))
             Btn("LegendRear", _game.Describe(Move.Legend).Name + "  ·  全力贯穿后排", 228, 619, 464, 58,
                 () => { Combat(); TakeTurn(Move.Legend, "", true); }, false, 19, _game.Can(Move.Legend), Key.R);
-        else Type("使用技能后进入冷却，传说一击每场限一次。", 230, 625, 483, 51, 18, Fog);
+        else Type("悬停查看说明。远程战技可选择目标排。", 230, 625, 483, 51, 18, Fog);
         Btn("Passives", "战斗被动", 723, 619, 218, 58, () => Passives(Techniques), false, 19, true, Key.P);
         Btn("Back", "返回战斗", 964, 619, 244, 58, Combat, false, 20, true, Key.Escape);
     }
@@ -234,12 +240,38 @@ public partial class Main
 
     private void TakeTurn(Move move, string ally = "", bool rear = false)
     {
-        if (_game.ChooseGuard(move, ally, rear))
-            TargetView(move, ally, index => {
-                CombatView(ally);
-                ResolveTurn(move, ally, rear, index);
-            }, Combat);
+        if (move != Move.Legend && _game.CanAimRear(move))
+        {
+            ReachView(move,back => { Combat(); ChooseTarget(move,ally,back); },Combat);
+            return;
+        }
+        ChooseTarget(move,ally,rear);
+    }
+
+    private void ChooseTarget(Move move, string ally, bool rear)
+    {
+        void Select(int index)
+        {
+            CombatView(ally);
+            ResolveTurn(move, ally, rear, index);
+        }
+        if (_game.InFormation && _game.FormationTargets(move, ally, rear) is { Length: > 1 } targets)
+            FormationTargetView(move, ally, targets, Select, Combat);
+        else if (_game.ChooseGuard(move, ally, rear)) TargetView(move, ally, Select, Combat);
         else ResolveTurn(move, ally, rear, 0);
+    }
+
+    private void DrawGraphic(FlareKind graphic, Vector2 focus, bool upgraded, float scale)
+    {
+        if (graphic is FlareKind.LastStand or FlareKind.Awakening or FlareKind.Legend)
+        {
+            Move art = graphic switch {
+                FlareKind.LastStand => Move.Counter, FlareKind.Awakening => Move.Awaken,
+                FlareKind.Legend => Move.Legend, _ => throw new ArgumentOutOfRangeException(nameof(graphic))
+            };
+            _page.AddChild(new CrestBurst { Art=art,Position=focus,Scale=Vector2.One*scale });
+        }
+        else Flare(graphic,focus,upgraded,scale);
     }
 
     private void Flare(FlareKind kind, Vector2 center, bool upgraded = false, float scale = 1)
@@ -253,14 +285,17 @@ public partial class Main
         foreach (var b in _buttons.Values) b.Disabled = true;
         var encounter = _game.Battle;
         var state = _game.Effects;
-        string enemyAction = _game.Telegraph;
+        var unit = _game.InFormation ? _game.FormationTargets(move, ally, rear)[guard] : null;
+        string enemyAction = unit == null ? _game.Telegraph : unit.Action;
         int initialHp = Hero.Health, capacity = _game.MaxHealth, enemyCapacity = _game.Foe.Hp;
         bool upgraded = (move is Move.Skill or Move.Wheel or Move.Cry) && _game.Enhanced(move);
+        var cue = _game.Presentation(move);
         bool hitReserve = _game.AimAtEscort(move, ally, rear);
-        var targetArt = hitReserve ? _game.Airborne ? _guards[guard] : _reserve : _opponent;
+        var attackerArt = unit == null ? _opponent : _rankActors[unit.Slot];
+        var targetArt = unit != null ? attackerArt : hitReserve ? _game.Airborne ? _guards[guard] : _reserve : _opponent;
         var escorts = _game.Airborne ? _game.Dragon.Guards.ToArray() : [];
         var escortFoe = _game.Airborne ? _game.Rear : null;
-        var foe = _game.Foe;
+        var foe = unit == null ? _game.Foe : unit.Foe;
         int blessings = _game.G.Blessings;
         var before = Progress();
         var turn = move == Move.Assist ? _game.Assist(ally, rear, guard) : _game.Act(move, rear, guard);
@@ -268,12 +303,14 @@ public partial class Main
         void StrikeLanded()
         {
             _feed.Text = turn.ActionText;
-            Meter(_foeBar, _foeText, "生命", encounter.Health, enemyCapacity, 394);
+            if (attackerArt == _opponent) Meter(_foeBar, _foeText, "生命", turn.Events.TargetHealth, enemyCapacity, 394);
             Meter(_energyBar, _energyText, "能量", turn.EnergyAfterMove, _game.Rules.EnergyMax, 124);
             _streak.Text = $"连击 {encounter.Combo}";
             var focus = Focus(targetArt);
             float scale = ImpactScale(targetArt);
-            switch (move)
+            if (cue is { Graphic:var graphic } && graphic!=FlareKind.Default)
+                DrawGraphic(graphic,focus,upgraded,scale);
+            else switch (move)
             {
                 case Move.Skill: Flare(FlareKind.Power,focus,upgraded,scale); break;
                 case Move.Wheel: Flare(FlareKind.Whirlwind,focus,upgraded,scale); break;
@@ -328,10 +365,11 @@ public partial class Main
                 Control focus = move == Move.Awaken ? _player : targetArt;
                 await ShowCinematic(move, state);
                 if (_closing) return;
-                _page.AddChild(new CrestBurst { Art = move, Position = Focus(focus) });
+                if (cue is null or { Graphic:FlareKind.Default })
+                    _page.AddChild(new CrestBurst { Art = move, Position = Focus(focus) });
                 if (presentation.Freeze > 0) await WaitFor(presentation.Freeze / 1000d);
             }
-            ActionSounds(turn);
+            ActionSounds(turn,cue);
             if (move == Move.Assist)
             {
                 Play("sfx_slash");
@@ -363,7 +401,9 @@ public partial class Main
                 Meter(_energyBar, _energyText, "能量", turn.EnergyAfterMove, _game.Rules.EnergyMax, 124);
                 if (turn.Heal != 0) Meter(_hpBar, _hpText, "生命", initialHp + turn.Heal, capacity, 394);
                 var center = Focus(_player);
-                switch (move)
+                if (cue is {Graphic:var graphic} && graphic!=FlareKind.Default)
+                    DrawGraphic(graphic,center,upgraded,1);
+                else switch (move)
                 {
                     case Move.Guard: Flare(FlareKind.Guard,center); break;
                     case Move.Potion: Flare(FlareKind.Restore,center); break;
@@ -374,24 +414,30 @@ public partial class Main
                 await WaitFor(.37);
             }
             if (!hitReserve && turn.Splash > 0) Pop(_reserve.Position.X, $"-{turn.Splash}", Coral);
+            for (var hit = turn.Events.Hits; hit != null; hit = hit.Next)
+            {
+                var enemy = _rankActors[hit.Slot];
+                if (hit.Damage > 0) Pop(enemy.Position.X, $"-{hit.Damage}", Coral);
+                if (hit.Down && hit.Damage > 0) enemy.Hide();
+            }
             ResponseSounds(turn,foe);
             if (turn.Countered)
             {
                 if (turn.Victims > 1) Pop(706, $"{enemyAction}  ×{turn.Victims}", Coral);
                 if (turn.Received == 0 && !turn.Dodged)
                 {
-                    Pop(FoeX, enemyAction, Amber);
+                    Pop(attackerArt.Position.X, enemyAction, Amber);
                     _feed.Text = turn.Summary;
                 }
                 else
                 {
                     await Clash(false, turn.Received, turn.Response == Intent.Critical,
                         turn.Response is Intent.Heavy or Intent.Roar or Intent.Frenzy or Intent.Special, ResponseLanded,
-                        _opponent, Defender(turn.Target));
+                        attackerArt, Defender(turn.Target));
                 }
             }
-            else if (encounter.Health == 0)
-                _opponent.CreateTween().TweenProperty(_opponent, "modulate:a", 0, .30);
+            else if (turn.Events.TargetHealth == 0)
+                attackerArt.CreateTween().TweenProperty(attackerArt, "modulate:a", 0, .30);
             var acting = new HashSet<int>();
             for (var blow = turn.Support; blow != null; blow = blow.Next) acting.Add(blow.Slot);
             for (int i = 0; i < escorts.Length; i++)
@@ -406,10 +452,11 @@ public partial class Main
                     while (nextSpot < escorts.Length && acting.Contains(nextSpot)) nextSpot++;
                     AddGuard(escortFoe, nextSpot++, Math.Max(escorts.Length, acting.Count));
                 }
-                Control attacker = escortFoe == null ? _reserve : _guards[support.Slot];
+                Control attacker = unit != null ? _rankActors[support.Slot] : escortFoe == null ? _reserve : _guards[support.Slot];
                 if (support.Damage == 0 && !support.Dodged)
                 {
-                    Pop(PlayerX, "护盾吸收", Mint);
+                    if (unit != null) Pop(attacker.Position.X, support.Action, Amber);
+                    else Pop(PlayerX, "护盾吸收", Mint);
                     ResponseLanded();
                 }
                 else
@@ -423,7 +470,13 @@ public partial class Main
         }
         else
         {
-            ActionSounds(turn);
+            ActionSounds(turn,cue);
+            for (var hit = turn.Events.Hits; hit != null; hit = hit.Next)
+            {
+                var enemy = _rankActors[hit.Slot];
+                if (hit.Damage > 0) Pop(enemy.Position.X, $"-{hit.Damage}", Coral);
+                if (hit.Down && hit.Damage > 0) enemy.Hide();
+            }
             ResponseSounds(turn,foe);
             if (turn.Damage + turn.Splash + turn.Received > 0) Play("sfx_hit");
         }

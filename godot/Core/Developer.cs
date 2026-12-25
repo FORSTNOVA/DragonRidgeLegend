@@ -71,13 +71,12 @@ public sealed partial class Adventure
         if (name == "level")
         {
             if (S.Stage != Stage.Village) return new("只能在城镇提升等级。");
-            if (value <= S.Level || value > Data.Levels.Length)
-                return new($"目标等级必须高于当前等级，最高 {Data.Levels.Length} 级。");
-            int required = Data.Levels.Skip(S.Level - 1).Take(value - S.Level).Sum(r => r.Experience);
+            if (value <= S.Level || value > Data.Extra.MaxLevel)
+                return new($"目标等级必须高于当前等级，最高 {Data.Extra.MaxLevel} 级。");
+            int required = Enumerable.Range(S.Level, value - S.Level).Sum(level => RankAt(level).Experience);
             int promoted = GainExperience(required - S.Experience);
             ScheduleGrowth(promoted);
-            if (promoted == 2) S.Stage = Stage.Growth;
-            else PlayQueue(Stage.Village);
+            CompleteGrowth(promoted);
             return new($"等级 {S.Level}", DebugAction.Save);
         }
         if (value is < 0 or > 100) return new("心情和疲劳必须在 0 到 100 之间。");

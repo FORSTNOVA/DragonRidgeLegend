@@ -40,7 +40,7 @@ public partial class Main
         int bottom = saved ? 642 : 616;
         Btn("Options", "设置", 159, bottom, 148, extraH, () => Options(false), false, 19, true, Key.O);
         Btn("Exit", "退出", 323, bottom, 148, extraH, QuitGame, false, 19, true, Key.Escape);
-        Type("回响篇    /    " + ProjectSettings.GetSetting("application/config/version").AsString(), 57, 735, 410, 30, 17, new Color("d7cdb9"));
+        Type("列阵篇    /    " + ProjectSettings.GetSetting("application/config/version").AsString(), 57, 735, 410, 30, 17, new Color("d7cdb9"));
         if (_variant != "") Type("模组进度    /    " + _variant, 460, 735, 520, 30, 16, Mint, H.Center);
         if (_safeMode) Type("安全模式", 460, 735, 520, 30, 16, Amber, H.Center);
         if (_devtools) Type("开发档   ·   城镇和战斗按 ` 打开控制台", 914, 735, 342, 30, 16, Amber, H.Right);
@@ -137,12 +137,12 @@ public partial class Main
         var page = Hero.Page;
         var text = _game.Pages[page];
         bool last = page + 1 == _game.Pages.Length;
-        bool oath = opening && page is >= 4 and <= 6;
-        string view = story ? _game.Scene.Art : woods ? "Whisper" : oath ? "Oath" : opening && page is 2 or 3 ? "Dawn" : "Ashford";
+        string view = story ? _game.Scene.Art : woods ? "Whisper" : opening ? _data.Extra.OpeningArt[page] : "Ashford";
+        bool oath = opening && view == "Oath";
         Refresh("Story", view, oath ? .42f : .72f, oath ? .4f : .72f);
         if (story) StoryPortrait(_game.Scene);
-        string chapter = story ? _game.Scene.Title : woods ? "初入低语森林" : opening ? "黎明守夜" : "成长的力量";
-        Type((story ? "旅  途" : "序  章") + "    /    " + chapter, 68, 39, 850, 48, 26, Cream, H.Left, true);
+        string chapter = story ? _game.Scene.Title : woods ? _data.Extra.Terms["story_name_forest"] : opening ? _data.Extra.Terms["story_name_prologue"] : "成长的力量";
+        Type((story ? "旅  途    /    " : "") + chapter, 68, 39, 850, 48, 26, Cream, H.Left, true);
         Line(68, 99, 291);
         Btn("Pause", "菜单", 1088, 41, 116, 52, () => Options(true), false, 18, true, Key.Escape);
         Btn("Skip", "跳过本段", 1222, 41, 157, 52, () => Advance(() => _game.ReadPage(true)), false, 18, true, Key.S);
@@ -171,7 +171,13 @@ public partial class Main
             Box(61, 502 + inset, 1318, oath ? 157 : 258, .94f);
             Corners(69, 510 + inset, 1302, oath ? 141 : 242);
         }
-        Type(line.Voice, 113, 525 + inset, 650, 49, 30, Amber, H.Left, true);
+        string label = line.Voice switch
+        {
+            "神秘的声音" => _data.Extra.Terms["npc_name_mystery_voice"],
+            "奈萨里奥" => _data.Extra.Terms["npc_name_netharion"],
+            _ => line.Voice
+        };
+        Type(label, 113, 525 + inset, 650, 49, 30, Amber, H.Left, true);
         Type($"{page + 1:00}   /   {count:00}", 1132, 534 + inset, 190, 36, 18, Fog, H.Right);
         Line(113, 585 + inset, oath ? 952 : 1209);
         Type(line.Body, 113, 599 + inset, oath ? 970 : 1207, oath || engraved ? 45 : 95, 23, Cream, H.Left, false, true);
