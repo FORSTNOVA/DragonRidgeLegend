@@ -171,7 +171,15 @@ public partial class Main
         await Seek(() => Hero.Stage == Stage.Battle && _game.Foe.Key == "netharion", "classic boss");
         Require(_game.Foe.Hp == 360 && _game.Corrupted, "classic dragon strength or corruption");
         await Shot("17-Dragon",1.5);
-        await Issue(Move.Skill);
+        // A rear ultimate now deals lethal damage through the landing.
+        // Exercise both finishes from the same pre-fight manual save.
+        await Press("Pause","Options");
+        await Press("Slots","Cabinet");
+        await Press("Save_3","Confirm");
+        await Press("Yes","Cabinet");
+        await Press("Back","Options");
+        await Press("Back","Battle");
+        for (int i=0;i<3;i++) await Issue(Move.Strike);
         Require(_game.Airborne && _game.Dragon.Guards.Count == 3, "opening escort and two summons");
         await Shot("17b-Flight",2.1);
         int dragonHp = _game.Battle.Health;
@@ -199,9 +207,17 @@ public partial class Main
         if (!_record) await Reload("Battle");
         await Press("Arts","Arts");
         await Shot("19-Rear",1.8);
-        await Press("LegendRear","Battle");
-        Require(!_game.HasRear && _game.Effects.Phase == 3 && _game.Effects.UltimateUsed && !_game.CanPeek,
-            "piercing strike forces landing");
+        await Press("LegendRear","Report");
+        Require(Hero.Report!.Outcome==Outcome.Victory && _game.Effects.Phase==3 && _game.Effects.UltimateUsed &&
+            _game.Effects.Fallen.Count==4,"rear ultimate should kill only the dragon and the three defeated guards");
+        await Press("Pause","Options");
+        await Press("Slots","Cabinet");
+        await Press("Load_3","Confirm");
+        await Press("Yes","Battle");
+        Require(_game.Effects.Phase==1 && !_game.Effects.UltimateUsed && _game.CanPeek,"dragon rematch state");
+        for (int i=0;i<3;i++) await Issue(Move.Guard);
+        await Issue(Move.Skill);
+        Require(!_game.HasRear && _game.Effects.Phase==3 && _game.Battle.Health>0,"overflow into rage");
         await Issue(Move.Guard);
         Require(_game.Exhausted && _game.Can(Move.Counter), "roar into exhaustion");
         await Shot("19b-Exhausted",1.8);

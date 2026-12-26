@@ -135,7 +135,9 @@ public partial class Main
                         await Press("Back", "Battle");
                         await Reload("Battle");
                     }
-                    await Issue(ChapterRoute.Turn(_game));
+                    // Limit overkill so both the flying dragon and the landed
+                    // dragon have a playable turn, including a save and reload.
+                    await Issue(enemy=="netharion" && _game.Effects.Phase<3 ? Move.Strike : ChapterRoute.Turn(_game));
                     break;
                 case Stage.Report:
                     await Press("Return", "Village", "Story", "Choice");
@@ -157,7 +159,8 @@ public partial class Main
             }
         }
         Require(_game.Known("challenge") && _game.Known("level_19") && _game.Known("dragon_win"), "boss dialogue missing");
-        Require(regions.Count == 11 && phases.SetEquals([1,2,3]), "route did not cover all regions and phases");
+        Require(regions.Count == 11 && phases.SetEquals([1,2,3]),
+            $"campaign covered {regions.Count}/11 regions and dragon phases {string.Join(',',phases)}");
         await Reload("Choice");
         var total = (Hero.Gold, Hero.Wins, Hero.Experience);
         foreach (string key in new[] { "purification", "sacrifice", "corruption" })

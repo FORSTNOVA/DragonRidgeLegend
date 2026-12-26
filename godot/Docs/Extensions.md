@@ -2,11 +2,11 @@
 
 以下路径以 `DragonRidge.exe` 所在目录为起点。在 Godot 编辑器中运行时，起点为仓库的 `godot/` 目录。把文件放好后重启游戏，打开「设置 → 模组与音轨」核对生效的包、覆盖顺序和音轨。
 
-[English quick start](QuickStart.en.md) · [Lua、自定义主线与首领](TideMod.md) · [剧情图与战技参考](StorySkills.md) · [最小可玩模组](StorySkills.md#最小可玩包)
+[English quick start](QuickStart.en.md) · [JavaScript、原生插件与特殊首领](CinderMod.md) · [Lua、自定义主线与首领](TideMod.md) · [剧情图与战技参考](StorySkills.md) · [最小可玩模组](StorySkills.md#最小可玩包)
 
 ## 从原版继续
 
-导入对应内置主线。启用 `mainStory` 后，请先移出自定义主线包并重启。仅添加战技、Lua 或首领机制的包可以继续使用原版导入。
+导入对应内置主线。启用 `mainStory` 后，请先移出自定义主线包并重启。仅添加战技、脚本、原生插件或首领机制的包可以继续使用原版导入。
 
 1. 在标题按 **L** 打开「存档柜」，切换到「正常旅程」，按 **I** 选择「导入原版」。安装数据模组后，预览中会显示本次写入的档案标识。原档用到自定义物品或敌人时，请先安装相应模组。
 2. 桌面版选择 Electron 用户目录的 `Saves/Slot_0/save.json` 至 `Saves/Slot_4/save.json`，或 `Saves/AutoSave/save.json`。Windows 可检查 `%APPDATA%\dragon-ridge-legend\Saves` 与 `%APPDATA%\龙脊传说\Saves`。主档损坏时可手动选择 `save.json.bak`。槽位旁的 `metadata.json` 只有摘要，不能用于接续。
@@ -50,6 +50,8 @@ Mods/
 
 ### 潮钟之誓
 
+把 [CinderMod](CinderMod/mod.manifest.json) 复制到 `Mods`，新建「旅途」可体验三种特殊首领和四个结局。可选的 [ForgePlugin](ForgePlugin/mod.manifest.json) 提供原生事件示例。详见[余烬铸坊指南](CinderMod.md)。一次只启用一套自定义主线。
+
 将 [TideMod](TideMod/mod.manifest.json) 整包复制到 `Mods`，重启后新建「旅途」。第一项承诺会改变森林守钟人的招式和结局。战斗按 **B** 查看阶段表。这个主线包从开局到三个结局都由模组定义，使用独立存档。可分别启用 [Lua 事件](TideMod.md#lua-54)、[主线图](TideMod.md#自定义主线) 或 [首领行动表](TideMod.md#bossconfigjson)。
 
 ### 渡灯人
@@ -73,7 +75,7 @@ Mods/
 - 扩展 `WeaponConfig`、`ArmorConfig` 时，指定唯一行 ID、装备 `key`、名称与描述键、价格、等阶和属性。把行 ID 放入商店池并在中文表提供词条。高于英雄之刃的武器也可使用，剧情需要时可以重新购买英雄之刃。
 - 扩展 `EnemyTemplateConfig` 时列全名称、生命、攻防、经验、金币区间、已支持的特技、首领标记和简介。可选闪避率。用 `spriteKey` 指定已有敌人图，或提供 `assets/images/enemies/行ID.png`。把新敌人加入 `EnemyPoolConfig` 的阵型。攻击类型可用 `melee`、`ranged` 或 `magic`。
 - 中文和英文词条可以跨包引用，按最终生效的键解析。新增的 `LocalText_zh-CN` 词条要有数据行引用，`LocalText_en` 需要同键的中文原文。只提供中文时也可以在词典中查到。
-- 0.10 起会执行清单 `luaScripts` 在包内 `lua/` 下指定的脚本。请只使用可信模组。Lua 不开放文件、网络、系统和原生插件接口。JavaScript 和网页标记不执行。未映射字段的更改、未知 ID、越界路径和无效数值会报错。
+- 仅安装信任的脚本和插件。`luaScripts` 与 `jsScripts` 分别从 `lua/` 和 `js/` 读取源码，不提供浏览器和 Node 接口。`nativePlugins` 从 `native/` 加载 Windows x64 DLL，必须逐次授权，拥有当前用户权限。网页标记不会执行。未映射字段的更改、未知 ID、越界路径和无效数值会报错。
 
 ### 清单和数据
 
@@ -154,7 +156,7 @@ Mods/
 - `HeroConfig` 支持初始等级、姓名键与基础防御。开局等级不超过 20 或设定上限中的较小值。`GameParams.maxLevel` 可设为 1 至 99。已导入的超等级旅程按导入规则继续。可设置升级加成、随等级调整敌方属性、战败损失的比例与上限。未修改战败参数时仍按原旅程规则失去随身金币。
 - `AchievementConfig` 可改或新增成就、设置隐藏状态。16 种条件涵盖击杀、等级、金币、战技、连击、残血、物品、首领、区域、考核、属性、好感、剧情与结局。`AchievementReward` 可发金币、药水、装备或称号。`TitleConfig` 中的称号可由等级表或成就奖励引用。
 - `GameParams.autoSaveIntervalMs` 范围为 1,000 至 86,400,000 毫秒。剧情、城镇、战斗和战报中可定时保存。暂停菜单和预览不会推进计时。动作结算自动保存仍保留。
-- 生效的进度数据变更后，自动档、手动档和成就画廊一起切换到带标识的文件名。标识取合并后数据 SHA-256 的前 16 个十六进制字符。更换脚本内容、主线或首领机制会更换标识。只换图像、音轨、演出视频或英文词条不拆分存档。旧模组未修改的新增元数据不参与标识计算。
+- 生效的进度数据变更后，自动档、手动档和成就画廊一起切换到带标识的文件名。标识取合并后数据 SHA-256 的前 16 个十六进制字符。更换脚本内容、DLL 二进制、主线或首领机制会更换标识。只换图像、音轨、演出视频或英文词条不拆分存档。旧模组未修改的新增元数据不参与标识计算。
 
 ### 图像、战技声音和视频
 

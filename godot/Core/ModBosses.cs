@@ -20,10 +20,34 @@ public static partial class Mods
         foreach (var row in entries.Values.Where(e=>e.Table=="BossConfig"))
         {
             string origin=row.Origin;
-            var config=Fields(row,"phases","guardKey","moves");
+            var config=Fields(row,"phases","guardKey","moves","mechanic","trustFlag");
             if (!index.TryGetValue(row.Id,out int enemy) || !(bool)foes[enemy]!["Boss"]! || groups.Contains(enemy))
                 throw new InvalidDataException($"Expected a solo boss in {origin}.");
             int hp=(int)foes[enemy]!["Hp"]!;
+            int Guard(string key)
+            {
+                if (!index.TryGetValue(key,out int guard) || (bool)foes[guard]!["Boss"]!)
+                    throw new InvalidDataException($"Expected a non-boss guardKey {key} in {origin}.");
+                return guard;
+            }
+            if (config.ContainsKey("mechanic"))
+            {
+                string kind=Identifier(config["mechanic"],origin+".mechanic");
+                if (config.ContainsKey("moves") || config.ContainsKey("phases"))
+                    throw new InvalidDataException($"Use either mechanic or authored moves and phases in {origin}.");
+                BossMechanic ai=kind switch
+                {
+                    "netharion" when !config.ContainsKey("trustFlag") && hp>=4 =>
+                        new(kind,Guard(config.ContainsKey("guardKey") ? Identifier(config["guardKey"],origin+".guardKey") : "fire_lizard"),""),
+                    "mordred" when !config.ContainsKey("guardKey") && hp>=2 =>
+                        new(kind,-1,config.ContainsKey("trustFlag") ? Identifier(config["trustFlag"],origin+".trustFlag") : "trusted_mordred"),
+                    _ => throw new InvalidDataException($"Invalid mechanic, HP or options for {kind} in {origin}.")
+                };
+                data["Extra"]!["Mechanics"]![row.Id]=JsonSerializer.SerializeToNode(ai);
+                continue;
+            }
+            if (config.ContainsKey("trustFlag"))
+                throw new InvalidDataException($"trustFlag requires the mordred mechanic in {origin}.");
             if (config["moves"] is not JsonObject { Count: >=1 and <=16 } moves ||
                 config["phases"] is not JsonArray { Count: >=1 and <=6 } phases)
                 throw new InvalidDataException($"Expected 1..16 moves and 1..6 phases in {origin}.");
@@ -63,7 +87,7 @@ public static partial class Mods
             {
                 string at=$"{origin}.phases[{i}]";
                 var phase=Section(phases[i],at,"nameKey","hintKey","hpPercent","order","barrier","guards","reinforcements",
-                    "attackPercent","armor","action");
+                    "attackPercent","armor","action","rules");
                 int percent=Required(phase,"hpPercent",at,1,100);
                 int threshold=hp*percent/100;
                 if (i==0 && percent!=100 || percent>=previous || threshold<1 || threshold>=lastHp)
@@ -81,21 +105,39 @@ public static partial class Mods
                 int reinforcements=Amount(phase,"reinforcements",at,0,6);
                 if (keys.Any(k=>skills[k].Summon>0)!=(reinforcements>0))
                     throw new InvalidDataException($"A summon move and its reinforcements budget must both be present in {at}.");
+                PhaseRules? rules=null;
+                if (phase.ContainsKey("rules"))
+                {
+                    string name=at+".rules";
+                    var spec=Section(phase["rules"],name,"carryDamage","cleanse","entryCostPercent","attackStepPercent","armorStep","collapseTurn");
+                    bool Option(string key) => spec.ContainsKey(key) && spec[key] switch
+                    {
+                        JsonValue value when value.TryGetValue<bool>(out var flag) => flag,
+                        _ => throw new InvalidDataException($"Expected a boolean at {name}.{key}.")
+                    };
+                    rules=new(Option("carryDamage"),Option("cleanse"),Amount(spec,"entryCostPercent",name,0,99),
+                        Amount(spec,"attackStepPercent",name,0,100),Amount(spec,"armorStep",name,-5000,5000),Amount(spec,"collapseTurn",name,0,99));
+                    if (i==0 && rules.CarryDamage)
+                        throw new InvalidDataException($"Only later phases can carryDamage at {name}.");
+                    if (rules.CollapseTurn!=0 && i!=phases.Count-1)
+                        throw new InvalidDataException($"Only the last phase can have a collapseTurn at {name}.");
+                }
                 sequence.Add(new BossPhase(Label(phase,"nameKey",at,12),Label(phase,"hintKey",at,38),percent,
                     Amount(phase,"barrier",at,0,50000),Amount(phase,"guards",at,0,3),reinforcements,
-                    Amount(phase,"attackPercent",at,1,300,100),Amount(phase,"armor",at,-5000,5000),keys,Action(phase,at)));
+                    Amount(phase,"attackPercent",at,1,300,100),Amount(phase,"armor",at,-5000,5000),keys,Action(phase,at),rules));
             }
             if (used.Count!=skills.Count)
                 throw new InvalidDataException($"Unused moves in {origin}: {string.Join(", ",skills.Keys.Except(used))}.");
             bool escorts=sequence.Any(p=>p.Guards+p.Reinforcements>0);
             if (escorts!=config.ContainsKey("guardKey"))
                 throw new InvalidDataException($"Supply guardKey exactly when a phase has guards or reinforcements in {origin}.");
-            int guard=-1;
-            if (escorts)
+            int guard=escorts ? Guard(Identifier(config["guardKey"],origin+".guardKey")) : -1;
+            for (int i=0;i<sequence.Count;i++)
             {
-                string key=Identifier(config["guardKey"],origin+".guardKey");
-                if (!index.TryGetValue(key,out guard) || (bool)foes[guard]!["Boss"]!)
-                    throw new InvalidDataException($"Expected a non-boss guardKey {key} in {origin}.");
+                var phase=sequence[i];
+                int floor=i+1<sequence.Count ? sequence[i+1].HpPercent : 0;
+                if (phase.Rules is { } rules && hp*phase.HpPercent/100-hp*rules.EntryCostPercent/100<=hp*floor/100)
+                    throw new InvalidDataException($"entryCostPercent must leave HP above the next threshold in {origin}.phases[{i}].");
             }
             profiles.Add(row.Id,JsonSerializer.SerializeToNode(new BossProfile(guard,sequence.ToArray(),skills)));
         }

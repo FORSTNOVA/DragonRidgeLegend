@@ -76,7 +76,7 @@ public sealed partial class Adventure
     }
 
     private int UnitDefense(EnemyState unit) =>
-        unit.Wounds.Reduce(EffectiveDefense(Math.Max(0,AtSlot(unit.Slot).Defense + unit.Armor),unit.Shatter,false));
+        (int)unit.Wounds.Reduce(EffectiveDefense(Math.Max(0,AtSlot(unit.Slot).Defense + unit.Armor),unit.Shatter,false));
 
     public EnemyView[] FormationViews() =>
         Line.Others.Append(CaptureEnemy(Line.Lead)).OrderBy(u => u.Slot)

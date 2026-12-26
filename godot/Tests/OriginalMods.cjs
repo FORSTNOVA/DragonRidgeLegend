@@ -271,6 +271,42 @@ async function check(){
         assert.equal(cfg.get("tide_title"),label);
     }
     console.log("PASS original ModManager Lua source collection, both stock story IDs and TideMod translations");
+    // The original loader understands the data side of the new examples.
+    // Only the Godot host executes jsScripts and nativePlugins.
+    const example=(name,file)=>JSON.parse(fs.readFileSync(path.resolve(dir,"..",name,file),"utf8"));
+    window.gameAPI.listMods=async()=>["CinderMod","ForgePlugin"].map(name=>({
+        name,manifest:example(name,"mod.manifest.json")
+    }));
+    window.gameAPI.getModConfig=async(name,file)=>{
+        assert.equal(name,"CinderMod");
+        return example(name,path.join("config",file));
+    };
+    await mods.init();
+    assert.equal(mods.mods.length,2);
+    await mods.loadLuaScripts();
+    assert.equal(mods.activeLuaScripts.length,0);
+    cfg.configs=await mods.applyOverrides(baseline);
+    await engine.loadAll();
+    const door=engine.startStory("story_prologue");
+    assert.equal(door.textKey,"ember_opening");
+    const fire=engine.advance(door.next);
+    assert.equal(fire.choices.length,3);
+    for(const [choice,key] of ["kiln_drake","oath_sentry","ember_core"].entries()){
+        const node=engine.advance(fire.choices[choice].next);
+        assert.equal(node.enemyKey,key);
+        assert.equal(battle.startScriptedBattle(key).hp,cfg.getById("EnemyTemplateConfig",key).hp);
+    }
+    for (const [language,label] of [["zh-CN","余烬铸坊"],["en","The Ember Forge"]]){
+        cfg.locale=language;
+        await cfg.loadLocText();
+        assert.equal(cfg.get("ember_title"),label);
+    }
+    const strike=cfg.getById("SkillConfig","skill_power_strike");
+    assert.equal(strike.targetTag,"aoe");
+    assert.equal(strike.unlockLevel,"1");
+    assert.ok(cfg.getById("SkillEffects",strike.effectKey));
+    assert.equal(cfg.getById("BossConfig","kiln_drake").guardKey,"coal_sprite");
+    console.log("PASS original loader accepted CinderMod data, three scripted enemies, both locales and a DLL-only manifest");
     await mods.init(true);
     await mods.loadLuaScripts();
     assert.equal(mods.activeLuaScripts.length,0);

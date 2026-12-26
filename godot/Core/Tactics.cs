@@ -34,7 +34,7 @@ public sealed partial class Adventure
     {
         if (!CanPeek) throw new InvalidOperationException("Tactical forecast unavailable.");
         // Replay the complete turn on a copy, including both saved random number streams.
-        var preview = new Adventure(Data, Documents.Copy(S));
+        var preview = new Adventure(Data, Documents.Copy(S)) { _preview=true };
         bool stunned = preview.Can(Move.Recover);
         preview.Act(stunned ? Move.Recover : Move.Guard);
         string result = preview.S.Report?.Outcome switch

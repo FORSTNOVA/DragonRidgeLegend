@@ -37,9 +37,10 @@ static class DragonCases
 
         var sweep = Load();
         var wheel = sweep.Act(Move.Wheel);
-        check(wheel.Damage > 0 && wheel.Splash >= 35 && sweep.Effects.Fallen.Count == guardCount &&
+        check(wheel.Damage >= remaining && wheel.Splash >= 35 && sweep.S.Report?.Outcome==Outcome.Victory &&
+            sweep.Effects.Fallen.Select(i=>sweep.Data.Foes[i].Key).SequenceEqual(Enumerable.Repeat("fire_lizard",guardCount).Append("netharion")) &&
             sweep.Effects.Phase == 3 && !sweep.Escorted && sweep.Effects.Bleed == 0,
-            "wheel hits all lizards, forces landing and clears dragon debuffs");
+            "wheel kills every guard and carries lethal damage through the landing exactly once");
         // Increase enemy HP in a test pack to stay airborne. The same targets must
         // carry their own bleed and shatter through the next saved turn.
         int id = Array.FindIndex(run.Data.Foes, m => m.Key == "fire_lizard");
@@ -134,8 +135,17 @@ static class DragonCases
         check(tick.Burn == solo.MaxHealth/20 && tick == copy.Act(Move.Guard) && solo.Dragon.Burn == 2,
             "burn and back-rank barrage after reloading");
         solo.S.Seed = 700; // Land the transition hit instead of rolling a dodge.
+        var overkill=Reload(solo);
+        var finish=overkill.Act(Move.Strike);
+        check(solo.Battle.Health>finish.Damage && solo.Battle.Health<=finish.Damage+solo.Foe.Hp*5/100 &&
+            overkill.S.Report?.Outcome==Outcome.Victory,"the 5% landing cost can end the fight");
+        // Also exercise a nonlethal landing from the top of phase two.
+        solo.Battle.Health=solo.Foe.Hp/2;
+        int beforeLanding=solo.Battle.Health;
         var landing = solo.Act(Move.Strike);
-        check(landing.Damage > 0 && solo.Battle.Intent==Intent.Roar,"final roar");
+        check(landing.Damage>0 && solo.S.Stage==Stage.Battle && solo.Battle.Intent==Intent.Roar &&
+            solo.Battle.Health==beforeLanding-landing.Damage-solo.Foe.Hp*5/100,
+            $"final roar: hp {beforeLanding}/{data.Foes.Single(e=>e.Key=="netharion").Hp}, damage {landing.Damage}, stage {solo.S.Stage}");
         solo.Act(Move.Guard);
         check(solo.Exhausted && solo.EnemyDefense == solo.Foe.Defense/2 &&
             solo.StrikePreview(0) >= (solo.AttackNow-solo.EnemyDefense)*3/2,"exhaustion vulnerability");
@@ -167,17 +177,32 @@ static class DragonCases
         backline.Act(Move.Guard);
         check(backline.MarksOn("hero")==1, "back row escaped second breath");
 
-        flying.Assist("silverwing");
+        var fullForce=Reload(flying);
+        fullForce.Assist("silverwing");
+        fullForce.Assist("lina");
+        check(fullForce.S.Report?.Outcome==Outcome.Victory && fullForce.Effects.Fallen.Count==3,
+            "lethal overflow settles once after both solo wave guards");
+        // A stronger template leaves time for both rows and the final roar
+        // after all six companions' offensive bonuses.
+        var tougher=data.Foes.ToArray();
+        int flightId=flying.Battle.Monster;
+        tougher[flightId]=tougher[flightId] with { Hp=260 };
+        flying.Save(path);
+        flying=Adventure.Load(data with { Foes=tougher },path);
+        flying.Battle.Health=flying.Foe.Hp;
+        var opener=flying.Assist("elena");
+        check(flying.Foe.Key=="fire_lizard",$"reach second wave damage={opener.Damage}, attack={flying.Attack}");
         flying.Assist("lina");
-        check(flying.Battle.Intent==Intent.FallingFire, "squad reached the fire phase");
+        check(flying.S.Stage==Stage.Battle && flying.Battle.Intent==Intent.FallingFire,$"squad reached the fire phase hit={opener.Damage}, stage={flying.S.Stage}");
         flying.Act(Move.Guard);
         check(flying.Battle.Intent==Intent.Barrage,"back row under fire");
         flying.Shift("hero");
         int back=flying.Team.Allies.Count(p=>p.Value.Hp>0 && !flying.InFront(p.Key))+1;
         var volley=flying.Act(Move.Guard);
         check(volley.Victims==back && back>1 && volley.Target=="hero","all living rear units targeted after switching");
-        flying.Act(Move.Strike);
-        check(flying.Battle.Intent==Intent.Roar,"squad final roar");
+        int airHp=flying.Battle.Health;
+        var hit=flying.Act(Move.Strike);
+        check(flying.S.Stage==Stage.Battle && flying.Battle.Intent==Intent.Roar,$"squad final roar hp={airHp}, hit={hit.Damage}, stage={flying.S.Stage}");
         flying.S.Health=10;
         check(flying.TargetKey != "hero" && flying.Team.Allies[flying.TargetKey].Hp == flying.Team.Allies.Values.Max(x=>x.Hp),
             "roar selects highest life");

@@ -24,6 +24,16 @@ public partial class Main
                 _shots = Path.GetFullPath(capture["--capture=".Length..]);
                 Directory.CreateDirectory(_shots);
             }
+            if (_pendingPlugin is { } request)
+            {
+                Require(_testPack && request.Id=="ForgePlugin/native/Forge.dll" &&
+                    OS.GetCmdlineUserArgs().Contains("--test-forge-sha256="+request.Sha256),"Test DLL not explicitly approved");
+                await Frame();
+                Require(!_keys.ContainsKey(Key.Enter) && _keys[Key.Escape]==_buttons["Exit"],"consent keys");
+                await Capture("ForgeConsent");
+                await Shortcut(Key.Y,"Title");
+                GD.Print("DRL_PLUGIN_CONSENT_PASS");
+            }
             _record = OS.GetCmdlineUserArgs().Contains("--record-route");
             const string transferFlag = "--transfer-test=";
             var input = OS.GetCmdlineUserArgs().SingleOrDefault(arg => arg.StartsWith(transferFlag, StringComparison.Ordinal));
@@ -41,6 +51,10 @@ public partial class Main
             }
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--original-mod-test")) await CheckOriginalMod();
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--inline-test")) await CheckInlineStory();
+            else if (_testPack && OS.GetCmdlineUserArgs().Contains("--cinder-test")) await CheckCinder(0);
+            else if (_testPack && OS.GetCmdlineUserArgs().Contains("--sentry-test")) await CheckCinder(1);
+            else if (_testPack && OS.GetCmdlineUserArgs().Contains("--furnace-test")) await CheckCinder(2);
+            else if (_testPack && OS.GetCmdlineUserArgs().Contains("--cinder-fault-test")) await CheckCinder(0,true);
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--tide-test")) await CheckTide(false);
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--tide-fault-test")) await CheckTide(true);
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--beacon-test")) await CheckBeacon();

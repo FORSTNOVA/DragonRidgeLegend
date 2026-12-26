@@ -72,7 +72,7 @@ end)
 
 ### 事件与上下文
 
-通用字段为 `event level hp maxHp gold potions wins kills week cycle classic region town quest flags party vars seed`。`flags` 按键列出成立的条件，`party` 以同伴 ID 为键，值为 `front` 或 `back`。战斗期间另有 `enemyKey templateKey enemyHp enemyMaxHp energy round shield poison burn erosion afraid stun heroFront partyHp phase guards`。旧版敌人 ID 保存在 `templateKey`，剧情战中的黑骑士和魔龙在 `enemyKey` 使用对应的战斗名。自定义首领还有 `phaseTurn barrier reinforcements`。
+通用字段为 `event preview level hp maxHp gold potions wins kills week cycle classic region town quest flags party vars seed`。`flags` 按键列出成立的条件，`party` 以同伴 ID 为键，值为 `front` 或 `back`。战斗期间另有 `enemyKey templateKey enemyHp enemyMaxHp energy round shield poison burn erosion afraid stun heroFront partyHp phase guards`。旧版敌人 ID 保存在 `templateKey`，剧情战中的黑骑士和魔龙在 `enemyKey` 使用对应的战斗名。`preview` 标识战术预演，副本运行完毕后丢弃。特殊首领另有 `mechanic phaseTurn`，行动表首领还有 `barrier reinforcements`。
 
 | 事件 | 时机与字段 |
 | --- | --- |
@@ -97,14 +97,14 @@ end)
 | `drl.energy(n)` | 调整当前能量，幅度不超过能量上限。仅可在开战、进入阶段、预告和回合开始时使用。 |
 | `drl.intent("wave")` | 仅可在 `onBossTurn` 选择本阶段 `order` 中列出的招式。 |
 
-每包按清单指定脚本，合计最多 32 个。每个脚本为 1 至 65536 字节的 UTF-8 文本。标识符限 1 至 96 个英文字母、数字、下划线或连字符。每次执行的 Lua 状态限 4 MiB，指令钩子每 100000 条虚拟机指令触发超限错误，每次最多输出 128 条声明或指令。序列化上下文最多 131072 个字符。
+全部启用包的 Lua、JavaScript 和原生插件合计最多 32 个文件。每个 Lua 脚本为 1 至 65536 字节的 UTF-8 文本。标识符限 1 至 96 个英文字母、数字、下划线或连字符。每次执行的 Lua 状态限 4 MiB，指令钩子每 100000 条虚拟机指令触发超限错误，每次最多输出 128 条声明或指令。序列化上下文最多 131072 个字符。
 
 脚本可用 `assert error ipairs pairs next select tonumber tostring type _VERSION`，以及以下库函数。
 
 - `math` 提供 `abs floor ceil min max sqrt fmod tointeger pi random`。
 - `string` 提供 `byte char len sub find upper lower reverse`。查找使用字面量，含模式字符时传 `true` 作为第四参。
 - `table` 提供 `insert remove concat`。`utf8` 提供 `char len codepoint codes offset`。
-- 不公开文件、网络、操作系统、调试器、模块加载、动态代码加载或 .NET 对象。不加载 Lua 字节码、JavaScript 和原生插件。这些限制不能替代对模组来源的审核。
+- 不公开文件、网络、操作系统、调试器、模块加载、动态代码加载或 .NET 对象。Lua 环境不执行字节码，其他类型的扩展见 [JavaScript 与原生插件](CinderMod.md)。这些限制不能替代对模组来源的审核。
 
 ## BossConfig.json
 
@@ -121,7 +121,7 @@ end)
 
 `target` 可选 `hero`（英雄）、`melee`（优先前排低体质）、`ranged`（优先后排低生命）、`highestHp`（当前生命最高）、`falling`（原版陨火的分排随机选敌）、`front`、`back` 或 `all`（整排或全体）。整排目标为空时遵循原版龙息规则，目标为英雄。选敌预告会反映换位。
 
-护盾先吸收伤害。到达下一阈值立即换阶段，超出的伤害不跨阶段，当前反击停止，按新阶段重新部署随从。回复和吸血不能超过当前阶段起始生命。召唤招式和阶段的增援额度要配套，场上同时至多三名随从，刚召来的随从从下一回合行动。查看预判、读档或回看剧情不会重复执行阶段动作。
+护盾先吸收伤害。到达下一阈值立即换阶段，超出的伤害默认不跨阶段，可通过[自定义阶段规则](CinderMod.md#自定义阶段规则)开启余伤，当前反击停止，按新阶段重新部署随从。回复和吸血不能超过当前阶段起始生命。召唤招式和阶段的增援额度要配套，场上同时至多三名随从，刚召来的随从从下一回合行动。查看预判、读档或回看剧情不会重复执行阶段动作。
 
 完整数据见 [BossConfig.json](TideMod/config/BossConfig.json) 和 [敌人模板](TideMod/config/EnemyTemplateConfig.json)。招式与阶段的 `nameKey` 和 `hintKey` 要同时准备[中文](TideMod/config/LocalText_zh-CN.json)和[英文](TideMod/config/LocalText_en.json)词条才能双语显示。
 
@@ -135,6 +135,6 @@ To return to the built-in story, close the game, move the mod out of `Mods` and 
 
 - Declare one campaign in [the manifest](TideMod/mod.manifest.json). `mainStory` names an unconditional, non-repeating `game_start` row in your package. Complete rows can reuse original story IDs. See the [opening](TideMod/config/Story_Prophecy.json) for a world-event wait and the [forest](TideMod/config/Story_Forest.json) for the battle, choice and endings. An `end` can link to another story. An `ending` records one of up to six conclusions. Quest links are visible in the journal.
 - List UTF-8 text files under `luaScripts` relative to `lua/`. See [bell.lua](TideMod/lua/bell.lua). Declare `drl.var` and `drl.define` at the top level, use `drl.set` and `drl.run` inside callbacks. The example above grants three gold on a new run, then one gold per three wins. Named handlers take a JSON string followed by the context table. Functions registered directly receive the table. The event and field tables above use the actual API names.
-- Each event gets a fresh Lua state. Persist integers in `ctx.vars` through `drl.set` and share story flags through actions. The script random stream is saved separately. Scripts are limited to 32 files, 64 KiB each, 4 MiB per Lua state, 100,000 VM instructions and 128 operations per call. Only the listed libraries are exposed. Use trusted sources. A script fault stops play before autosave. Scroll through the diagnostic or select the text to copy it.
-- [BossConfig](TideMod/config/BossConfig.json) and Lua also work without a campaign override. Use a solo boss from `EnemyTemplateConfig` or `EnemyConfig`. Give it 1–6 phases with distinct descending HP thresholds starting at 100%, and 1–16 moves. The move order cycles. `onBossTurn` may select any move in the current phase’s order. A phase transition stops retaliation, resets the guard line and caps damage at the threshold. At most three guards can fight at a time. The preview is saved with the battle.
+- Each event gets a fresh Lua state. Persist integers in `ctx.vars` through `drl.set` and share story flags through actions. The script random stream is saved separately. All packs together may load up to 32 Lua, JavaScript and native files. Lua is limited to 64 KiB per file, 4 MiB per Lua state, 100,000 VM instructions and 128 operations per call. Only the listed libraries are exposed. Use trusted sources. A script fault stops play before autosave. Scroll through the diagnostic or select the text to copy it.
+- [BossConfig](TideMod/config/BossConfig.json) and Lua also work without a campaign override. Use a solo boss from `EnemyTemplateConfig` or `EnemyConfig`. Give it 1–6 phases with distinct descending HP thresholds starting at 100%, and 1–16 moves. The move order cycles. `onBossTurn` may select any move in the current phase’s order. A phase transition stops retaliation, resets the guard line and caps damage at the threshold by default. See [CinderMod](CinderMod.md#english-quick-tour) for overflow, special mechanics and other scripting languages. At most three guards can fight at a time. The preview is saved with the battle.
 - To run only these tests from the source project after setting up Godot .NET, use `dotnet run --project Tests/Forest.Tests.csproj -- --scripts`. Run `.\Tools\TestPacks.ps1` after building the editor project for bilingual viewport tests, including an intentional script failure that checks the previous save byte for byte.

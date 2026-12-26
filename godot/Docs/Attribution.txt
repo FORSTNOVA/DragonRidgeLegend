@@ -1,4 +1,4 @@
-龙脊传说 · 龙之契约     Dragon Ridge Legend    0.10.0
+龙脊传说 · 龙之契约     Dragon Ridge Legend    0.11.0
 
 原项目 https://github.com/huang1huang/DragonRidgeLegend
 快照 79907236f44f0f2c309e9e80a44cf35a7af241a3
@@ -7,6 +7,10 @@
 本次移植补写了居民回忆的第二句、雷纳德的问候与部分路线衔接对白。归途篇沿用原版六种终局文本，并加入誓愿与归隐的可玩入口。Godot 版的运行时、界面、背景与人物图集单独制作。
 织梦篇沿用原版已有的英文词条，补译内置剧情和界面。「渡灯人」和「风的试炼」为本次移植编写的双语模组示例。
 潮汐篇的《潮钟之誓》为自定义主线、Lua 和首领机制编写，使用游戏已有的角色和环境图集。
+烬誓篇新增原创双语模组《余烬铸坊》和原生示例 ForgePlugin。
+JavaScript 使用 Jint 4.18.2（BSD-2-Clause）与 Acornima 1.9.1（BSD-3-Clause）。
+https://github.com/sebastienros/jint 和 https://github.com/adams85/acornima
+许可见 Jint.txt 和 Acornima.txt。
 脚本由 KeraLua 1.4.11 调用 Lua 5.4.9 运行。许可证随包提供，见 KeraLua.txt 和 Lua.txt。
 https://github.com/NLua/KeraLua
 https://www.lua.org/ftp/lua-5.4.9.tar.gz

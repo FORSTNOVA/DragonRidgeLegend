@@ -18,8 +18,8 @@ public sealed class ArtTimers
 public sealed class Wounds
 {
     public Dictionary<string,TimedArt> Marks { get; set; }=[];
-    internal int Reduce(int defense)=>Marks.TryGetValue("shatter",out var mark)
-        ? (int)(defense*(1-mark.Value)) : defense;
+    internal double Reduce(double defense)=>Marks.TryGetValue("shatter",out var mark)
+        ? Math.Floor(defense*(1-mark.Value)) : defense;
 }
 
 public sealed partial class Adventure

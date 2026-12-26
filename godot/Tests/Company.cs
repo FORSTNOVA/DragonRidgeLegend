@@ -308,10 +308,12 @@ static class Company
                         summons = true;
                         var area = run.Assist("lina");
                         check(area.Splash > 0 && run.Effects.Fallen.Count == 2 && run.Foe.Key == "netharion" &&
-                            run.Team.Allies["silverwing"].Cooldown > 0, "two summons cleared before descent");
+                            run.Team.Allies["elena"].Cooldown > 0, "two summons cleared before descent");
                     }
-                    else if (run.Foe.Key == "netharion" && run.Effects.Phase == 1) run.Assist("silverwing");
+                    else if (run.Foe.Key == "netharion" && run.Effects.Phase == 1) run.Assist("elena");
                     else ChapterRoute.Step(run,0);
+                    if (run.S.Report is { } report && data.Foes[report.Monster].Key=="netharion")
+                        phases.Add(run.Effects.Phase);
                 }
             }
             check(run.S.Stage == Stage.Choice && phases.SetEquals([1,2,3]) && summons, $"party summit {seed}");

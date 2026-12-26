@@ -17,6 +17,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Original save format changed' }
         node Tests/WebSave.cjs
         if ($LASTEXITCODE -ne 0) { throw 'Browser export failed' }
+        node Tests/OriginalBoss.cjs
+        if ($LASTEXITCODE -ne 0) { throw 'Original boss mechanics changed' }
         node Tests/OriginalMods.cjs
         if ($LASTEXITCODE -ne 0) { throw 'Original ModManager rejected included mod' }
         node Tools/Synth.cjs --check
@@ -26,6 +28,9 @@ try {
         dotnet run --project Tests\Forest.Tests.csproj -c Release -- --mod-fields
         if ($LASTEXITCODE -ne 0) { throw 'Mod field comparison failed' }
     }
+    & "$PSScriptRoot\BuildPlugins.ps1" -TestFixtures
+    dotnet run --project Tests\Forest.Tests.csproj -- --plugins "$root\.local\native"
+    if ($LASTEXITCODE -ne 0) { throw 'Native plugin tests failed' }
     dotnet build DragonRidge.csproj --verbosity quiet
     if ($LASTEXITCODE -ne 0) { throw 'C# build failed' }
     dotnet run --project Tests\Forest.Tests.csproj
@@ -36,7 +41,10 @@ try {
         $result = & $godot --headless --verbose --quit-after 14000 @EngineArgs -- --forest-test @Flags 2>&1
         $exitCode = $LASTEXITCODE
         $result | Select-String -Pattern 'DRL_.*PASS|DRL_CLIP |DRL_FAIL|ERROR:|WARNING:'
-        if ($exitCode -ne 0 -or ($result -match 'ERROR:|WARNING:|DRL_FAIL|Leaked instance|resources still in use')) { throw "Godot $Name walkthrough failed" }
+        if ($exitCode -ne 0 -or ($result -match 'ERROR:|WARNING:|DRL_FAIL|Leaked instance|resources still in use')) {
+            $result | Select-String -Pattern 'DRL_FAIL|^ERROR:|^WARNING:' -Context 0,12
+            throw "Godot $Name walkthrough failed"
+        }
         foreach ($pass in @('DRL_PASS') + $Markers) {
             if (!($result -match $pass)) { throw "$Name walkthrough did not complete $pass" }
         }

@@ -105,9 +105,11 @@ public partial class Main
         await Hold(.7);
         await SceneShot("dragon_intro", "29-DragonTalk", 3.4);
         await BattleShot("netharion", "30-Dragon", 2.4);
-        await Issue(ChapterRoute.Turn(_game));
+        await Issue(Move.Wheel);
         await BattleShot("fire_lizard", "31-Summons", 1.5);
-        await Seek(() => Hero.Stage == Stage.Battle && _game.Foe.Key == "netharion" && _game.Effects.Phase == 3, "rage");
+        await Seek(() => Hero.Stage == Stage.Battle && _game.DragonDuel && _game.Effects.Phase==2, "flight");
+        await Issue(Move.Strike);
+        Require(Hero.Stage==Stage.Battle && _game.Effects.Phase==3, "dragon did not land alive");
         await Shot("32-Rage", 1.7);
         await Issue(ChapterRoute.Turn(_game));
         await Seek(() => Hero.Stage == Stage.Choice, "choice");

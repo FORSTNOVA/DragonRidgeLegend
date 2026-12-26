@@ -8,67 +8,96 @@ using System.Text.Json;
 
 namespace DragonRidge;
 
-public sealed record LuaSource(string Id,string Code);
-
-internal sealed class LuaModule(LuaSource file)
+public sealed record ScriptSource(string Id,string Code)
 {
-    internal string Id => file.Id;
+    internal static ScriptSource Read(string id,string full,string language)
+    {
+        using var input=File.OpenRead(full);
+        if (input.Length is 0 or >65536)
+            throw new InvalidDataException($"Expected 1 to 65536 bytes of {language} source in {full}.");
+        byte[] bytes=new byte[input.Length];
+        input.ReadExactly(bytes);
+        string code;
+        try { code=new UTF8Encoding(false,true).GetString(bytes); }
+        catch (DecoderFallbackException e) { throw new InvalidDataException($"Expected UTF-8 {language} text in {full}.",e); }
+        code=code.TrimStart('\uFEFF').ReplaceLineEndings("\n");
+        if (code.Contains('\0')) throw new InvalidDataException($"{language} requires text, found a null byte in {full}.");
+        return new(id,code);
+    }
+}
+
+internal sealed class ScriptModule
+{
+    internal string Id { get; }
     internal HashSet<string> Hooks { get; } = [];
     internal Dictionary<string,string> Actions { get; } = [];
     internal Dictionary<string,int> Variables { get; } = [];
     internal string Slot(string name) => Id+"/"+name;
+    private readonly Func<string,Dictionary<string,object>,List<ScriptEntry>> _run;
 
-    internal static LuaSource Read(string root,string name,string path)
+    internal ScriptModule(ScriptSource file,Dictionary<string,NativePlugin> plugins)
     {
-        string full=ExtensionFiles.Child(root,"lua/"+path);
-        if (new FileInfo(full).Length is 0 or >65536)
-            throw new InvalidDataException($"Expected 1 to 65536 bytes of Lua source in {full}.");
-        string code;
-        try { code=new UTF8Encoding(false,true).GetString(File.ReadAllBytes(full)); }
-        catch (DecoderFallbackException e) { throw new InvalidDataException($"Expected UTF-8 Lua text in {full}.",e); }
-        code=code.TrimStart('\uFEFF').ReplaceLineEndings("\n");
-        if (code.Contains('\0')) throw new InvalidDataException($"Lua requires text, found a null byte in {full}.");
-        return new(name+"/lua/"+path,code);
-    }
-
-    internal void Load()
-    {
-        foreach (var entry in new LuaMachine().Run(Id,file.Code,"load",[]))
+        Id=file.Id;
+        string language;
+        try
         {
-            switch (entry.Op)
+            switch (Path.GetExtension(Id).ToLowerInvariant())
             {
-                case "hook": Hooks.Add(entry.Key); break;
-                case "define": Actions.Add(entry.Key,entry.Value); break;
-                case "var": Variables.Add(entry.Key,int.Parse(entry.Value,CultureInfo.InvariantCulture)); break;
-                default: throw new InvalidDataException($"Unexpected Lua registration {entry.Op} in {Id}.");
+                case ".lua":
+                    language="Lua";
+                    _run=(hook,context)=>new LuaMachine().Run(Id,file.Code,hook,context);
+                    break;
+                case ".js":
+                    language="JavaScript";
+                    _run=new JavaScriptMachine(file).Run;
+                    break;
+                case ".dll" when plugins.TryGetValue(Id,out var plugin) && file.Code==plugin.Identity.Sha256:
+                    language="native";
+                    _run=plugin.Run;
+                    break;
+                default:
+                    throw new InvalidDataException("Unsupported script or unapproved plugin.");
             }
+            foreach (var entry in _run("load",[]))
+            {
+                switch (entry.Op)
+                {
+                    case "hook": Hooks.Add(entry.Key); break;
+                    case "define" when Actions.TryAdd(entry.Key,entry.Value): break;
+                    case "var" when Variables.TryAdd(entry.Key,int.Parse(entry.Value,CultureInfo.InvariantCulture)): break;
+                    default: throw new InvalidDataException($"Unexpected or duplicate registration {entry.Op} {entry.Key}.");
+                }
+            }
+            if (Hooks.Count==0) throw new InvalidDataException($"No {language} event handlers registered.");
         }
-        if (Hooks.Count==0) throw new ScriptFault($"Lua {Id} / load: No Lua event handlers registered.");
+        catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
+        {
+            throw new ScriptFault($"Lua {Id} / load: Cannot start Lua 5.4. {error.Message}",error);
+        }
+        catch (InvalidDataException error)
+        {
+            throw new ScriptFault($"{Id} / load — {error.Message}",error);
+        }
     }
 
-    internal List<LuaMachine.Entry> Call(string hook,Dictionary<string,object> context)
+    internal List<ScriptEntry> Call(string hook,Dictionary<string,object> context)
     {
         string json=JsonSerializer.Serialize(context);
-        if (json.Length>131072) throw new InvalidDataException($"Lua {Id} / {hook} context exceeds 128 KiB.");
+        if (json.Length>131072) throw new InvalidDataException("Event context exceeds 128 KiB.");
         context.Add("json",json);
-        return new LuaMachine().Run(Id,file.Code,hook,context);
+        return _run(hook,context);
     }
 }
 
 public sealed partial record Chapter
 {
-    internal Dictionary<string,List<LuaModule>> Subscribers { get; } = [];
+    internal Dictionary<string,List<ScriptModule>> Subscribers { get; } = [];
     internal HashSet<string> Variables { get; } = [];
-    private void BindLua()
+    private void BindScripts(Dictionary<string,NativePlugin> plugins)
     {
         foreach (var file in Extra.Scripts)
         {
-            var script=new LuaModule(file);
-            try { script.Load(); }
-            catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
-            {
-                throw new ScriptFault($"Lua {file.Id} / load: Cannot start Lua 5.4. {error.Message}",error);
-            }
+            var script=new ScriptModule(file,plugins);
             foreach (var (name,text) in script.Actions) BindActions(text,script.Id+" / "+name);
             foreach (var name in script.Variables.Keys) Variables.Add(script.Slot(name));
             foreach (var hook in script.Hooks)
@@ -80,12 +109,14 @@ public sealed partial record Chapter
     }
 }
 
-// A Lua fault identifies the script and event even when other tables are loaded.
+// A fault identifies the script and event even when other tables are loaded.
 // At runtime it stops the current command before the UI can commit its result.
 public sealed class ScriptFault(string message,Exception? cause=null) : IOException(message,cause);
 
 public sealed partial class Adventure
 {
+    private bool _preview;
+
     private string Dispatch(string name,string node="",string kind="",string item="",int price=0,
         string outcome="",int phase=0,string intent="",string[]? allowedMoves=null)
     {
@@ -93,7 +124,7 @@ public sealed partial class Adventure
         var effects=new List<Action<Adventure>>();
         long balance=S.Gold;
         string selected=intent;
-        // Lua rolls have their own serialized stream. The first event uses the
+        // Script rolls have their own serialized stream. The first event uses the
         // current campaign seed without consuming a combat or exploration roll.
         uint seed=P.Story.LuaSeed is uint saved ? saved : S.Seed;
         var flags=Data.Conditions.Keys.Where(Flag).ToDictionary(k=>k,_=>(object)true);
@@ -104,7 +135,7 @@ public sealed partial class Adventure
                 seed=NextSeed(seed);
                 var context=new Dictionary<string,object>
                 {
-                    ["event"]=name, ["level"]=S.Level, ["hp"]=S.Health, ["maxHp"]=MaxHealth,
+                    ["event"]=name, ["preview"]=_preview, ["level"]=S.Level, ["hp"]=S.Health, ["maxHp"]=MaxHealth,
                     ["gold"]=S.Gold, ["potions"]=S.Potions, ["wins"]=S.Wins, ["week"]=S.Week,
                     ["cycle"]=L.Cycle, ["classic"]=L.Classic, ["region"]=P.Region,
                     ["flags"]=flags, ["town"]=Town.Key, ["quest"]=P.Story.Quest, ["kills"]=L.Kills,
@@ -135,6 +166,12 @@ public sealed partial class Adventure
                         context["phaseTurn"]=Clock.Turn;
                         context["barrier"]=Clock.Barrier;
                         context["reinforcements"]=Clock.Reserves;
+                        context["mechanic"]="pattern";
+                    }
+                    else if (SpecialDuel)
+                    {
+                        context["phaseTurn"]=Effects.SpecialTurn;
+                        context["mechanic"]=DragonDuel ? "netharion" : "mordred";
                     }
                 }
                 if (name=="onStoryNode")

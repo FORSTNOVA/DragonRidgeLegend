@@ -1,0 +1,14 @@
+{
+  "skill_power_strike": {
+    "key": "skill_power_strike",
+    "nameKey": "skill_name_power_strike",
+    "descKey": "skill_desc_power_strike",
+    "unlockLevel": "1",
+    "cooldown": "1",
+    "category": "active",
+    "targetTag": "aoe",
+    "upgradeKey": "skill_power_strike_ii",
+    "upgradeLevel": 7,
+    "effectKey": "skill_effect_power_strike"
+  }
+}

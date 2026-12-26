@@ -36,6 +36,8 @@ public sealed class CombatState
     public int Phase { get; set; } = 1;
     public int Excess { get; set; }
     public int Frenzy { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int SpecialTurn { get; set; }
     public int EnrageAttack { get; set; }
     public bool UltimateUsed { get; set; }
     // A bit per Move, excluding the existing ultimate flag in older saves.

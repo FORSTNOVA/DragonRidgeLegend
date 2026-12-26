@@ -15,13 +15,13 @@ sealed class TestMod(string path)
     public void Use(params string[] names) =>
         Write("mod.manifest.json", System.Text.Json.JsonSerializer.Serialize(new { files = names.Select(n => n + ".json") }));
     public void Table(string name, string text) => Write("config/" + name + ".json", text);
-    public ModPack Load() => Mods.Load(Root, source, map, false);
+    public ModPack Load(NativeSession? session=null) => Mods.Load(Root, source, map, false, session);
     public void Reject(string needle, Action<bool,string> check)
     {
         try { Load(); }
         catch (Exception e) when (e is InvalidDataException or ScriptFault)
         {
-            if (e is ScriptFault) check(e.Message.Contains(".lua / load") && !e.Message.Contains(" Check "),e.Message);
+            if (e is ScriptFault) check(e.Message.Contains(" / load") && !e.Message.Contains(" Check "),e.Message);
             check(e.Message.Contains(needle,StringComparison.OrdinalIgnoreCase),e.Message);
             return;
         }

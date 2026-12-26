@@ -39,6 +39,7 @@ public partial class Main : Control
     private ShaderMaterial _silhouette = null!;
     private string _mainSave = "", _trialSave = "", _partySave = "", _save = "", _prefs = "", _view = "";
     private bool _safeMode;
+    private NativeSession _plugins = null!;
     private bool _locked, _quiet, _still, _smoke, _closing;
     private double _time;
     private string _backdrop = "Dawn";
@@ -56,7 +57,7 @@ public partial class Main : Control
     {
         string chapter = Godot.FileAccess.GetFileAsString("res://Data/Chapter.json");
         string bindings = Godot.FileAccess.GetFileAsString("res://Data/Bindings.json");
-        var pack = Mods.Load(root, chapter, bindings, _safeMode);
+        var pack = Mods.Load(root, chapter, bindings, _safeMode, _plugins);
         _data = pack.Chapter;
         _glossary = new GlossaryIndex(_english.Bind(_data.Catalog));
         if (_english.NativeEntries>0) _extensions.Add($"模组原文    {_english.NativeEntries} 条未提供英文");
@@ -106,6 +107,8 @@ public partial class Main : Control
             Path.GetDirectoryName(OS.GetExecutablePath())!;
         try
         {
+            var hostRoot=OS.HasFeature("editor") ? Path.Combine(root,".local","native") : root;
+            _plugins=new NativeSession(Path.Combine(hostRoot,"DragonRidge.PluginHost.exe"));
             _english=new EnglishBook(Godot.FileAccess.GetFileAsString("res://Data/English.json"));
             Directory.CreateDirectory(folder);
             if (_smoke)
@@ -123,12 +126,36 @@ public partial class Main : Control
             if (_smoke && OS.GetCmdlineUserArgs().Contains("--english")) English=true;
             MakeBadge();
             _bank = SoundBank.Read(Godot.FileAccess.GetFileAsString("res://Data/Synth.json"));
+        }
+        catch (Exception error) when (SaveError(error))
+        {
+            StartupError(error);
+            return;
+        }
+        StartCampaign(root,folder);
+        if (_smoke && _view!="StartupError") RunWalkthrough();
+    }
+
+    private void StartCampaign(string root,string folder)
+    {
+        try
+        {
             LoadCampaign(root);
             LoadCinematics(folder);
             if (!_safeMode && Path.Exists(Path.Combine(root, "Soundtrack"))) LoadPack(root);
             ConnectBuses();
             _native = new SynthOutput(this,_bank);
             _extensions.Insert(0,_trackStatus);
+        }
+        catch (PluginApprovalRequired request)
+        {
+            PluginConsent(request.Plugin,()=>
+            {
+                _plugins.Approve(request.Plugin);
+                _pendingPlugin=null;
+                StartCampaign(root,folder);
+            });
+            return;
         }
         catch (Exception error) when (SaveError(error))
         {
@@ -138,7 +165,6 @@ public partial class Main : Control
         ApplyMixer();
         TitleScreen();
         GD.Print("DRL_READY ", ProjectSettings.GetSetting("application/config/version").AsString(), " ", _save);
-        if (_smoke) RunWalkthrough();
     }
 
     private void StartupError(Exception error)
@@ -171,7 +197,7 @@ public partial class Main : Control
 
     private void Play(string sound)
     {
-        if (_quiet || _volumes[0] == 0 || _closing || _view == "StartupError") return;
+        if (_quiet || _volumes[0] == 0 || _closing || _view is "StartupError" or "PluginConsent") return;
         if (_view != "Listening" && sound.StartsWith("sfx_",StringComparison.Ordinal) &&
             !_soundLimit.Admit(Time.GetTicksMsec())) return;
         if (_sounds.TryGetValue(OverrideKey(sound),out var external)) external.Play();
@@ -315,7 +341,7 @@ public partial class Main : Control
         _paceBar = null;
         _view = view;
         _backdrop = backdrop;
-        if (view is not ("StartupError" or "ScriptProblem" or "Listening")) SelectSound(view, backdrop);
+        if (view is not ("StartupError" or "PluginConsent" or "ScriptProblem" or "Listening")) SelectSound(view, backdrop);
         _keys.Clear();
         _buttons.Clear();
         _page.Hide();
@@ -339,7 +365,7 @@ public partial class Main : Control
 
     public override void _Process(double delta)
     {
-        if (!_closing && _view != "StartupError")
+        if (!_closing && _view is not ("StartupError" or "PluginConsent"))
         {
             if (_native.Failure is { } error)
             {
@@ -389,7 +415,7 @@ public partial class Main : Control
             return;
         }
         if (input is not InputEventKey { Pressed: true, Echo: false } key) return;
-        if (key.Keycode == Key.F11 && _view != "StartupError") Fullscreen();
+        if (key.Keycode == Key.F11 && _view is not ("StartupError" or "PluginConsent")) Fullscreen();
         else if (_devtools && !_locked && key.Keycode == Key.Quoteleft && _view is "Village" or "Battle" or "DevConsole")
         {
             if (_view == "DevConsole") CloseConsole();

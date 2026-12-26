@@ -39,7 +39,8 @@ static class EnglishCases
             check(!string.IsNullOrWhiteSpace(result) && !EnglishBook.HasChinese(result),$"Missing English for {source}");
         }
         int builtins=phrases.Count;
-        foreach (string sample in new[]{"OriginalMod","PatrolMod","BeaconMod","TideMod"})
+        string[] samples=["OriginalMod","PatrolMod","BeaconMod","TideMod","CinderMod"];
+        foreach (string sample in samples)
         {
             string folder=Path.Combine(AppContext.BaseDirectory,sample);
             var pack=new TestMod(path+".language."+sample);
@@ -51,7 +52,8 @@ static class EnglishCases
                 using var table=JsonDocument.Parse(json);
                 Visit(table.RootElement);
             }
-            foreach (var file in Directory.EnumerateFiles(folder,"*.lua",SearchOption.AllDirectories))
+            foreach (var file in Directory.EnumerateFiles(folder,"*",SearchOption.AllDirectories)
+                .Where(f=>Path.GetExtension(f) is ".lua" or ".js"))
                 pack.Write(Path.GetRelativePath(folder,file),File.ReadAllText(file));
             var translated=new EnglishBook(english);
             translated.Bind(pack.Load().Chapter.Catalog);
@@ -135,6 +137,6 @@ static class EnglishCases
         Sentence("等我。","Wait for me.");
         Sentence("1   黄金湾","1   Golden Bay");
         Sentence("黄金湾，破甲持续 2 回合，命中 2 次（伤害 24），灼烧持续 2 回合，灼烧 5。","Golden Bay, Armor break for 2 turns, 2 hits for 24 damage, Burn for 2 turns, Burn 5.");
-        Console.WriteLine($"PASS English {builtins} chapter strings, 397 glossary entries, 4 sample packs, log clauses and native mod text");
+        Console.WriteLine($"PASS English {builtins} chapter strings, 397 glossary entries, {samples.Length} sample packs, log clauses and native mod text");
     }
 }

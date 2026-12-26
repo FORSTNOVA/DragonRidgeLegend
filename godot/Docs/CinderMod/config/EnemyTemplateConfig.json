@@ -1,0 +1,62 @@
+{
+  "kiln_drake": {
+    "nameKey": "ember_drake",
+    "storyKey": "ember_drake_lore",
+    "hp": 80,
+    "atk": 4,
+    "def": 1,
+    "xp": 20,
+    "gold": [
+      1,
+      3
+    ],
+    "boss": true,
+    "special": "0",
+    "spriteKey": "netharion"
+  },
+  "coal_sprite": {
+    "nameKey": "ember_spark",
+    "storyKey": "ember_spark_lore",
+    "hp": 5,
+    "atk": 2,
+    "def": 0,
+    "xp": 1,
+    "gold": [
+      1,
+      3
+    ],
+    "boss": false,
+    "special": "0",
+    "spriteKey": "shadow_slime"
+  },
+  "oath_sentry": {
+    "nameKey": "ember_knight",
+    "storyKey": "ember_knight_lore",
+    "hp": 62,
+    "atk": 7,
+    "def": 5,
+    "xp": 20,
+    "gold": [
+      1,
+      3
+    ],
+    "boss": true,
+    "special": "0",
+    "spriteKey": "shadow_knight"
+  },
+  "ember_core": {
+    "nameKey": "ember_millboss",
+    "storyKey": "ember_mill_lore",
+    "hp": 76,
+    "atk": 6,
+    "def": 2,
+    "xp": 20,
+    "gold": [
+      1,
+      3
+    ],
+    "boss": true,
+    "special": "0",
+    "spriteKey": "ancient_dragon_golem"
+  }
+}

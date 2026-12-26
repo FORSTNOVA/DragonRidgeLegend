@@ -1,0 +1,6 @@
+{
+  "name": "ForgePlugin",
+  "version": "1.0",
+  "priority": 60,
+  "nativePlugins": ["Forge.dll"]
+}

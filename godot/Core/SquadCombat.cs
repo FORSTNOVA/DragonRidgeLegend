@@ -26,7 +26,7 @@ public sealed partial class Adventure
     public bool HasRear => InFormation ? BackProtected : Escorted || P.Formation.Count > 0 && (Foe.Key, Data.Foes[P.Formation[0]].Key) is
         ("bandit_scout", "mountain_bandit") or ("fire_lizard", "fire_lizard");
     public Monster Rear => InFormation ? AtSlot(FirstRear.Slot) : Escorted ? EscortFoe : EnemyAt(P.Formation[0], Area);
-    private int ReserveDefense => Effects.Reserve.Reduce(EffectiveDefense(Rear.Defense,Team.ReserveShatter,false));
+    private int ReserveDefense => (int)Effects.Reserve.Reduce(EffectiveDefense(Rear.Defense,Team.ReserveShatter,false));
     public int RearHealth => InFormation ? FirstRear.Health : Escorted ? Dragon.Guards[0].Health : Rear.Hp - Team.ReserveDamage;
     public bool CanReachBack(string key) => HasRear && key is "elena" or "adrian" or "silverwing" or "alwyn";
 
@@ -69,6 +69,8 @@ public sealed partial class Adventure
                 "ranged" => Targets().OrderBy(t=>t.Front).ThenBy(t=>t.Life).First().Key,
                 _ => throw new InvalidOperationException("Invalid single-target move.")
             };
+            if (Battle.Intent == Intent.Frenzy) return "hero";
+            if (Battle.Intent == Intent.Claws) return MeleeTarget;
             if (Battle.Intent == Intent.FallingFire) return FireTarget();
             if (Battle.Intent == Intent.Roar) return Targets().MaxBy(t => t.Life).Key;
             bool ranged = Data.Extra.Aim.TryGetValue(Foe.Key,out var aim) ? aim is "ranged" or "magic" :

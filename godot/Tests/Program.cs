@@ -21,6 +21,30 @@ void Check(bool condition, string note)
     checks++;
     if (!condition) throw new Exception("FAILED: " + note);
 }
+if (args is ["--special"])
+{
+    SpecialBossCases.Verify(path,Check);
+    Console.WriteLine($"PASS {checks} special boss checks");
+    return;
+}
+if (args is ["--dragon"])
+{
+    DragonCases.Verify(chapter,path,Check);
+    Console.WriteLine($"PASS {checks} dragon checks");
+    return;
+}
+if (args is ["--tactics"])
+{
+    Tactics.Verify(chapter,path,Check);
+    Console.WriteLine($"PASS {checks} tactical checks");
+    return;
+}
+if (args is ["--plugins",var directory])
+{
+    RuntimeCases.Native(path,directory,Check);
+    Console.WriteLine($"PASS {checks} native plugin checks");
+    return;
+}
 if (args is ["--scripts"])
 {
     ScriptCases.Verify(path,Check);

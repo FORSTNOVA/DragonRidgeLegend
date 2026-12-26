@@ -108,7 +108,7 @@ public partial class Main
         await Shot("22-Dragon",2);
         await Press("Allies","CommandPanel");
         await Hold(1.1);
-        await Press("Assist_silverwing","Battle");
+        await Press("Assist_elena","Battle");
         Require(_game.HasRear && _game.Foe.Key == "fire_lizard" && _game.Effects.Phase == 2, "dragon takeoff");
         await Shot("23-Summons",1.8);
         var before = File.ReadAllBytes(_partySave);
@@ -119,14 +119,12 @@ public partial class Main
         _game.Save(_save);
         Require(before.SequenceEqual(File.ReadAllBytes(_partySave)) && _game.HasRear, "summon resume drift");
         await Press("Allies","CommandPanel");
-        Require(_buttons["Assist_silverwing"].Disabled,"summon reset cooldown");
+        Require(_buttons["Assist_elena"].Disabled,"summon reset cooldown");
         await Press("Assist_lina","Battle");
         Require(!_game.HasRear && _game.Foe.Key == "netharion" && _game.Effects.Fallen.Count == 2,"summon sweep");
         await Shot("24-Descent",1.6);
-        await Issue(ChapterRoute.Turn(_game));
-        Require(_game.Effects.Phase == 3 && _game.Team.Allies.Count == 6, "dragon fury");
-        await Shot("25-Fury",2);
-        await Issue(ChapterRoute.Turn(_game));
+        await Issue(Move.Strike);
+        Require(_game.Effects.Phase==3 && _game.G.Lineup.Count==6, "lethal landing");
         Require(Hero.Report!.Outcome == Outcome.Victory && _game.Effects.Fallen.Count == 3, "party boss victory");
         await Shot("26-Summit",1.9);
         GD.Print("DRL_REEL_END ",Engine.GetProcessFrames());

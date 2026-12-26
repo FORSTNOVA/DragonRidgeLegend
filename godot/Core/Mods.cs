@@ -18,7 +18,8 @@ public static partial class Mods
     private sealed record Field(string[] Paths, string Kind, double Min, double Max);
     private sealed record Row(JsonNode Source, Dictionary<string, Field> Fields);
     private sealed record Bindings(Dictionary<string, int[]> Art, Dictionary<string, Dictionary<string, Row>> Tables);
-    private sealed record Package(string Directory, string Name, string Version, int Priority, string[] Files, string[] Scripts, string MainStory);
+    private sealed record Package(string Directory, string Name, string Version, int Priority, string[] Files,
+        string[] Lua, string[] JavaScript, string[] Native, string MainStory);
     private sealed record Change(string Source, string Row, string Target, JsonNode Value, int Replaced = 0);
     private sealed record Entry(string File, string Table, string Id, JsonNode Value, bool Replacement=false)
     {
@@ -54,10 +55,10 @@ public static partial class Mods
         if (files.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=files.Length)
             throw new InvalidDataException($"Duplicate config path in {path}.");
         string main=manifest.ContainsKey("mainStory") ? Identifier(manifest["mainStory"],path+".mainStory") : "";
-        return new(folder,name,version,priority,files,List("luaScripts"),main);
+        return new(folder,name,version,priority,files,List("luaScripts"),List("jsScripts"),List("nativePlugins"),main);
     }
 
-    public static ModPack Load(string root, string source, string bindings, bool safeMode)
+    public static ModPack Load(string root, string source, string bindings, bool safeMode, NativeSession? session=null)
     {
         var art = new Dictionary<string,string>();
         var report = new List<string>();
@@ -73,7 +74,8 @@ public static partial class Mods
         var owners = new Dictionary<string, string>();
         var declared = new List<Entry>();
         var entries = new Dictionary<string,Entry>();
-        var scripts=new List<LuaSource>();
+        var scripts=new List<ScriptSource>();
+        var plugins=new Dictionary<string,NativePlugin>();
         var packages = Directory.GetDirectories(mods).Select(dir => ReadManifest(mods, Path.GetFileName(dir)))
             .OrderBy(p => p.Priority).ThenBy(p => p.Name, StringComparer.Ordinal).ToArray();
         if (packages.Length == 0) report.Add("Mods 目录中没有已安装的模组。");
@@ -91,14 +93,29 @@ public static partial class Mods
         foreach (var package in packages)
         {
             report.Add($"模组    {package.Name}    {package.Version}    优先级 {package.Priority}");
-            foreach (string script in package.Scripts)
+            void Scripts(string[] files,string field,string folder,string suffix,string language)
             {
-                if (!script.EndsWith(".lua",StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException($"Invalid luaScripts entry in {package.Directory}: {script}");
-                if (scripts.Count>=32) throw new InvalidDataException($"Maximum 32 Lua files at {package.Directory}.");
-                scripts.Add(LuaModule.Read(package.Directory,package.Name,script));
-                report.Add($"Lua    {script}");
+                foreach (string script in files)
+                {
+                    if (!script.EndsWith(suffix,StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException($"Invalid {field} entry in {package.Directory}: {script}");
+                    if (scripts.Count>=32) throw new InvalidDataException($"Maximum 32 script files at {package.Directory}.");
+                    string relative=folder+"/"+script;
+                    string full=ExtensionFiles.Child(package.Directory,relative);
+                    string id=package.Name+"/"+relative;
+                    if (field=="nativePlugins")
+                    {
+                        var plugin=NativePlugin.Inspect(root,id,full);
+                        plugins.Add(id,plugin);
+                        scripts.Add(new(id,plugin.Identity.Sha256));
+                    }
+                    else scripts.Add(ScriptSource.Read(id,full,language));
+                    report.Add($"{language}    {script}");
+                }
             }
+            Scripts(package.Lua,"luaScripts","lua",".lua","Lua");
+            Scripts(package.JavaScript,"jsScripts","js",".js","JavaScript");
+            Scripts(package.Native,"nativePlugins","native",".dll","DLL");
             foreach (var file in package.Files)
             {
                 string path = ExtensionFiles.Child(package.Directory, file);
@@ -260,7 +277,9 @@ public static partial class Mods
         strings.CheckReferences();
         string json = data.ToJsonString();
         string variant = SaveNamespace(data,targets,map,baseline,slotTitles);
-        try { return new(Chapter.Read(json), variant, art, clips, report); }
+        // No plugin runs until every requested file has been explicitly approved.
+        foreach (var plugin in plugins.Values) plugin.Authorize(session);
+        try { return new(Chapter.Read(json,plugins), variant, art, clips, report); }
         catch (InvalidDataException error) when (entries.Count>0)
         {
             var files = entries.Values.Select(e => e.File).Distinct();

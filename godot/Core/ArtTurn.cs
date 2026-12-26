@@ -8,7 +8,7 @@ namespace DragonRidge;
 public sealed partial class Adventure
 {
     // Status travels with an enemy, even when the lead changes or two seats share the same template.
-    private sealed record ArtTarget(Monster Foe,int Health,int Defense,Wounds Wounds,bool Front,int Bleed,int Shatter)
+    private sealed record ArtTarget(Monster Foe,int Health,double Defense,Wounds Wounds,bool Front,int Bleed,int Shatter)
     {
         public int Damage { get; set; }
         public int Remaining=>Math.Max(0,Health-Damage);
@@ -28,7 +28,7 @@ public sealed partial class Adventure
         bool all=target=="aoe";
         bool primary=InFormation || !HasRear || rear==Airborne;
         if (all || primary)
-            yield return new(Foe,Battle.Health,EffectiveDefense(Math.Max(0,Foe.Defense+Effects.Armor),Effects.Shatter,Exhausted),
+            yield return new(Foe,Battle.Health,LeadDefense,
                 Effects.Wounds,InFormation ? Line.Lead<Layout.Front : !Airborne,Effects.Bleed,Effects.Shatter);
         if (InFormation)
         {
@@ -82,14 +82,15 @@ public sealed partial class Adventure
 
     private int ArtHit(ArtStep step,ArtTarget target,double rate,CastResult result)
     {
-        int armor=(int)(target.Wounds.Reduce(target.Defense)*(1-step.Pierce));
+        double armor=target.Wounds.Reduce(target.Defense);
+        if (step.Pierce>0) armor=Math.Floor(armor*(1-step.Pierce));
         double power=RallyPower(step.Value);
         if (Effects.Rally>0)
         {
             Effects.Rally--;
             power*=Power(Move.Rally,"damageMultiplier");
         }
-        int damage=Math.Max(1,(int)(AttackNow*power)-armor);
+        int damage=Math.Max(1,(int)Math.Floor(Math.Floor(AttackNow*power)-armor));
         if (step.Critical && Roll()<CritChance)
         {
             result.Critical=true;

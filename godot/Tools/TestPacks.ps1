@@ -82,7 +82,7 @@ foreach ($marker in 'DRL_PACK_PASS','DRL_STARTUP_FAIL','DRL_SAFE_PASS') {
         Write-Output 'DRL_REJECT_PASS missing audio path blocked startup'
         continue
     }
-    $events | Select-String 'DRL_.*PASS|ERROR:|WARNING:'
+    $events | Select-String 'DRL_.*PASS|^ERROR:|^WARNING:' -CaseSensitive
     if ($process.ExitCode -ne 0 -or $events -match 'ERROR:|WARNING:' -or !($events -match $marker) -or !($events -match 'DRL_PASS')) {
         throw "Extension test failed. See $log"
     }
@@ -121,7 +121,7 @@ foreach ($pair in @(@('zones\woods','Wilds'),@('npc\npc_martha','Ashford'),@('we
     [System.IO.Directory]::CreateDirectory((Split-Path -Parent $file)) | Out-Null
     Copy-Item -LiteralPath (Join-Path $root ('Art\'+$pair[1]+'.png')) -Destination $file
 }
-function Test-OriginalDataPack([string]$Directory, [string]$Scenario, [string]$Marker, [switch]$StoryArt, [switch]$English) {
+function Test-OriginalDataPack([string]$Directory, [string]$Scenario, [string]$Marker, [switch]$StoryArt, [switch]$English, [string]$ForgeDigest) {
     $run = if ($English) { "$Scenario.en" } else { $Scenario }
     $log = Join-Path $Directory "$run.log"
     # Embedded audio advances in wall-clock time even under the dummy driver.
@@ -130,6 +130,7 @@ function Test-OriginalDataPack([string]$Directory, [string]$Scenario, [string]$M
     if (!$Display) { $arguments += '--headless' }
     if ($Display) { $arguments += @('--windowed','--resolution','1280x720') }
     $arguments += @('--','--forest-test',"--$Scenario-test",('"--test-pack={0}"' -f $Directory))
+    if ($ForgeDigest) { $arguments += "--test-forge-sha256=$ForgeDigest" }
     if ($StoryArt) { $arguments += '--beacon-art' }
     if ($English) { $arguments += '--english' }
     if ($Display) {
@@ -138,16 +139,23 @@ function Test-OriginalDataPack([string]$Directory, [string]$Scenario, [string]$M
     }
     $process = Start-Process -FilePath $program -WorkingDirectory $working -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
     $events = Get-Content -LiteralPath $log
-    $events | Select-String 'DRL_.*PASS|ERROR:|WARNING:'
-    $errors = @($events -match 'ERROR:')
-    $expected = $Scenario -eq 'tide-fault'
-    if ($expected -and ($errors.Count -ne 1 -or $errors[0] -notmatch '^ERROR: DRL_SCRIPT_FAIL.*bell\.lua / onBossTurn.*second tide test fault')) {
-        throw "Expected a single onBossTurn diagnostic. See $log"
+    $events | Select-String 'DRL_.*PASS|^ERROR:|^WARNING:' -CaseSensitive
+    $errors = @($events -cmatch '^ERROR:')
+    $expected = $Scenario -in 'tide-fault','cinder-fault'
+    if ($expected) {
+        $diagnostic = if ($Scenario -eq 'tide-fault') { 'bell\.lua / onBossTurn.*second tide test fault' }
+                      else { 'forge\.js / onBossTurn.*forge test fault' }
+        if ($errors.Count -ne 1 -or $errors[0] -notmatch "^ERROR: DRL_SCRIPT_FAIL.*$diagnostic") {
+            throw "Expected a single onBossTurn diagnostic. See $log"
+        }
     }
     if ($process.ExitCode -ne 0 -or (!$expected -and $errors.Count -ne 0) -or
         $events -match 'WARNING:|Leaked instance|resources still in use' -or
         !($events -match $Marker) -or !($events -match 'DRL_PASS')) {
         throw "Original mod walkthrough failed. See $log"
+    }
+    if ($ForgeDigest -and (!($events -match 'DRL_PLUGIN_CONSENT_PASS') -or !($events -match 'native=True'))) {
+        throw "Missing DLL approval evidence in $log"
     }
     if ($Scenario -eq 'beacon' -and (
         @($events -match 'DRL_CLIP skill_lantern ').Count -ne 1 -or
@@ -177,6 +185,44 @@ $mods = Join-Path $tide 'Mods'
 Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $sample) 'TideMod') -Destination $mods -Recurse
 Test-OriginalDataPack $tide 'tide' 'DRL_TIDE_PASS'
 Test-OriginalDataPack $tide 'tide' 'DRL_TIDE_PASS' -English
+
+# Only grant consent for the local build of the example. Never authorize a
+# DLL based on a value supplied by the mod or the package under test.
+$native=Join-Path $root '.local\native'
+$samples=Split-Path -Parent $sample
+$digest=(Get-FileHash -LiteralPath (Join-Path $native 'Forge.dll') -Algorithm SHA256).Hash
+if ($PSBoundParameters.ContainsKey('GamePath')) {
+    foreach ($name in 'Forge.dll','DragonRidge.PluginHost.exe') {
+        $shipped=if ($name -eq 'Forge.dll') { Join-Path $working "ForgePlugin\native\$name" } else { Join-Path $working $name }
+        if ((Get-FileHash -LiteralPath $shipped).Hash -ne (Get-FileHash -LiteralPath (Join-Path $native $name)).Hash) {
+            throw "Exported $name does not match the locally built file."
+        }
+    }
+}
+foreach ($mode in 'mixed','plain','fault') {
+    $directory=Join-Path $work "forge-$mode"
+    $mods=Join-Path $directory 'Mods'
+    [IO.Directory]::CreateDirectory($mods)|Out-Null
+    Copy-Item -LiteralPath "$samples\CinderMod" -Destination $mods -Recurse
+    if ($mode -eq 'mixed') {
+        Copy-Item -LiteralPath "$samples\ForgePlugin" -Destination $mods -Recurse
+        if (!$PSBoundParameters.ContainsKey('GamePath')) {
+            Copy-Item -LiteralPath "$native\Forge.dll" -Destination "$mods\ForgePlugin\native\Forge.dll"
+        }
+        foreach ($route in 'cinder','sentry') {
+            Test-OriginalDataPack $directory $route 'DRL_FORGE_PASS' -ForgeDigest $digest
+            Test-OriginalDataPack $directory $route 'DRL_FORGE_PASS' -ForgeDigest $digest -English
+        }
+    } elseif ($mode -eq 'plain') {
+        Test-OriginalDataPack $directory 'furnace' 'DRL_FORGE_PASS'
+        Test-OriginalDataPack $directory 'furnace' 'DRL_FORGE_PASS' -English
+    } else {
+        $source=Join-Path $mods 'CinderMod\js\forge.js'
+        Add-Content -LiteralPath $source -Encoding UTF8 -Value 'drl.on("onBossTurn", c => { if (c.phaseTurn === 2) throw new Error("forge test fault"); });'
+        Test-OriginalDataPack $directory 'cinder-fault' 'DRL_JS_FAULT_PASS' -English
+    }
+}
+
 $fault = Join-Path $work 'tide-failure'
 $mods = Join-Path $fault 'Mods'
 [System.IO.Directory]::CreateDirectory($mods) | Out-Null

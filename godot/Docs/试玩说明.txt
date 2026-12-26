@@ -1,6 +1,13 @@
-龙脊传说 · 龙之契约    Windows x64 潮汐篇 0.10.0
+龙脊传说 · 龙之契约    Windows x64 烬誓篇 0.11.0
 
-完整解压后，双击 DragonRidge.exe。请保留同目录的 DragonRidge.pck、data_DragonRidge_windows_x86_64 和 Licenses。
+完整解压后，双击 DragonRidge.exe。请保留同目录的 DragonRidge.pck、DragonRidge.PluginHost.exe、data_DragonRidge_windows_x86_64 和 Licenses。
+
+余烬铸坊
+退出游戏，把 CinderMod 整个复制到程序旁的 Mods 目录。一次只启用一个主线包。
+新建旅途，选择风箱、旧剑或齿轮。战斗按 B 查看阶段。三个胜利结局之外另有战败结局。
+本包使用 JavaScript。移出 CinderMod 并重启可恢复内置主线。只安装可信来源的脚本。
+可选 ForgePlugin 是拥有当前用户权限的原生 DLL。请核对完整路径与指纹，每次启动按 Y 授权或 Esc 退出。
+用 DragonRidge.exe -- --safe-mode 停用外部包。详情见 CinderMod.md。
 
 潮钟之誓
 退出游戏，把 TideMod 整个复制到程序旁的 Mods 目录，确认 Mods/TideMod/mod.manifest.json 存在。

@@ -1,4 +1,4 @@
-# Dragon Ridge Legend · Tidebound 0.10.0
+# Dragon Ridge Legend · Cinderbound 0.11.0
 
 Extract the entire Windows archive and open `DragonRidge.exe`. Keep the executable, resource pack, .NET folder and licenses together.
 
@@ -19,6 +19,12 @@ In Ashford Village, visit the World Map and enter the Whispering Woods. Watch th
 | Menus | **Esc** goes back. **F11** switches fullscreen. |
 
 For a late-game preview use **C → 8** from the title. This starts the dragon fight with two allies. Your main campaign uses a separate save. Hit flying enemies with ranged attacks or use an area attack to reach both rows.
+
+## Play The Ember Forge
+
+With the game closed, copy **CinderMod** to `Mods/CinderMod` beside the executable. Start a new Journey. Choose the drake, sentry or furnace and press **B** in combat. Three victories and a shared defeat lead to four endings. Only one campaign pack can be active. Move it out of `Mods` and restart to restore the built-in story.
+
+This sample runs JavaScript. Only install trusted packs. The separate **ForgePlugin** DLL is optional and has the same system permissions as your user account. Verify its path and SHA-256 before pressing **Y** each launch. **Esc** quits. Run `DragonRidge.exe -- --safe-mode` to disable external content. See the [mod guide](CinderMod.md#english-quick-tour).
 
 ## Play The Tidebell Oath
 

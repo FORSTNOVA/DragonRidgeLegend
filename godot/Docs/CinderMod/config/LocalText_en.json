@@ -1,0 +1,122 @@
+{
+  "ember_title": {
+    "en": "The Ember Forge"
+  },
+  "ember_opening": {
+    "en": "A hammer rings in the forge for the first time in thirty years. Your teacher’s handwriting is still on the door."
+  },
+  "ember_ask": {
+    "en": "“One load of charcoal remains. Who needs the last of the fire?”"
+  },
+  "ember_wing": {
+    "en": "Stoke the bellows and wake the kiln drake"
+  },
+  "ember_oath": {
+    "en": "Take up the sword and free the sentry"
+  },
+  "ember_mill": {
+    "en": "Turn the gears and save the last flame"
+  },
+  "ember_drake": {
+    "en": "Kiln Drake"
+  },
+  "ember_drake_lore": {
+    "en": "It slept under the kiln for thirty years. When it flies at half health, Power Strike can hit both ranks."
+  },
+  "ember_spark": {
+    "en": "Coal Sprite"
+  },
+  "ember_spark_lore": {
+    "en": "These embers learned to walk and to stand between a blade and their drake."
+  },
+  "ember_knight": {
+    "en": "Forge Sentry"
+  },
+  "ember_knight_lore": {
+    "en": "The sentry remembers you. Withstand four turns of frenzy to break the curse."
+  },
+  "ember_millboss": {
+    "en": "Furnace Core"
+  },
+  "ember_mill_lore": {
+    "en": "No hand can stop the gears once they mesh."
+  },
+  "ember_hot": {
+    "en": "Ignition"
+  },
+  "ember_hot_tip": {
+    "en": "Break the shield first."
+  },
+  "ember_red": {
+    "en": "Red Heat"
+  },
+  "ember_red_tip": {
+    "en": "Entry costs HP and clears debuffs. Excess damage hits the new shield."
+  },
+  "ember_last": {
+    "en": "Seizure"
+  },
+  "ember_last_tip": {
+    "en": "Attack rises, defense falls. Self-destructs on turn four."
+  },
+  "ember_strike": {
+    "en": "Hammer"
+  },
+  "ember_strike_tip": {
+    "en": "The hammer falls on the front row. Guard to soften the hit."
+  },
+  "ember_pause": {
+    "en": "Cooling"
+  },
+  "ember_pause_tip": {
+    "en": "The core takes extra damage while exhausted."
+  },
+  "ember_wing_title": {
+    "en": "First Smoke"
+  },
+  "ember_wing_tag": {
+    "en": "The Bellows"
+  },
+  "ember_wing_hint": {
+    "en": "Stoke the bellows and defeat the drake."
+  },
+  "ember_wing_end": {
+    "en": "The drake curls its tail beneath the kiln. At dawn, white smoke rises from the village bakery again."
+  },
+  "ember_oath_title": {
+    "en": "Relief"
+  },
+  "ember_oath_tag": {
+    "en": "The Sentry"
+  },
+  "ember_oath_hint": {
+    "en": "Lift the sword and break the curse."
+  },
+  "ember_oath_end": {
+    "en": "A long yawn echoes inside the helmet. You take the lamp and finish the sentry’s watch."
+  },
+  "ember_mill_title": {
+    "en": "A New Hammer"
+  },
+  "ember_mill_tag": {
+    "en": "The Core"
+  },
+  "ember_mill_hint": {
+    "en": "Bring the core to a stop."
+  },
+  "ember_mill_end": {
+    "en": "The gears fall silent. A small hammer rests on the anvil. Its handle fits your hand."
+  },
+  "ember_cold_title": {
+    "en": "Tomorrow"
+  },
+  "ember_cold_tag": {
+    "en": "Cold Ash"
+  },
+  "ember_cold_hint": {
+    "en": "Fall during a forge trial."
+  },
+  "ember_cold_end": {
+    "en": "You wake in the snow. A piece of charcoal still warms your hand."
+  }
+}

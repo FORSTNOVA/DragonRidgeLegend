@@ -44,9 +44,8 @@ internal sealed class LuaMachine
         return result;
     }
 
-    internal readonly record struct Entry(string Op,string Key,string Value);
 
-    internal List<Entry> Run(string file,string source,string hook,Dictionary<string,object> context)
+    internal List<ScriptEntry> Run(string file,string source,string hook,Dictionary<string,object> context)
     {
         try
         {
@@ -66,7 +65,7 @@ internal sealed class LuaMachine
             lua.PushString(hook);
             Push(lua,context);
             Check(lua.PCall(4,1,0));
-            var list=new List<Entry>();
+            var list=new List<ScriptEntry>();
             string Read(int n)
             {
                 lua.RawGetInteger(-1,n);

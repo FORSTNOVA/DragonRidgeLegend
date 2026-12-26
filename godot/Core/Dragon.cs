@@ -39,7 +39,7 @@ public sealed partial class Adventure
                 Dragon.Burn!=0 && !BossPlan.Moves.Values.Any(m=>m.Burn>0) ||
                 Dragon.Marks.Count>0 && !BossPlan.Moves.Values.Any(m=>m.Erosion>0)) ||
             !CustomBoss && (Dragon.Sequence>0 || Dragon.Burn>0 || Dragon.Afraid || Dragon.Marks.Count>0 || Dragon.Aim>0) &&
-                (S.Stage!=Stage.Battle || Foe.Key is not ("netharion" or "fire_lizard")))
+                (S.Stage!=Stage.Battle || !DragonDuel && Foe.Key!="fire_lizard"))
             throw new InvalidDataException($"Invalid dragon encounter in {file}.");
     }
 
@@ -47,18 +47,26 @@ public sealed partial class Adventure
     {
         int n = Dragon.Sequence;
         int fury = attack * 13 / 10;
-        (Battle.Intent,Battle.Power) = Effects.Phase switch
+        string[] cycle=Effects.Phase switch
         {
-            1 when n == 0 => (Intent.Claws, attack*2 + Draw(4)),
-            1 => (Intent.Breath, attack*15/10 + Draw(3)),
-            2 when n == 0 => (Intent.FallingFire, attack*2 + Draw(5)),
-            2 => (Intent.Barrage, attack*12/10 + Draw(3)),
-            3 when n == 0 => (Intent.Roar, fury*4 + Draw(8)),
-            3 when n == 1 => (Intent.Exhaust, 0),
-            3 => (Intent.Chaos, fury*15/10 + Draw(3)),
+            1 => ["claws","breath","breath"],
+            2 => ["fallingFire","barrage"],
+            3 => ["roar","exhaust","chaos"],
             _ => throw new InvalidOperationException("Invalid dragon phase.")
         };
-        if (Battle.Intent == Intent.FallingFire) Dragon.Aim = Draw(1200);
+        string action=Dispatch("onBossTurn",phase:Effects.Phase,intent:cycle[n],allowedMoves:cycle);
+        (Battle.Intent,Battle.Power)=action switch
+        {
+            "claws" => (Intent.Claws, attack*2 + Draw(4)),
+            "breath" => (Intent.Breath, attack*15/10 + Draw(3)),
+            "fallingFire" => (Intent.FallingFire, attack*2 + Draw(5)),
+            "barrage" => (Intent.Barrage, attack*12/10 + Draw(3)),
+            "roar" => (Intent.Roar, fury*4 + Draw(8)),
+            "exhaust" => (Intent.Exhaust, 0),
+            "chaos" => (Intent.Chaos, fury*15/10 + Draw(3)),
+            _ => throw new InvalidOperationException("Invalid dragon action.")
+        };
+        Dragon.Aim=Battle.Intent==Intent.FallingFire ? Draw(1200) : 0;
     }
 
     // Pick a row first, then a living unit within it. Saving the roll keeps

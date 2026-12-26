@@ -1,0 +1,89 @@
+{
+  "story_prologue": {
+    "storyKey": "story_prologue",
+    "nameKey": "ember_title",
+    "chapter": 1,
+    "triggerType": "game_start",
+    "art": "Mine",
+    "startNode": "door",
+    "nodes": {
+      "door": {
+        "type": "dialogue",
+        "textKey": "ember_opening",
+        "next": "fire"
+      },
+      "fire": {
+        "type": "branch",
+        "textKey": "ember_ask",
+        "choices": [
+          {
+            "textKey": "ember_wing",
+            "next": "wing"
+          },
+          {
+            "textKey": "ember_oath",
+            "next": "oath"
+          },
+          {
+            "textKey": "ember_mill",
+            "next": "mill"
+          }
+        ]
+      },
+      "wing": {
+        "type": "battle",
+        "enemyKey": "kiln_drake",
+        "next": "wing_end",
+        "defeatNode": "cold_end"
+      },
+      "oath": {
+        "type": "battle",
+        "enemyKey": "oath_sentry",
+        "next": "oath_end",
+        "defeatNode": "cold_end"
+      },
+      "mill": {
+        "type": "battle",
+        "enemyKey": "ember_core",
+        "next": "mill_end",
+        "defeatNode": "cold_end"
+      },
+      "wing_end": {
+        "type": "ending",
+        "endingKey": "forge_wing",
+        "titleKey": "ember_wing_title",
+        "tagKey": "ember_wing_tag",
+        "hintKey": "ember_wing_hint",
+        "textKey": "ember_wing_end",
+        "art": "Dawn"
+      },
+      "oath_end": {
+        "type": "ending",
+        "endingKey": "forge_oath",
+        "titleKey": "ember_oath_title",
+        "tagKey": "ember_oath_tag",
+        "hintKey": "ember_oath_hint",
+        "textKey": "ember_oath_end",
+        "art": "LightEnd"
+      },
+      "mill_end": {
+        "type": "ending",
+        "endingKey": "forge_mill",
+        "titleKey": "ember_mill_title",
+        "tagKey": "ember_mill_tag",
+        "hintKey": "ember_mill_hint",
+        "textKey": "ember_mill_end",
+        "art": "Mine"
+      },
+      "cold_end": {
+        "type": "ending",
+        "endingKey": "forge_cold",
+        "titleKey": "ember_cold_title",
+        "tagKey": "ember_cold_tag",
+        "hintKey": "ember_cold_hint",
+        "textKey": "ember_cold_end",
+        "art": "Whisper"
+      }
+    }
+  }
+}

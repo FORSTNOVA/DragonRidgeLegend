@@ -1,0 +1,122 @@
+{
+  "ember_title": {
+    "zh-CN": "余烬铸坊"
+  },
+  "ember_opening": {
+    "zh-CN": "停火三十年的铸坊响起了锤声。门上还留着师父的字迹。"
+  },
+  "ember_ask": {
+    "zh-CN": "“只有一炉炭。你想把最后一点火留给谁？”"
+  },
+  "ember_wing": {
+    "zh-CN": "点亮风箱，唤醒窑龙"
+  },
+  "ember_oath": {
+    "zh-CN": "拿起旧剑，替守卫解咒"
+  },
+  "ember_mill": {
+    "zh-CN": "重启齿轮，守住最后一炉火"
+  },
+  "ember_drake": {
+    "zh-CN": "窑龙"
+  },
+  "ember_drake_lore": {
+    "zh-CN": "它在窑底睡了三十年。半血飞升时，用强力一击扫过护卫和后排。"
+  },
+  "ember_spark": {
+    "zh-CN": "炭灵"
+  },
+  "ember_spark_lore": {
+    "zh-CN": "几颗炭火学会了走路，也学会了替窑龙挡剑。"
+  },
+  "ember_knight": {
+    "zh-CN": "铸坊守卫"
+  },
+  "ember_knight_lore": {
+    "zh-CN": "当年的守卫还记得你。狂化后，撑过四次进攻就能解除诅咒。"
+  },
+  "ember_millboss": {
+    "zh-CN": "余烬炉心"
+  },
+  "ember_mill_lore": {
+    "zh-CN": "齿轮一旦咬合，谁也无法停住它。"
+  },
+  "ember_hot": {
+    "zh-CN": "开炉"
+  },
+  "ember_hot_tip": {
+    "zh-CN": "先击破护盾。"
+  },
+  "ember_red": {
+    "zh-CN": "赤热"
+  },
+  "ember_red_tip": {
+    "zh-CN": "入场耗血并清除减益。余伤先扣新护盾。"
+  },
+  "ember_last": {
+    "zh-CN": "停转"
+  },
+  "ember_last_tip": {
+    "zh-CN": "每回合攻升防降。第四回合自毁。"
+  },
+  "ember_strike": {
+    "zh-CN": "锤落"
+  },
+  "ember_strike_tip": {
+    "zh-CN": "炉锤落向前排。防御可以减轻伤势。"
+  },
+  "ember_pause": {
+    "zh-CN": "冷却"
+  },
+  "ember_pause_tip": {
+    "zh-CN": "力竭时受到的伤害更高。"
+  },
+  "ember_wing_title": {
+    "zh-CN": "第一缕烟"
+  },
+  "ember_wing_tag": {
+    "zh-CN": "风箱"
+  },
+  "ember_wing_hint": {
+    "zh-CN": "点亮风箱，击退窑龙。"
+  },
+  "ember_wing_end": {
+    "zh-CN": "窑龙把尾巴盘在炉底。清晨，村口面包房的烟囱又飘出了白烟。"
+  },
+  "ember_oath_title": {
+    "zh-CN": "换班"
+  },
+  "ember_oath_tag": {
+    "zh-CN": "守卫"
+  },
+  "ember_oath_hint": {
+    "zh-CN": "拿起旧剑，解开诅咒。"
+  },
+  "ember_oath_end": {
+    "zh-CN": "面甲下传来一声久违的哈欠。你接过灯，替他守完了最后一班。"
+  },
+  "ember_mill_title": {
+    "zh-CN": "新锤"
+  },
+  "ember_mill_tag": {
+    "zh-CN": "炉心"
+  },
+  "ember_mill_hint": {
+    "zh-CN": "让炉心停转。"
+  },
+  "ember_mill_end": {
+    "zh-CN": "齿轮安静下来。铁砧上躺着一把小小的锤，锤柄正合你的手。"
+  },
+  "ember_cold_title": {
+    "zh-CN": "明日再来"
+  },
+  "ember_cold_tag": {
+    "zh-CN": "熄火"
+  },
+  "ember_cold_hint": {
+    "zh-CN": "在铸坊试炼中倒下。"
+  },
+  "ember_cold_end": {
+    "zh-CN": "你在雪地里醒来。掌心还攥着一块温热的木炭。"
+  }
+}

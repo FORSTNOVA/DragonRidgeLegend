@@ -47,7 +47,7 @@ public partial class Main
             Play("sfx_encounter");
             Play("sfx_battle_intro");
             Play("sfx_sword_draw");
-            if (_game.Foe.Key == "netharion") Play("sfx_dragon_roar");
+            if (_game.DragonDuel) Play("sfx_dragon_roar");
         }
     }
 

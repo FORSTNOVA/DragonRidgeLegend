@@ -1,0 +1,17 @@
+{
+  "name": "余烬铸坊 · The Ember Forge",
+  "version": "1.0.0",
+  "priority": 20,
+  "mainStory": "story_prologue",
+  "files": [
+    "Story_Prophecy.json",
+    "EnemyTemplateConfig.json",
+    "BossConfig.json",
+    "SkillConfig.json",
+    "LocalText_zh-CN.json",
+    "LocalText_en.json"
+  ],
+  "jsScripts": [
+    "forge.js"
+  ]
+}

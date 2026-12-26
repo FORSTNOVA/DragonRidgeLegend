@@ -7,8 +7,12 @@ namespace DragonRidge;
 
 public record BossMove(string Name,string Hint,string Target,int PowerPercent,int PiercePercent,
     int Poison,int Burn,int Stun,int Erosion,int Fear,int Exhaust,int DrainPercent,int Barrier,int HealPercent,int Summon,string Action);
+public record BossMechanic(string Kind,int Guard,string TrustFlag);
+public record PhaseRules(bool CarryDamage,bool Cleanse,int EntryCostPercent,int AttackStepPercent,int ArmorStep,int CollapseTurn);
 public record BossPhase(string Name,string Hint,int HpPercent,int Barrier,int Guards,int Reinforcements,
-    int AttackPercent,int Armor,string[] Order,string Action);
+    int AttackPercent,int Armor,string[] Order,string Action,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    PhaseRules? Rules=null);
 public record BossProfile(int Guard,BossPhase[] Phases,Dictionary<string,BossMove> Moves);
 
 // The telegraph is a committed decision. Loading a save never calls the mod
@@ -29,10 +33,27 @@ public sealed partial class Adventure
     public int BossPhaseNumber => Effects.Phase;
     public int BossBarrier => Clock.Barrier;
     private BossPhase CurrentPhase => BossPlan.Phases[Effects.Phase-1];
-    public BossMove ActiveBossMove => BossPlan.Moves[Clock.Move];
+    private static readonly BossMove Collapse=new("自毁","本回合首领会自毁，不会发动攻击。","hero",0,0,0,0,0,0,0,0,0,0,0,0,"");
+    private bool Collapsing => CurrentPhase.Rules is { CollapseTurn: >0 } r && r.CollapseTurn==Clock.Turn;
+    public BossMove ActiveBossMove => Collapsing ? Collapse : BossPlan.Moves[Clock.Move];
+    private int PhaseAttack => CurrentPhase.Rules is { } r ?
+        (int)Math.Min(300,CurrentPhase.AttackPercent+(long)Math.Max(0,Clock.Turn-1)*r.AttackStepPercent) :
+        CurrentPhase.AttackPercent;
+    private int PhaseArmor => CurrentPhase.Rules is { } r ?
+        (int)Math.Clamp(CurrentPhase.Armor+(long)Math.Max(0,Clock.Turn-1)*r.ArmorStep,-5000,5000) :
+        CurrentPhase.Armor;
+    private bool ValidBossTurn()
+    {
+        int transitions=BossPlan.Phases.Take(Effects.Phase-1).Count(p=>p.Rules is not { CarryDamage:true });
+        if (Clock.Turn<1 || Clock.Turn>Battle.Round-transitions ||
+            CurrentPhase.Rules is { CollapseTurn: >0 } r && Clock.Turn>r.CollapseTurn) return false;
+        if (Collapsing) return Clock.Move=="collapse";
+        string[] order=CurrentPhase.Order;
+        return order.Contains(Clock.Move) && (Data.Subscribers.ContainsKey("onBossTurn") || Clock.Move==order[(Clock.Turn-1)%order.Length]);
+    }
     private int PhaseHp(BossPhase phase) => Foe.Hp*phase.HpPercent/100;
     private int PhaseFloor => Effects.Phase==BossPlan.Phases.Length ? 0 : PhaseHp(BossPlan.Phases[Effects.Phase]);
-    private int BossPower => (int)((long)FoePower(Foe.Attack)*CurrentPhase.AttackPercent*ActiveBossMove.PowerPercent/10000);
+    private int BossPower => (int)((long)FoePower(Foe.Attack)*PhaseAttack*ActiveBossMove.PowerPercent/10000);
 
     private void ValidateBoss(string file)
     {
@@ -41,11 +62,9 @@ public sealed partial class Adventure
             throw new InvalidDataException($"Mismatched boss profile in {file}.");
         if (!profiled) return;
         if (InFormation || P.Formation.Count!=0 || Effects.Phase>BossPlan.Phases.Length ||
-            Battle.Round!=Round || Clock.Turn<1 || Clock.Turn>Battle.Round-Effects.Phase+1 ||
-            !CurrentPhase.Order.Contains(Clock.Move) ||
-            !Data.Subscribers.ContainsKey("onBossTurn") && Clock.Move!=CurrentPhase.Order[(Clock.Turn-1)%CurrentPhase.Order.Length] ||
+            Battle.Round!=Round || !ValidBossTurn() ||
             Battle.Power!=BossPower || Battle.Health<=PhaseFloor || Battle.Health>PhaseHp(CurrentPhase) ||
-            Effects.Armor!=CurrentPhase.Armor || Effects.EnrageAttack!=0 || Effects.Frenzy!=0 || Effects.Excess!=0 ||
+            Effects.Armor!=PhaseArmor || Effects.EnrageAttack!=0 || Effects.Frenzy!=0 || Effects.Excess!=0 ||
             Clock.Barrier<0 || Clock.Barrier>Math.Max(CurrentPhase.Barrier,CurrentPhase.Order.Max(k=>BossPlan.Moves[k].Barrier)) ||
             Clock.Reserves<0 || Clock.Reserves>CurrentPhase.Reinforcements ||
             Dragon.Guards.Count>Math.Min(3,CurrentPhase.Guards+CurrentPhase.Reinforcements-Clock.Reserves) ||
@@ -65,6 +84,11 @@ public sealed partial class Adventure
         var definition=CurrentPhase;
         Effects.Boss=new BossClock {Barrier=definition.Barrier,Reserves=definition.Reinforcements};
         Effects.Armor=definition.Armor;
+        if (definition.Rules is { } rules)
+        {
+            if (rules.Cleanse) ClearEnemyDebuffs();
+            Battle.Health-=Foe.Hp*rules.EntryCostPercent/100;
+        }
         Dragon.Guards.Clear();
         CallGuards(definition.Guards);
         BossAction(definition.Action);
@@ -77,23 +101,40 @@ public sealed partial class Adventure
         var order=CurrentPhase.Order;
         string move=order[Clock.Turn%order.Length];
         Clock.Turn++;
-        Clock.Move=Dispatch("onBossTurn",phase:Effects.Phase,intent:move,allowedMoves:order);
+        Effects.Armor=PhaseArmor;
+        Clock.Move=Collapsing ? Dispatch("onBossTurn",phase:Effects.Phase,intent:"collapse") :
+            Dispatch("onBossTurn",phase:Effects.Phase,intent:move,allowedMoves:order);
         Dragon.Aim=ActiveBossMove.Target=="falling" ? Draw(1200) : 0;
         Battle.Intent=Intent.Pattern;
         Battle.Power=BossPower;
     }
 
-    // Shields absorb the combined hit and its damage over time. Even an
-    // execution cannot skip an authored phase and its entry actions.
+    // Each crossed threshold enters exactly once. The incoming phase decides
+    // whether excess damage reaches its shield and then its remaining HP.
     private bool DamageBoss(int damage)
     {
-        int blocked=Math.Min(Clock.Barrier,damage);
-        Clock.Barrier-=blocked;
-        Battle.Health=Math.Max(PhaseFloor,Battle.Health-damage+blocked);
-        if (PhaseFloor==0 || Battle.Health>PhaseFloor) return false;
-        Battle.Log="";
-        EnterBossPhase(Effects.Phase+1);
-        return true;
+        bool changed=false;
+        while (damage>0)
+        {
+            int blocked=Math.Min(Clock.Barrier,damage);
+            Clock.Barrier-=blocked;
+            damage-=blocked;
+            int taken=Math.Min(damage,Battle.Health-PhaseFloor);
+            Battle.Health-=taken;
+            damage-=taken;
+            if (PhaseFloor==0 || Battle.Health>PhaseFloor) break;
+            if (!changed) Battle.Log="";
+            changed=true;
+            EnterBossPhase(Effects.Phase+1);
+            if (CurrentPhase.Rules is not { CarryDamage:true }) break;
+        }
+        return changed;
+    }
+
+    private void ClearEnemyDebuffs()
+    {
+        Effects.Shatter=Effects.Bleed=0;
+        Effects.Wounds=new();
     }
 
     private string BossHit(string target,int damage,TurnEvents events)

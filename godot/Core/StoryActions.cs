@@ -44,10 +44,10 @@ public sealed partial record Chapter
 
     // Resolve references only once, after the complete set of winning mod rows
     // and graph edits is known. Each running game owns its own progress.
-    private void BindStory()
+    private void BindStory(Dictionary<string,NativePlugin> plugins)
     {
         Adventure.BindConditions(this);
-        BindLua();
+        BindScripts(plugins);
         foreach (var (key,scene) in World.Scenes) BindPages(key,scene.Lines);
         BindPages("Opening",Opening);
         BindPages("Forest",Forest);
@@ -76,6 +76,8 @@ public sealed partial record Chapter
         {
             if (!Conditions.ContainsKey(flag)) throw new InvalidDataException($"Unknown story flag {flag} in {origin}.");
         }
+        foreach (var (id,ai) in Extra.Mechanics)
+            if (ai.Kind=="mordred") Check(ai.TrustFlag,"BossConfig/"+id+".trustFlag");
         foreach (var town in World.Towns)
         {
             string flag=Extra.TownDetails[town.Key].Flag;
@@ -268,7 +270,7 @@ public sealed partial class Adventure
         var story=P.Story;
         if (story.LuaSeed.HasValue && Data.Extra.Scripts.Length==0 ||
             story.Variables is { } vars && (story.LuaSeed==null || vars.Count==0 || vars.Any(p=>!Data.Variables.Contains(p.Key) || p.Value is <-1000000000 or >1000000000)))
-            throw new InvalidDataException($"Invalid Lua state in {file}.");
+            throw new InvalidDataException($"Invalid script state in {file}.");
         bool available=S.Original==null ? story.Learned.IsSubsetOf(Data.Lessons) :
             story.Learned.All(k=>k!=null && Data.Extra.Arts.ContainsKey(k));
         if (!available || !story.Flags.IsSubsetOf(Data.ScriptFlags) || !story.Awards.IsSubsetOf(Data.ScriptAwards) ||

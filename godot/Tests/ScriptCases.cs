@@ -86,13 +86,13 @@ static class ScriptCases
         a.P.Story.LuaSeed=null;
         bool missingSeed=false;
         try { Reload(a); }
-        catch (InvalidDataException e) when (e.Message.Contains("Lua state")) { missingSeed=true; }
+        catch (InvalidDataException e) when (e.Message.Contains("script state")) { missingSeed=true; }
         check(missingSeed,"reject saved variable values without the random stream");
         a.P.Story.LuaSeed=cursor;
         a.P.Story.Variables!["invented"]=1;
         bool refused=false;
         try { Reload(a); }
-        catch (InvalidDataException e) when (e.Message.Contains("Lua state")) { refused=true; }
+        catch (InvalidDataException e) when (e.Message.Contains("script state")) { refused=true; }
         check(refused,"reject undeclared saved variable");
         mod.Write("lua/a.lua",source+"\n-- another revision");
         check(mod.Load().Variant!=pack.Variant,"script content scopes save files");
@@ -144,20 +144,30 @@ static class ScriptCases
         check(overflow && !wealthy.Flag("paid") && wealthy.S.Gold==left,"preflight direct and grouped rewards across modules");
         Console.WriteLine("PASS native Lua 5.4 hooks, script isolation, saves, resource limits, boundary errors and safe mode");
         LuaApi(path,check);
-        LuaGuide(path,check);
+        var lua=new TestMod(path+".lua-guide");
+        lua.Write("mod.manifest.json","""{"luaScripts":["coin.lua"]}""");
+        lua.Write("lua/coin.lua",Example("TideMod","lua"));
+        GuideJourney(lua,path,check);
+        var js=new TestMod(path+".js-guide");
+        js.Write("mod.manifest.json",Example("CinderMod","json"));
+        js.Write("js/spark.js",Example("CinderMod","js"));
+        GuideJourney(js,path,check);
+        RuntimeCases.JavaScript(path,check);
         MainCampaign(path,check);
         Objectives(path,check);
         BossCases.Verify(path,check);
+        SpecialBossCases.Verify(path,check);
         OriginalCampaign(path,check);
     }
 
-    private static void LuaGuide(string path,Action<bool,string> check)
+    private static string Example(string name,string language)
     {
-        var mod=new TestMod(path+".guide");
-        string guide=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"TideMod.md")).ReplaceLineEndings("\n");
-        string lua=guide.Split("```lua\n").Skip(1).Single().Split("\n```")[0];
-        mod.Write("mod.manifest.json","""{"luaScripts":["coin.lua"]}""");
-        mod.Write("lua/coin.lua",lua);
+        string guide=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,name+".md")).ReplaceLineEndings("\n");
+        return guide.Split("```"+language+"\n")[1].Split("\n```")[0];
+    }
+
+    private static void GuideJourney(TestMod mod,string path,Action<bool,string> check)
+    {
         var data=mod.Load().Chapter;
         var a=Adventure.Begin(data,700);
         check(a.S.Gold==data.Hero.Gold+3,"new game reward from guide");
@@ -173,7 +183,7 @@ static class ScriptCases
                     a.P.Story.Variables!.Values.Single()==a.S.Wins,"guide grants one extra coin every third victory");
             }
         }
-        check(a.S.Wins==3,"three wins in the Lua guide");
+        check(a.S.Wins==3,"three wins in guide "+mod.Root);
     }
 
     private static void LuaApi(string path,Action<bool,string> check)
@@ -223,7 +233,7 @@ static class ScriptCases
         }
         foreach (var (entries,needle) in new (string[],string)[]{
             (["api.lua","API.LUA"],"duplicate"),(["../api.lua"],"invalid path"),(["api.dll"],"luaScripts"),
-            (Enumerable.Range(1,33).Select(n=>n+".lua").ToArray(),"32 Lua")})
+            (Enumerable.Range(1,33).Select(n=>n+".lua").ToArray(),"32 script")})
         {
             if (entries.Length==33)
                 foreach (string file in entries) mod.Write("lua/"+file,"function onItemBuy() end");

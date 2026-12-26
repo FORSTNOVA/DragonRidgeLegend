@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="KeraLua" Version="1.4.11" />
+    <PackageReference Include="Jint" Version="4.18.2" />
     <Compile Remove="Tests/**/*.cs;Tools/**/*.cs;playtest/**/*.cs" />
   </ItemGroup>
 </Project>

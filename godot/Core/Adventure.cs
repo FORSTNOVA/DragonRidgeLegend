@@ -121,6 +121,7 @@ public sealed partial class Adventure
         if (s.Report is { } r && (r.Monster < 0 || r.Monster >= chapter.Foes.Length || r.Rounds < 1 || !Enum.IsDefined(r.Outcome)))
             throw new InvalidDataException($"Invalid battle report in {path}.");
         ValidateBoss(path);
+        ValidateSpecialBoss(path);
         ValidateStory(path);
         ValidateLine(path);
         ValidateGuild(path);

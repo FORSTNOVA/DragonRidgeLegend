@@ -114,12 +114,12 @@ public sealed partial class Adventure
         Intent.Rush => Foe.Special == "charge",
         Intent.Poison => Foe.Special == "poisonDart",
         Intent.Special => Foe.Special != "0",
-        Intent.Hesitate or Intent.Frenzy => Foe.Key == "shadow_knight" && Effects.Phase == 2 && Effects.Frenzy > 0,
-        Intent.Claws or Intent.Breath => Foe.Key == "netharion" && Effects.Phase == 1,
-        Intent.FallingFire => Foe.Key == "netharion" && Effects.Phase == 2,
+        Intent.Hesitate or Intent.Frenzy => KnightDuel && Effects.Phase == 2 && Effects.Frenzy > 0,
+        Intent.Claws or Intent.Breath => DragonDuel && Effects.Phase == 1,
+        Intent.FallingFire => DragonDuel && Effects.Phase == 2,
         // A v2/v3 save can contain a telegraphed barrage on the third turn of phase one.
-        Intent.Barrage => Foe.Key == "netharion" && Effects.Phase is 1 or 2,
-        Intent.Roar or Intent.Exhaust or Intent.Chaos => Foe.Key == "netharion" && Effects.Phase == 3,
+        Intent.Barrage => DragonDuel && Effects.Phase is 1 or 2,
+        Intent.Roar or Intent.Exhaust or Intent.Chaos => DragonDuel && Effects.Phase == 3,
         _ => false
     };
 
@@ -127,19 +127,10 @@ public sealed partial class Adventure
     {
         var b = Battle;
         int atk = FoePower(Foe.Attack) + Effects.EnrageAttack;
+        if (SpecialDuel) Effects.SpecialTurn++;
         if (CustomBoss) PlanBoss();
-        else if (Foe.Key == "netharion") PlanDragon(atk);
-        else if (Foe.Key == "shadow_knight" && Effects.Phase == 2)
-        {
-            int n = Effects.Frenzy = Math.Min(5, Effects.Frenzy + 1);
-            atk = atk * 11 / 10;
-            Effects.EnrageAttack = atk - FoePower(Foe.Attack);
-            Effects.Armor -= Foe.Defense / 5;
-            bool hesitate = n < 5 && L.Choices.TryGetValue("way_warning",out int warning) && warning == 0 &&
-                DiscoveryRoll() < .4;
-            (b.Intent, b.Power) = hesitate ? (Intent.Hesitate,0) :
-                (Intent.Frenzy, n == 5 ? 0 : atk * (n % 2 == 0 ? 18 : 13) / 10);
-        }
+        else if (DragonDuel) PlanDragon(atk);
+        else if (KnightDuel && Effects.Phase==2) PlanKnight(atk);
         else if (charged) (b.Intent, b.Power) = (Intent.Heavy, (int)((atk + 1.5) * 1.8));
         else if (b.Health <= Foe.Hp * .4 && Roll() < Data.ChargeChance)
             (b.Intent, b.Power) = (Intent.Prepare, 0);
@@ -154,6 +145,7 @@ public sealed partial class Adventure
             b.Intent = Roll() < Rules.EnemyCritChanceBase ? Intent.Critical : Intent.Attack;
             b.Power = atk + Draw(4);
         }
+        if (KnightDuel && Effects.Phase==1) Dispatch("onBossTurn",phase:1,intent:b.Intent.ToString());
     }
 
     private string OnHit(int damage, string target, TurnEvents events)
@@ -162,13 +154,8 @@ public sealed partial class Adventure
         if (b.Intent==Intent.Pattern) return BossHit(target,damage,events);
         if (b.Intent == Intent.Frenzy)
         {
-            if (Effects.Frenzy == 5)
-            {
-                b.Health = 0;
-                return "。诅咒吞噬了莫德雷德";
-            }
             if (Effects.Frenzy % 2 != 0) b.Health = Math.Max(0, b.Health - Foe.Hp * 3 / 100);
-            return $"。莫德雷德说“{Data.Frenzy[Effects.Frenzy-1]}”";
+            return $"。{Foe.Name}说“{Data.Frenzy[Effects.Frenzy-1]}”";
         }
         if (b.Intent is not (Intent.Special or Intent.Poison)) return "";
         var ability = Specials[Foe.Special];

@@ -17,13 +17,13 @@ public sealed partial class Adventure
     // On the original difficulty the dragon remains the active combatant while
     // its escorts change rows. Only the escorts are targeted by ordinary melee.
     private int LizardIndex => Array.FindIndex(Data.Foes, m => m.Key == "fire_lizard");
-    private int GuardIndex => CustomBoss ? BossPlan.Guard : LizardIndex;
+    private int GuardIndex => CustomBoss ? BossPlan.Guard : Preset is { } ai ? ai.Guard : LizardIndex;
     private Monster EscortFoe => EnemyAt(GuardIndex,Area);
     public bool Escorted => Dragon.Guards.Count > 0;
     public bool Airborne => Escorted && (CustomBoss || Effects.Phase == 2);
     public string EscortHealth => string.Join(" · ", Dragon.Guards.Select(l => l.Health));
     public int GuardDefense(int index) => DefenseOf(Dragon.Guards[index]);
-    private int DefenseOf(Hatchling guard) => guard.Wounds.Reduce(EffectiveDefense(EscortFoe.Defense, guard.Shatter, false));
+    private int DefenseOf(Hatchling guard) => (int)guard.Wounds.Reduce(EffectiveDefense(EscortFoe.Defense, guard.Shatter, false));
     private int MeleeDefense(int index) => Airborne ? GuardDefense(index) : EnemyDefense;
     public bool AimAtEscort(Move move, string actor, bool rear) =>
         Airborne ? !rear && HitOne(move,actor) : rear;
@@ -33,7 +33,7 @@ public sealed partial class Adventure
 
     private void ValidateEscorts(string file)
     {
-        bool native=L.Classic && S.Stage==Stage.Battle && Foe.Key=="netharion" &&
+        bool native=S.Stage==Stage.Battle && DragonDuel && FlyingFormation &&
             Effects.Phase!=3 && Dragon.Guards.Count<=(Effects.Phase==1 ? 1 : 3);
         if (Escorted && (!CustomBoss && !native || P.Formation.Count != 0 ||
             Team.ReserveBleed != 0 || Team.ReserveDamage != 0 ||
@@ -45,18 +45,6 @@ public sealed partial class Adventure
     private void CallGuards(int count)
     {
         for (int i=0; i<count; i++) Dragon.Guards.Add(new Hatchling { Health = EscortFoe.Hp });
-    }
-
-    private void TakeFlight()
-    {
-        CallGuards(2);
-        int threshold = Foe.Hp * 26 / 100;
-        int carried = Math.Min(Effects.Excess, Battle.Health - threshold);
-        Battle.Health -= carried;
-        Effects.Excess -= carried;
-        Effects.Shatter = Effects.Bleed = 0;
-        Effects.Wounds=new();
-        Battle.Log = $"魔龙飞至后排，前方有 {Dragon.Guards.Count} 只火蜥蜴。用旋风斩或远程技能打击后排！";
     }
 
     private void DamageGuard(Hatchling target, int amount)
@@ -104,10 +92,11 @@ public sealed partial class Adventure
     {
         if (!CustomBoss && Effects.Phase == 2)
         {
-            int count = Battle.Intent == Intent.FallingFire ? 2 : 1;
+            // Reinforcements follow the flight cycle even if a script changes the attack.
+            int count = Dragon.Sequence == 0 ? 2 : 1;
             if (Dragon.Guards.Count < count)
             {
-                log += $"。魔龙补召 {count-Dragon.Guards.Count} 只火蜥蜴";
+                log += $"。{Foe.Name}补召 {count-Dragon.Guards.Count} 只{EscortFoe.Name}";
                 CallGuards(count-Dragon.Guards.Count);
             }
         }

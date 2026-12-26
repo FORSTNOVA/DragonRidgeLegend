@@ -140,11 +140,22 @@ public sealed partial class Adventure
     }
 
     public int DefenseNow => (int)((Effects.Awake > 0 ? (int)(Defense * (1 + Power(Move.Awaken,"defBuff"))) : Defense)*(1+Buff("def")));
-    public int EnemyDefense => Effects.Wounds.Reduce(EffectiveDefense(Math.Max(0, Foe.Defense + Effects.Armor), Effects.Shatter, Exhausted));
-    private int EffectiveDefense(int defense, int shatter, bool exhausted)
+    private double LeadDefense
     {
-        if (exhausted) defense /= 2;
-        return shatter > 0 ? (int)(defense * (1 - Power(Move.Break, "defReducePercent"))) : defense;
+        get
+        {
+            double defense=Math.Max(0,Foe.Defense+Effects.Armor);
+            if (Effects.Phase==2 && KnightDuel) defense=FrenzyDefense(defense);
+            return EffectiveDefense(defense,Effects.Shatter,Exhausted);
+        }
+    }
+    private double SkillDefense => Effects.Wounds.Reduce(LeadDefense);
+    // A normal attack floors its damage after subtracting defense.
+    public int EnemyDefense => (int)Math.Ceiling(SkillDefense);
+    private double EffectiveDefense(double defense, int shatter, bool exhausted)
+    {
+        if (exhausted) defense = Math.Floor(defense/2);
+        return shatter > 0 ? Math.Floor(defense * (1 - Power(Move.Break, "defReducePercent"))) : defense;
     }
 
     private int Heal(int hp)
@@ -174,19 +185,19 @@ public sealed partial class Adventure
     // SkillSystem.execute has two distinct damage paths. The power, whirlwind
     // and counter skills apply INT and the party bonus, then roll 0..4. The
     // three specialized attacks use fixed damage and no random draw.
-    private int SkillImpact(Move move, double scale, int defense, bool rallied, int roll, bool back)
+    private int SkillImpact(Move move, double scale, double defense, bool rallied, int roll, bool back)
     {
         if (rallied) scale *= Power(Move.Rally, "damageMultiplier");
-        int damage = Math.Max(1, (int)(AttackNow * scale) - defense);
+        double raw = Math.Max(1, Math.Floor(AttackNow * scale) - defense);
         bool magic = move is Move.Skill or Move.Wheel or Move.Counter;
-        if (magic) damage = (int)(damage * (1 + Stat(3) * .005));
-        damage = (int)(damage * (1 + SkillTalentBonus));
+        if (magic) raw = Math.Floor(raw * (1 + Stat(3) * .005));
+        int damage = (int)(raw * (1 + SkillTalentBonus));
         if (magic && Joined("lina")) damage = (int)(damage * 1.10);
         damage = ScaleDamage(damage);
         return (back ? (int)(damage * BackRate(move)) : damage) + roll;
     }
 
-    private int Hit(Move move, double scale, int defense, bool back = false)
+    private int Hit(Move move, double scale, double defense, bool back = false)
     {
         bool rallied = Effects.Rally > 0;
         if (rallied) Effects.Rally--;
@@ -236,7 +247,7 @@ public sealed partial class Adventure
         bool reserve = rear && !Airborne;
         bool guardHit = Airborne && !rear && !all || Escorted && reserve;
         bool back = rear || InFormation && Line.Lead >= Layout.Front;
-        int defense = guardHit ? GuardDefense(guard) : reserve ? ReserveDefense : EnemyDefense;
+        double defense = guardHit ? GuardDefense(guard) : reserve ? ReserveDefense : SkillDefense;
         bool execute = move == Move.Vital && (guardHit ? Dragon.Guards[guard].Health < EscortFoe.Hp * Effect("executeThreshold") :
             reserve ? RearHealth < Rear.Hp * Effect("executeThreshold") : Battle.Health < Foe.Hp * Effect("executeThreshold"));
         double scale = Effect(execute ? "executeMultiplier" : "damageMultiplier");

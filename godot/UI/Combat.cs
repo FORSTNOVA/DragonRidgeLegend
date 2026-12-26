@@ -148,7 +148,7 @@ public partial class Main
             b.Intent == Intent.Barrage ? "攻击后排  ·  穿甲" :
             b.Intent == Intent.Chaos ? "攻击全队  ·  恐惧" :
             b.Intent == Intent.Prepare ? "下回合重击" : b.Power == 0 ? "无直接伤害" :
-            $"{(_game.CustomBoss ? "预计" : _game.Airborne ? "魔龙" : _game.InFormation ? "首敌" : pair ? "前排" : "预计")} {_game.Incoming(false)} 点伤害";
+            $"{(_game.CustomBoss || _game.HasSpecialGuide ? "预计" : _game.Airborne ? "魔龙" : _game.InFormation ? "首敌" : pair ? "前排" : "预计")} {_game.Incoming(false)} 点伤害";
         Type("意图    " + _game.Telegraph, 971, 131, 218, 41, 19, Amber);
         Type(signal, 1172, 131, 195, 41, 18, Coral, H.Right);
 
@@ -175,6 +175,8 @@ public partial class Main
         Btn("Intel", "战报  T", 1269, 329, 124, 47, () => Intel(), false, 17, true, Key.T);
         if (_game.CustomBoss)
             Btn("PatternGuide", "战术  B", 1269, 389, 124, 47, PatternGuide, false, 17, true, Key.B);
+        else if (_game.HasSpecialGuide)
+            Btn("SpecialGuide", "战术  B", 1269, 389, 124, 47, SpecialGuide, false, 17, true, Key.B);
         if (!_game.InFormation && active.Bleed + active.Shatter > 0)
         {
             Box(846, 205, 203, 43);

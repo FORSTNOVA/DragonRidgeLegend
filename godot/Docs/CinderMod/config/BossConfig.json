@@ -1,0 +1,70 @@
+{
+  "kiln_drake": {
+    "mechanic": "netharion",
+    "guardKey": "coal_sprite"
+  },
+  "oath_sentry": {
+    "mechanic": "mordred",
+    "trustFlag": "sentry_remembers"
+  },
+  "ember_core": {
+    "phases": [
+      {
+        "nameKey": "ember_hot",
+        "hintKey": "ember_hot_tip",
+        "hpPercent": 100,
+        "barrier": 4,
+        "order": [
+          "strike",
+          "strike",
+          "pause"
+        ]
+      },
+      {
+        "nameKey": "ember_red",
+        "hintKey": "ember_red_tip",
+        "hpPercent": 70,
+        "barrier": 5,
+        "order": [
+          "strike",
+          "pause"
+        ],
+        "rules": {
+          "entryCostPercent": 5,
+          "carryDamage": true,
+          "cleanse": true
+        },
+        "action": "set_flag|red_hot"
+      },
+      {
+        "nameKey": "ember_last",
+        "hintKey": "ember_last_tip",
+        "hpPercent": 38,
+        "order": [
+          "strike"
+        ],
+        "rules": {
+          "attackStepPercent": 20,
+          "armorStep": -1,
+          "carryDamage": true,
+          "collapseTurn": 4
+        }
+      }
+    ],
+    "moves": {
+      "strike": {
+        "nameKey": "ember_strike",
+        "hintKey": "ember_strike_tip",
+        "target": "melee",
+        "powerPercent": 100
+      },
+      "pause": {
+        "nameKey": "ember_pause",
+        "hintKey": "ember_pause_tip",
+        "target": "hero",
+        "powerPercent": 0,
+        "exhaust": 1
+      }
+    }
+  }
+}

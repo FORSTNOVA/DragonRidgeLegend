@@ -61,8 +61,8 @@ public record CampaignOptions(string Shopkeeper, string Innkeeper, string Potion
     Dictionary<int,string> Leads, Dictionary<string,string> Links, Quest[] Requests,
     Plan[] Plans, Dictionary<string,PlanGate> Requirements,
     Dictionary<string,ScenarioGate> Scenarios, Dictionary<string,Interlude> Interludes,
-    Dictionary<string,GraphStep> Graphs, Dictionary<string,GraphHook> Hooks, LuaSource[] Scripts,
-    string MainStory, Ending[] Conclusions, Dictionary<string,BossProfile> Bosses,
+    Dictionary<string,GraphStep> Graphs, Dictionary<string,GraphHook> Hooks, ScriptSource[] Scripts,
+    string MainStory, Ending[] Conclusions, Dictionary<string,BossProfile> Bosses, Dictionary<string,BossMechanic> Mechanics,
     Dictionary<string,ModArt> Arts, Dictionary<string,ArtProgram> Programs,
     Dictionary<string,double> Visits, int ElenaAlways, string[] OpeningArt, string[] ClassicFoes,
     Dictionary<string,string> Aim, Dictionary<string,int> Costs, string[] Once, Dictionary<string,int[]> Bonuses,
@@ -91,7 +91,9 @@ public sealed partial record Chapter(Cover Cover, double ElenaChance, Dialogue[]
         .Concat(Enumerable.Range(0,Foes.Length).Where(i => Foes[i].Key is "shadow_ranger" or "shadow_wolf_pup"))
         .GroupBy(index => index).Where(group => group.Count() > 1).Select(group => group.Key).ToHashSet();
 
-    public static Chapter Read(string json)
+    public static Chapter Read(string json) => Read(json,[]);
+
+    internal static Chapter Read(string json,Dictionary<string,NativePlugin> plugins)
     {
         var data = Documents.Read<Chapter>(json);
         var map = data.World;
@@ -159,7 +161,7 @@ public sealed partial record Chapter(Cover Cover, double ElenaChance, Dialogue[]
                 int weight=woods.Groups.Where(g=>g.Members.Length==1 && g.Members[0]==i).Sum(g=>g.Weight);
                 data.Foes[i]=data.Foes[i] with { Weight=weight };
             }
-        data.BindStory();
+        data.BindStory(plugins);
         foreach (var chat in data.Conversations) chat.Bind(data);
         foreach (var award in data.Awards) award.Bind(data);
         foreach (var (key,gate) in data.Extra.Scenarios) gate.Bind(key,data);
@@ -210,12 +212,13 @@ internal static class Documents
                     else if (property.Set != null && property.PropertyType != typeof(OriginalRecord) &&
                         property.PropertyType != typeof(EnemyLine) && property.PropertyType != typeof(GraphState) &&
                         property.PropertyType != typeof(ScriptFight) && property.PropertyType != typeof(BossClock) &&
+                        property.PropertyType != typeof(PhaseRules) &&
                         !(contract.Type==typeof(StoryProgress) && property.Name is nameof(StoryProgress.Variables) or nameof(StoryProgress.LuaSeed)) &&
                         !(contract.Type==typeof(GraphState) && property.Name is nameof(GraphState.Waiting) or nameof(GraphState.Towns)) &&
                         !(contract.Type==typeof(Dialogue) && property.Name is nameof(Dialogue.After) or nameof(Dialogue.Literal)) &&
                         !(contract.Type==typeof(OriginalRecord) && property.Name==nameof(OriginalRecord.Task)) &&
                         !(contract.Type==typeof(SquadBattle) && property.Name==nameof(SquadBattle.ReserveShatter)) &&
-                        !(contract.Type==typeof(CombatState) && property.Name==nameof(CombatState.SpentArts)) &&
+                        !(contract.Type==typeof(CombatState) && property.Name is nameof(CombatState.SpentArts) or nameof(CombatState.SpecialTurn)) &&
                         !(contract.Type==typeof(Ally) && property.Name==nameof(Ally.Burn)) &&
                         !(contract.Type==typeof(RecordBook) && property.Name==nameof(RecordBook.ImportedKills)))
                         property.IsRequired = true;

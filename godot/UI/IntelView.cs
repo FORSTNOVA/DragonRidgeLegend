@@ -95,7 +95,9 @@ public partial class Main
         Btn("Next", "下一页  →", 508, 672, 176, 52, () => Intel(page + 1), false, 18, page + 1 < pages, Key.Right);
         if (!finished && _game.CustomBoss)
             Btn("PatternGuide", "首领战术", 842, 672, 216, 52, PatternGuide, false, 18, true, Key.B);
-        else if (!finished && _game.Foe.Key is "netharion" or "fire_lizard")
+        else if (!finished && _game.HasSpecialGuide)
+            Btn("SpecialGuide", "首领战术", 842, 672, 216, 52, SpecialGuide, false, 18, true, Key.B);
+        else if (!finished && (_game.DragonDuel || _game.Foe.Key=="fire_lizard"))
             Btn("BossGuide", "魔龙战术", 842, 672, 216, 52, BossGuide, false, 18, true, Key.B);
         Btn("Back", finished ? "返回结算" : "返回战斗", 1088, 672, 204, 52, finished ? Settlement : Combat, true, 20, true, Key.Escape);
     }
