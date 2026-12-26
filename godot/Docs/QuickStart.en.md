@@ -1,8 +1,14 @@
-# Dragon Ridge Legend · Cinderbound 0.11.0
+# Dragon Ridge Legend · Star Anvil 0.12.0
 
 Extract the entire Windows archive and open `DragonRidge.exe`. Keep the executable, resource pack, .NET folder and licenses together.
 
 **Press F2 on the title screen for English.** You can also use the language button in the top right. During play, open the menu with **Esc** and press **F2** there. The game remembers your language separately from your progress. You can switch at a dialogue choice without advancing the story.
+
+## Optional Star Anvil addon
+
+For the Windows x64 Electron package, copy `AnvilPlugin` to `Mods/AnvilPlugin` beside the game. Verify the full SHA-256 and the source of the addon and its dependencies before pressing **Y** at each launch. **Esc** exits. Native modules run with your file and network permissions. Use `DragonRidge.exe -- --safe-mode` to disable mods and soundtracks.
+
+Start a new Journey for 7 extra gold. With **CinderMod** active, choose the bellows to start with 23 energy. Only `.node` addons need the optional runtime. The standard game, JavaScript, Lua and DLL support work independently. See [Electron addons](Anvil.md#english-guide).
 
 ## First journey
 

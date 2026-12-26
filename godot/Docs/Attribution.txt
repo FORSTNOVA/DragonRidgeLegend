@@ -1,4 +1,4 @@
-龙脊传说 · 龙之契约     Dragon Ridge Legend    0.11.0
+龙脊传说 · 龙之契约     Dragon Ridge Legend    0.12.0
 
 原项目 https://github.com/huang1huang/DragonRidgeLegend
 快照 79907236f44f0f2c309e9e80a44cf35a7af241a3
@@ -8,6 +8,11 @@
 织梦篇沿用原版已有的英文词条，补译内置剧情和界面。「渡灯人」和「风的试炼」为本次移植编写的双语模组示例。
 潮汐篇的《潮钟之誓》为自定义主线、Lua 和首领机制编写，使用游戏已有的角色和环境图集。
 烬誓篇新增原创双语模组《余烬铸坊》和原生示例 ForgePlugin。
+星砧篇新增 Node-API 示例 AnvilPlugin 及独立的 Electron 扩展宿主。
+可选 Windows x64 完整包使用原工程锁定的 Electron 28.3.3，原始许可见 Electron/LICENSE 和 Electron/LICENSES.chromium.html。
+https://github.com/electron/electron/releases/tag/v28.3.3
+Node-API 头文件与链接库取自同一版本的官方 Electron SDK，仅在编译时使用。
+https://artifacts.electronjs.org/headers/dist/v28.3.3/SHASUMS256.txt
 JavaScript 使用 Jint 4.18.2（BSD-2-Clause）与 Acornima 1.9.1（BSD-3-Clause）。
 https://github.com/sebastienros/jint 和 https://github.com/adams85/acornima
 许可见 Jint.txt 和 Acornima.txt。

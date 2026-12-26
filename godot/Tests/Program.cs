@@ -39,6 +39,18 @@ if (args is ["--tactics"])
     Console.WriteLine($"PASS {checks} tactical checks");
     return;
 }
+if (args is ["--original-addons",var runtimePath,var cssAddon,var tsAddon])
+{
+    AddonCases.OriginalAddons(path,runtimePath,cssAddon,tsAddon,Check);
+    Console.WriteLine($"PASS {checks} third-party addon checks");
+    return;
+}
+if (args is ["--addons",var nativeDirectory,var electron])
+{
+    AddonCases.Verify(path,nativeDirectory,electron,Check);
+    Console.WriteLine($"PASS {checks} Electron addon checks");
+    return;
+}
 if (args is ["--plugins",var directory])
 {
     RuntimeCases.Native(path,directory,Check);

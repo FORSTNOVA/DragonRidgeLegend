@@ -12,7 +12,7 @@ static class InterludeCases
               "watch":{"type":"dialogue","triggerType":"enemy_encounter|shadow_slime","speaker":"hero","textKey":"watch","next":"node_end"},
               "pair":{"type":"condition","triggerType":"enemy_defeated|shadow_slime","condition":"not_flag|split","trueNode":"left","falseNode":"right"},
               "left":{"type":"dialogue","speaker":"npc_hans","textKey":"first_one","next":"split_action"},
-              "split_action":{"type":"action","action":"set_flag|split|set_quest|quest_split","next":"node_end"},
+              "split_action":{"type":"action","action":"set_flag|split|set_dialogue|first_one|set_quest|quest_split","next":"node_end"},
               "right":{"type":"cutscene","textKey":"last_one","next":"node_end"},
               "promote":{"type":"condition","triggerType":"level_up|6","condition":"flag|split|random|1","trueNode":"celebrate","falseNode":"node_end"},
               "celebrate":{"type":"cutscene","textKey":"promoted","next":"node_end"}

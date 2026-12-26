@@ -160,10 +160,10 @@ static class ScriptCases
         OriginalCampaign(path,check);
     }
 
-    private static string Example(string name,string language)
+    internal static string Example(string name,string language,int block=1)
     {
         string guide=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,name+".md")).ReplaceLineEndings("\n");
-        return guide.Split("```"+language+"\n")[1].Split("\n```")[0];
+        return guide.Split("```"+language+"\n")[block].Split("\n```")[0];
     }
 
     private static void GuideJourney(TestMod mod,string path,Action<bool,string> check)

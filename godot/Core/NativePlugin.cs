@@ -6,11 +6,15 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace DragonRidge;
 
-public sealed record PluginIdentity(string Id,string Sha256);
+public sealed record PluginIdentity(string Id,string Sha256)
+{
+    public bool IsNode => Id.EndsWith(".node",StringComparison.OrdinalIgnoreCase);
+}
 
 public sealed class PluginApprovalRequired(PluginIdentity plugin)
     : IOException($"Native plugin requires approval for this launch: {plugin.Id} SHA-256 {plugin.Sha256}")
@@ -23,6 +27,8 @@ public sealed class PluginApprovalRequired(PluginIdentity plugin)
 public sealed class NativeSession(string hostPath)
 {
     private readonly HashSet<PluginIdentity> _approved=[];
+    public string ElectronPath { get; init; } = Path.Combine(Path.GetDirectoryName(hostPath)!,"Electron","electron.exe");
+
     public void Approve(PluginIdentity plugin) => _approved.Add(plugin);
 
     internal string Host(PluginIdentity plugin)
@@ -30,32 +36,38 @@ public sealed class NativeSession(string hostPath)
         if (!_approved.Contains(plugin)) throw new PluginApprovalRequired(plugin);
         if (!OperatingSystem.IsWindows() || RuntimeInformation.ProcessArchitecture!=Architecture.X64)
             throw new InvalidDataException($"Windows x64 required for {plugin.Id}.");
-        if (!Path.IsPathFullyQualified(hostPath) || !File.Exists(hostPath))
-            throw new FileNotFoundException($"Missing native plugin host for {plugin.Id}: {hostPath}",hostPath);
-        return hostPath;
+        string path=plugin.IsNode ? ElectronPath : hostPath;
+        if (!Path.IsPathFullyQualified(path) || !File.Exists(path))
+        {
+            string kind=plugin.IsNode ? "Electron runtime (install Electron/electron.exe or set DRL_ELECTRON)" : "native plugin host";
+            throw new FileNotFoundException($"Missing {kind} for {plugin.Id}: {path}",path);
+        }
+        return path;
     }
 }
 
-internal sealed class NativePlugin(string root,PluginIdentity identity)
+internal sealed class NativePlugin(string root,PluginIdentity identity,string? importName)
 {
     internal PluginIdentity Identity => identity;
+    internal string? ImportName => importName;
+    internal string Signature => importName is null ? identity.Sha256 : importName+":"+identity.Sha256;
     private string _host=null!;
     private const int MaxReply=65536;
 
     private static string Fingerprint(FileStream file)
     {
         if (file.Length is 0 or >32*1024*1024)
-            throw new InvalidDataException($"Expected a DLL of 1 byte to 32 MiB at {file.Name}.");
+            throw new InvalidDataException($"Expected a native plugin of 1 byte to 32 MiB at {file.Name}.");
         return Convert.ToHexString(SHA256.HashData(file));
     }
 
-    internal static NativePlugin Inspect(string root,string id,string path)
+    internal static NativePlugin Inspect(string root,string id,string path,string? importName)
     {
         foreach (char ch in id)
             if (char.IsControl(ch) || char.GetUnicodeCategory(ch)==System.Globalization.UnicodeCategory.Format)
                 throw new InvalidDataException("Control and formatting characters are prohibited in plugin paths.");
         using var file=File.OpenRead(path);
-        return new(root,new(id,Fingerprint(file)));
+        return new(root,new(id,Fingerprint(file)),importName);
     }
 
     internal void Authorize(NativeSession? session)
@@ -66,6 +78,40 @@ internal sealed class NativePlugin(string root,PluginIdentity identity)
 
     internal List<ScriptEntry> Run(string hook,Dictionary<string,object> context)
     {
+        string input=hook=="load" ? "{}" : (string)context["json"];
+        return ScriptEntry.Decode(Invoke("hook",hook,input));
+    }
+
+    internal JsonElement Exports()
+    {
+        try
+        {
+            using var doc=JsonDocument.Parse(Invoke("describe","","{}"));
+            return doc.RootElement.Clone();
+        }
+        catch (Exception error) when (error is JsonException or InvalidDataException)
+        {
+            throw new ScriptFault($"{identity.Id} / exports — {error.Message}",error);
+        }
+    }
+
+    internal string Call(string method,string arguments)
+    {
+        try
+        {
+            using var doc=JsonDocument.Parse(Invoke("call",method,arguments));
+            return doc.RootElement.GetRawText();
+        }
+        catch (Exception error) when (error is JsonException or InvalidDataException)
+        {
+            throw new InvalidDataException($"{identity.Id} / {method} — {error.Message}",error);
+        }
+    }
+
+    private byte[] Invoke(string operation,string member,string input)
+    {
+        if (Encoding.UTF8.GetByteCount(input)>131072)
+            throw new InvalidDataException("Native plugin input exceeds 128 KiB.");
         try
         {
             string path=ExtensionFiles.Child(root,"Mods/"+identity.Id);
@@ -77,15 +123,19 @@ internal sealed class NativePlugin(string root,PluginIdentity identity)
             {
                 FileName=_host, UseShellExecute=false, CreateNoWindow=true,
                 WorkingDirectory=Path.GetDirectoryName(_host)!,
-                RedirectStandardInput=true, RedirectStandardOutput=true, RedirectStandardError=true,
-                ArgumentList={file.Name,hook}
+                RedirectStandardInput=true, RedirectStandardOutput=true, RedirectStandardError=true
             };
+            if (identity.IsNode) ElectronWorker.Configure(start,file.Name,operation,member);
+            else
+            {
+                start.ArgumentList.Add(file.Name);
+                start.ArgumentList.Add(member);
+            }
             using var worker=new Process { StartInfo=start };
             if (!worker.Start()) throw new InvalidDataException($"Cannot start {_host}.");
             byte[] reply;
             try
             {
-                string input=hook=="load" ? "{}" : (string)context["json"];
                 reply=Exchange(worker,input).WaitAsync(TimeSpan.FromSeconds(3)).GetAwaiter().GetResult();
             }
             finally
@@ -96,7 +146,7 @@ internal sealed class NativePlugin(string root,PluginIdentity identity)
                     worker.WaitForExit();
                 }
             }
-            return ScriptEntry.Decode(reply);
+            return reply;
         }
         catch (Exception error) when (error is IOException or Win32Exception or UnauthorizedAccessException or TimeoutException)
         {
@@ -124,5 +174,30 @@ internal sealed class NativePlugin(string root,PluginIdentity identity)
         if (worker.ExitCode!=0 || diagnostic.Length>0)
             throw new InvalidDataException($"Native plugin host exited 0x{worker.ExitCode:X8}: {Encoding.UTF8.GetString(diagnostic)}");
         return reply;
+    }
+}
+
+// Only the runtime comes from the installation. The bridge is part of the
+// managed assembly, not a JS filename that a mod can redirect or replace.
+internal static class ElectronWorker
+{
+    private static readonly string Bridge=ReadBridge();
+    private static readonly string Events=JsonSerializer.Serialize(ScriptEntry.Events);
+
+    private static string ReadBridge()
+    {
+        using var stream=typeof(ElectronWorker).Assembly.GetManifestResourceStream("DragonRidge.NodeHost.cjs")
+            ?? throw new InvalidDataException("Missing embedded Electron addon host.");
+        using var reader=new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+    internal static void Configure(ProcessStartInfo start,string file,string operation,string member)
+    {
+        start.Environment.Remove("NODE_OPTIONS");
+        start.Environment.Remove("NODE_PATH");
+        start.Environment["ELECTRON_RUN_AS_NODE"]="1";
+        start.Environment["ELECTRON_NO_ASAR"]="1";
+        foreach (string arg in new[]{"-e",Bridge,"--",file,operation,member,Events}) start.ArgumentList.Add(arg);
     }
 }

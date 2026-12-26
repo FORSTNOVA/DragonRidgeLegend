@@ -108,7 +108,9 @@ public partial class Main : Control
         try
         {
             var hostRoot=OS.HasFeature("editor") ? Path.Combine(root,".local","native") : root;
-            _plugins=new NativeSession(Path.Combine(hostRoot,"DragonRidge.PluginHost.exe"));
+            string host=Path.Combine(hostRoot,"DragonRidge.PluginHost.exe");
+            _plugins=System.Environment.GetEnvironmentVariable("DRL_ELECTRON") is string electron
+                ? new NativeSession(host) { ElectronPath=electron } : new NativeSession(host);
             _english=new EnglishBook(Godot.FileAccess.GetFileAsString("res://Data/English.json"));
             Directory.CreateDirectory(folder);
             if (_smoke)

@@ -15,26 +15,33 @@ public partial class Main
         Require(_data.CustomMain && _data.Extra.Mechanics.Count==2 && _variant.Length==16,"CinderMod startup");
         await Press("New","TrialRules");
         await Press("Standard","Story");
-        bool native=OS.GetCmdlineUserArgs().Any(arg=>arg.StartsWith("--test-forge-sha256=",System.StringComparison.Ordinal));
-        Require(Hero.Gold==_data.Hero.Gold+(native ? 5 : 0) && _game.P.Story.Flags.Contains("forge_oath")==native,
-            "DLL bonus and campaign flag");
+        var args=OS.GetCmdlineUserArgs();
+        bool native=args.Any(arg=>arg.StartsWith("--test-forge-sha256=",System.StringComparison.Ordinal));
+        bool anvil=args.Contains("--anvil-test"), failedAddon=args.Contains("--anvil-fault-test");
+        int bonus=(native ? 5 : 0)+(anvil ? 7 : 0)+(failedAddon ? 13 : 0);
+        Require(Hero.Gold==_data.Hero.Gold+bonus && _game.P.Story.Flags.Contains("forge_oath")==native &&
+            _game.P.Story.Flags.Contains("star_stamp")==failedAddon,"native bonuses and campaign flags");
         await Press("Next","Story");
         await Capture("ForgeChoice");
         await Press("Route"+route,"Battle");
         if (route==0) Require(_game.Battle.Intent==Intent.Breath,"JS opening decision");
         if (route==1) Require(_game.Flag("sentry_remembers"),"JS trust flag");
-        Require(_game.Battle.Energy==_data.EnergyStart+(native ? 1 : 0),"native phase hook");
+        int initialEnergy=_data.EnergyStart+(native ? 1 : 0)+(anvil ? 3 : 0);
+        Require(_game.Battle.Energy==initialEnergy,"native phase hook");
         await Reload("Battle");
+        Require(_game.Battle.Energy==initialEnergy && Hero.Gold==_data.Hero.Gold+bonus,"no repeated native hooks on load");
         if (fault)
         {
             byte[] before=File.ReadAllBytes(_mainSave);
             await Press("Guard","ScriptProblem");
             var diagnostic=_page.GetNode<RichTextLabel>("Diagnostic").GetParsedText();
-            Require(diagnostic.Contains("forge.js / onBossTurn") && diagnostic.Contains("forge test fault"),"JS fault context");
+            string file=failedAddon ? "TestHook.node" : "forge.js";
+            string reason=failedAddon ? "anvil turn test fault" : "forge test fault";
+            Require(diagnostic.Contains(file+" / onBossTurn") && diagnostic.Contains(reason),"script fault context");
             Autosave(3600);
-            Require(before.SequenceEqual(File.ReadAllBytes(_mainSave)),"JS failure must not replace the previous save");
-            await Capture("ForgeError");
-            GD.Print("DRL_JS_FAULT_PASS");
+            Require(before.SequenceEqual(File.ReadAllBytes(_mainSave)),"script failure must not replace the previous save");
+            await Capture(failedAddon ? "AnvilError" : "ForgeError");
+            GD.Print(failedAddon ? "DRL_ADDON_FAULT_PASS" : "DRL_JS_FAULT_PASS");
             return;
         }
 
@@ -74,6 +81,7 @@ public partial class Main
         await Capture("ForgeEnding"+route);
         string[] keys=["forge_wing","forge_oath","forge_mill"];
         Require(_game.Ending.Key==keys[route],"forge ending");
-        GD.Print($"DRL_FORGE_PASS route={route} phases={phase} native={native} variant={_variant}");
+        if (anvil) GD.Print($"DRL_ADDON_PASS bonus={bonus} energy={initialEnergy} native={native} variant={_variant}");
+        else GD.Print($"DRL_FORGE_PASS route={route} phases={phase} native={native} variant={_variant}");
     }
 }

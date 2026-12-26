@@ -1,4 +1,7 @@
-param([switch]$Export,[switch]$StressExit,[switch]$CompareOriginal)
+param(
+    [switch]$Export,[switch]$StressExit,[switch]$CompareOriginal,
+    [string]$Electron,[string]$ElectronHeaders,[string]$ElectronArchive
+)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 if ([string]::IsNullOrWhiteSpace($env:GODOT4_MONO_DIR)) {
@@ -9,6 +12,22 @@ $env:DOTNET_NOLOGO = '1'
 $godot = (Resolve-Path -LiteralPath (Join-Path $env:GODOT4_MONO_DIR 'Godot_v4.8-stable_mono_win64_console.exe')).Path
 if (!(Test-Path -LiteralPath (Join-Path $env:GODOT4_MONO_DIR 'GodotSharp\Tools\nupkgs\Godot.NET.Sdk.4.8.0.nupkg'))) {
     throw "Godot.NET.Sdk.4.8.0 is missing from $env:GODOT4_MONO_DIR\GodotSharp\Tools\nupkgs"
+}
+$addons=$PSBoundParameters.ContainsKey('Electron')
+if ($addons -ne $PSBoundParameters.ContainsKey('ElectronHeaders')) {
+    throw 'Supply -Electron and -ElectronHeaders together to test .node plugins.'
+}
+if ($PSBoundParameters.ContainsKey('ElectronArchive') -and !($Export -and $addons)) {
+    throw '-ElectronArchive requires -Export, -Electron and -ElectronHeaders.'
+}
+$compilerArgs=@{}
+$testArgs=@{}
+if ($addons) {
+    $compilerArgs.ElectronHeaders=(Resolve-Path -LiteralPath $ElectronHeaders).Path
+    $testArgs.Electron=(Resolve-Path -LiteralPath $Electron).Path
+}
+if ($PSBoundParameters.ContainsKey('ElectronArchive')) {
+    $archive=(Resolve-Path -LiteralPath $ElectronArchive).Path
 }
 Push-Location -LiteralPath $root
 try {
@@ -28,9 +47,13 @@ try {
         dotnet run --project Tests\Forest.Tests.csproj -c Release -- --mod-fields
         if ($LASTEXITCODE -ne 0) { throw 'Mod field comparison failed' }
     }
-    & "$PSScriptRoot\BuildPlugins.ps1" -TestFixtures
+    & "$PSScriptRoot\BuildPlugins.ps1" -TestFixtures @compilerArgs
     dotnet run --project Tests\Forest.Tests.csproj -- --plugins "$root\.local\native"
     if ($LASTEXITCODE -ne 0) { throw 'Native plugin tests failed' }
+    if ($addons) {
+        dotnet run --project Tests\Forest.Tests.csproj -- --addons "$root\.local\native" $testArgs.Electron
+        if ($LASTEXITCODE -ne 0) { throw 'Electron addon tests failed' }
+    }
     dotnet build DragonRidge.csproj --verbosity quiet
     if ($LASTEXITCODE -ne 0) { throw 'C# build failed' }
     dotnet run --project Tests\Forest.Tests.csproj
@@ -100,11 +123,14 @@ try {
         finally { $env:APPDATA = $profileRoot }
         'DRL_EXIT_PASS 6 fast playthroughs and forced exit with active synthesis'
     }
-    & "$PSScriptRoot\TestPacks.ps1"
+    & "$PSScriptRoot\TestPacks.ps1" @testArgs
     if ($Export) {
         & $godot --headless --language en --export-release 'Windows Desktop' playtest/DragonRidge.exe
         if ($LASTEXITCODE -ne 0) { throw 'Windows export failed' }
-        & "$PSScriptRoot\Bundle.ps1"
+        & "$PSScriptRoot\Bundle.ps1" -IncludeAddon:$addons
+        if ($PSBoundParameters.ContainsKey('ElectronArchive')) {
+            & "$PSScriptRoot\BundleElectron.ps1" -Distribution $archive -TestedRuntime $testArgs.Electron
+        }
     }
 }
 finally { Pop-Location }

@@ -26,6 +26,8 @@ public sealed record ScriptSource(string Id,string Code)
     }
 }
 
+internal sealed record NodeLibrary(NativePlugin Plugin,JsonElement Exports);
+
 internal sealed class ScriptModule
 {
     internal string Id { get; }
@@ -35,7 +37,7 @@ internal sealed class ScriptModule
     internal string Slot(string name) => Id+"/"+name;
     private readonly Func<string,Dictionary<string,object>,List<ScriptEntry>> _run;
 
-    internal ScriptModule(ScriptSource file,Dictionary<string,NativePlugin> plugins)
+    internal ScriptModule(ScriptSource file,Dictionary<string,NativePlugin> plugins,Dictionary<string,NodeLibrary> libraries)
     {
         Id=file.Id;
         string language;
@@ -49,9 +51,9 @@ internal sealed class ScriptModule
                     break;
                 case ".js":
                     language="JavaScript";
-                    _run=new JavaScriptMachine(file).Run;
+                    _run=new JavaScriptMachine(file,libraries).Run;
                     break;
-                case ".dll" when plugins.TryGetValue(Id,out var plugin) && file.Code==plugin.Identity.Sha256:
+                case ".dll" or ".node" when plugins.TryGetValue(Id,out var plugin) && file.Code==plugin.Signature:
                     language="native";
                     _run=plugin.Run;
                     break;
@@ -95,9 +97,14 @@ public sealed partial record Chapter
     internal HashSet<string> Variables { get; } = [];
     private void BindScripts(Dictionary<string,NativePlugin> plugins)
     {
+        // Imported libraries participate in the save identity but do not
+        // receive events on their own. Resolve them only after all approvals.
+        var libraries=plugins.Values.Where(p=>p.ImportName!=null)
+            .ToDictionary(p=>p.Identity.Id,p=>new NodeLibrary(p,p.Exports()));
         foreach (var file in Extra.Scripts)
         {
-            var script=new ScriptModule(file,plugins);
+            if (libraries.ContainsKey(file.Id)) continue;
+            var script=new ScriptModule(file,plugins,libraries);
             foreach (var (name,text) in script.Actions) BindActions(text,script.Id+" / "+name);
             foreach (var name in script.Variables.Keys) Variables.Add(script.Slot(name));
             foreach (var hook in script.Hooks)

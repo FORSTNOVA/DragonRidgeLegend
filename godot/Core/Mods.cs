@@ -19,7 +19,7 @@ public static partial class Mods
     private sealed record Row(JsonNode Source, Dictionary<string, Field> Fields);
     private sealed record Bindings(Dictionary<string, int[]> Art, Dictionary<string, Dictionary<string, Row>> Tables);
     private sealed record Package(string Directory, string Name, string Version, int Priority, string[] Files,
-        string[] Lua, string[] JavaScript, string[] Native, string MainStory);
+        string[] Lua, string[] JavaScript, string[] Native, Dictionary<string,string> NodeModules, string MainStory);
     private sealed record Change(string Source, string Row, string Target, JsonNode Value, int Replaced = 0);
     private sealed record Entry(string File, string Table, string Id, JsonNode Value, bool Replacement=false)
     {
@@ -55,7 +55,24 @@ public static partial class Mods
         if (files.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=files.Length)
             throw new InvalidDataException($"Duplicate config path in {path}.");
         string main=manifest.ContainsKey("mainStory") ? Identifier(manifest["mainStory"],path+".mainStory") : "";
-        return new(folder,name,version,priority,files,List("luaScripts"),List("jsScripts"),List("nativePlugins"),main);
+        var js=List("jsScripts");
+        var native=List("nativePlugins");
+        var modules=new Dictionary<string,string>(StringComparer.Ordinal);
+        if (manifest.ContainsKey("nodeModules"))
+        {
+            if (manifest["nodeModules"] is not JsonObject {Count:>0} imports || js.Length==0)
+                throw new InvalidDataException($"nodeModules needs an alias-to-file object and jsScripts in {path}.");
+            var paths=new HashSet<string>(native,StringComparer.OrdinalIgnoreCase);
+            foreach (var (alias,value) in imports)
+            {
+                string file=ExtensionFiles.Text(value,path+"/nodeModules/"+alias).Replace('\\','/');
+                if (!Regex.IsMatch(alias,@"\A[A-Za-z][A-Za-z0-9_-]{0,63}\z",RegexOptions.NonBacktracking) ||
+                    !file.EndsWith(".node",StringComparison.OrdinalIgnoreCase) || !paths.Add(file))
+                    throw new InvalidDataException($"Invalid nodeModules alias or duplicate addon in {path}: {alias} / {file}.");
+                modules.Add(alias,file);
+            }
+        }
+        return new(folder,name,version,priority,files,List("luaScripts"),js,native,modules,main);
     }
 
     public static ModPack Load(string root, string source, string bindings, bool safeMode, NativeSession? session=null)
@@ -93,29 +110,44 @@ public static partial class Mods
         foreach (var package in packages)
         {
             report.Add($"模组    {package.Name}    {package.Version}    优先级 {package.Priority}");
+            (string Id,string Full) ScriptPath(string folder,string script)
+            {
+                if (scripts.Count>=32) throw new InvalidDataException($"Maximum 32 script files at {package.Directory}.");
+                string relative=folder+"/"+script;
+                return (package.Name+"/"+relative,ExtensionFiles.Child(package.Directory,relative));
+            }
+
             void Scripts(string[] files,string field,string folder,string suffix,string language)
             {
                 foreach (string script in files)
                 {
                     if (!script.EndsWith(suffix,StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException($"Invalid {field} entry in {package.Directory}: {script}");
-                    if (scripts.Count>=32) throw new InvalidDataException($"Maximum 32 script files at {package.Directory}.");
-                    string relative=folder+"/"+script;
-                    string full=ExtensionFiles.Child(package.Directory,relative);
-                    string id=package.Name+"/"+relative;
-                    if (field=="nativePlugins")
-                    {
-                        var plugin=NativePlugin.Inspect(root,id,full);
-                        plugins.Add(id,plugin);
-                        scripts.Add(new(id,plugin.Identity.Sha256));
-                    }
-                    else scripts.Add(ScriptSource.Read(id,full,language));
+                    var (id,full)=ScriptPath(folder,script);
+                    scripts.Add(ScriptSource.Read(id,full,language));
                     report.Add($"{language}    {script}");
                 }
             }
+
+            void Native(string file,string? alias)
+            {
+                string type=Path.GetExtension(file).ToLowerInvariant() switch
+                {
+                    ".dll" => "DLL",
+                    ".node" => "Electron .node",
+                    _ => throw new InvalidDataException($"Invalid nativePlugins entry in {package.Directory}: {file}")
+                };
+                var (id,full)=ScriptPath("native",file);
+                var plugin=NativePlugin.Inspect(root,id,full,alias);
+                plugins.Add(id,plugin);
+                scripts.Add(new(id,plugin.Signature));
+                report.Add(alias is null ? $"{type}    {file}" : $"{type}    {alias} → {file}");
+            }
+
             Scripts(package.Lua,"luaScripts","lua",".lua","Lua");
             Scripts(package.JavaScript,"jsScripts","js",".js","JavaScript");
-            Scripts(package.Native,"nativePlugins","native",".dll","DLL");
+            foreach (string native in package.Native) Native(native,null);
+            foreach (var (alias,file) in package.NodeModules.OrderBy(pair=>pair.Key,StringComparer.Ordinal)) Native(file,alias);
             foreach (var file in package.Files)
             {
                 string path = ExtensionFiles.Child(package.Directory, file);

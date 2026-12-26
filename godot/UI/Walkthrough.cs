@@ -24,16 +24,28 @@ public partial class Main
                 _shots = Path.GetFullPath(capture["--capture=".Length..]);
                 Directory.CreateDirectory(_shots);
             }
-            if (_pendingPlugin is { } request)
+            // Only the test harness can supply expected digests. Every file
+            // still goes through the normal per-launch consent screen.
+            var args=OS.GetCmdlineUserArgs();
+            int needed=args.Count(a=>a.StartsWith("--test-forge-sha256=",StringComparison.Ordinal) ||
+                a.StartsWith("--test-anvil-sha256=",StringComparison.Ordinal));
+            while (_pendingPlugin is { } request)
             {
-                Require(_testPack && request.Id=="ForgePlugin/native/Forge.dll" &&
-                    OS.GetCmdlineUserArgs().Contains("--test-forge-sha256="+request.Sha256),"Test DLL not explicitly approved");
+                var (option,shot)=request.Id switch
+                {
+                    "ForgePlugin/native/Forge.dll" => ("forge","ForgeConsent"),
+                    "AnvilPlugin/native/Anvil.node" => ("anvil","AnvilConsent"),
+                    "AnvilFault/native/TestHook.node" => ("anvil","AnvilFaultConsent"),
+                    _ => throw new InvalidOperationException($"Unexpected test plugin {request.Id}.")
+                };
+                Require(_testPack && args.Contains($"--test-{option}-sha256="+request.Sha256),"Test plugin not explicitly approved");
                 await Frame();
                 Require(!_keys.ContainsKey(Key.Enter) && _keys[Key.Escape]==_buttons["Exit"],"consent keys");
-                await Capture("ForgeConsent");
-                await Shortcut(Key.Y,"Title");
-                GD.Print("DRL_PLUGIN_CONSENT_PASS");
+                await Capture(shot);
+                await Shortcut(Key.Y,--needed==0 ? "Title" : "PluginConsent");
+                GD.Print("DRL_PLUGIN_CONSENT_PASS ",request.Id);
             }
+            Require(needed==0,"missing test plugin approval");
             _record = OS.GetCmdlineUserArgs().Contains("--record-route");
             const string transferFlag = "--transfer-test=";
             var input = OS.GetCmdlineUserArgs().SingleOrDefault(arg => arg.StartsWith(transferFlag, StringComparison.Ordinal));
@@ -55,6 +67,8 @@ public partial class Main
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--sentry-test")) await CheckCinder(1);
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--furnace-test")) await CheckCinder(2);
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--cinder-fault-test")) await CheckCinder(0,true);
+            else if (_testPack && args.Contains("--anvil-test")) await CheckCinder(0);
+            else if (_testPack && args.Contains("--anvil-fault-test")) await CheckCinder(0,true);
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--tide-test")) await CheckTide(false);
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--tide-fault-test")) await CheckTide(true);
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--beacon-test")) await CheckBeacon();

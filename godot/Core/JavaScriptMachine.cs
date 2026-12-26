@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using Acornima.Ast;
@@ -9,15 +10,23 @@ using Jint;
 namespace DragonRidge;
 
 // Cache syntax only. Each event gets a fresh realm with no CLR objects,
-// file/module loader or shared globals. The only results are JSON commands.
+// filesystem access or shared globals. Only declared .node aliases can be
+// imported, and the only results applied to the game are validated commands.
 internal sealed class JavaScriptMachine
 {
     private static readonly TimeSpan RegexTime=TimeSpan.FromMilliseconds(40);
     private static readonly Prepared<Script> Bootstrap=Engine.PrepareScript(Host,"drl.js",true);
     private readonly Prepared<Script> _script;
 
-    internal JavaScriptMachine(ScriptSource file)
+    private readonly Dictionary<string,NodeLibrary> _imports;
+    private readonly string _exports;
+
+    internal JavaScriptMachine(ScriptSource file,Dictionary<string,NodeLibrary> libraries)
     {
+        string package=file.Id[..(file.Id.IndexOf('/')+1)];
+        _imports=libraries.Where(p=>p.Key.StartsWith(package,StringComparison.Ordinal))
+            .ToDictionary(p=>p.Value.Plugin.ImportName!,p=>p.Value,StringComparer.Ordinal);
+        _exports=JsonSerializer.Serialize(_imports.ToDictionary(p=>p.Key,p=>p.Value.Exports));
         try
         {
             _script=Engine.PrepareScript(file.Code,file.Id,true,new ScriptPreparationOptions
@@ -55,7 +64,14 @@ internal sealed class JavaScriptMachine
             });
             var setup=engine.Evaluate(Bootstrap);
             string json=hook=="load" ? "{}" : (string)context["json"];
-            var finish=engine.Invoke(setup,new object[]{hook,json,JsonSerializer.Serialize(ScriptEntry.Events)});
+            int calls=0;
+            string Call(string alias,string method,string payload)
+            {
+                if (++calls>8) throw new InvalidDataException("More than eight addon calls in one script event.");
+                return _imports[alias].Plugin.Call(method,payload);
+            }
+            var finish=engine.Invoke(setup,new object[]{hook,json,JsonSerializer.Serialize(ScriptEntry.Events),
+                _exports,(Func<string,string,string,string>)Call});
             engine.Execute(_script);
             string result=engine.Invoke(finish).AsString();
             return ScriptEntry.Decode(Encoding.UTF8.GetBytes(result));
@@ -74,7 +90,7 @@ internal sealed class JavaScriptMachine
     }
 
     private const string Host="""
-        ((event, json, names) => {
+        ((event, json, names, libraries, invoke) => {
             const ctx=JSON.parse(json), allowed=JSON.parse(names), handlers=[], commands=[];
             const actions=new Set(), vars=new Set(), exports=Object.create(null), module={exports};
             const stringify=JSON.stringify, integer=Number.isInteger;
@@ -96,6 +112,34 @@ internal sealed class JavaScriptMachine
             function write(...args) {
                 check(!init, "early command");
                 emit(...args);
+            }
+            // The bridge callback and runtime paths never enter the script's
+            // global object. Each package sees only its own approved aliases.
+            if (libraries!=="{}") {
+                const modules=Object.create(null);
+                const parse=text=>JSON.parse(text,(_,v)=>v && typeof v==="object" && Object.hasOwn(v,"$drlBytes")
+                    ? new Uint8Array(v.$drlBytes) : v);
+                for (const [alias, spec] of Object.entries(parse(libraries))) {
+                    const wrap=method=>(...args)=>{
+                        const input=stringify(args, (_, v)=>{
+                            if (v instanceof Uint8Array) return {$drlBytes:Array.from(v)};
+                            check(!v || typeof v!=="object" || !Object.hasOwn(v,"$drlBytes"),"reserved addon byte tag");
+                            check(v===null || ["object","string","boolean"].includes(typeof v) ||
+                                Number.isFinite(v), "expected JSON arguments for "+alias);
+                            return v;
+                        });
+                        return parse(invoke(alias,method,input));
+                    };
+                    const target=spec.callable ? wrap("") : Object.create(null);
+                    for (const method of spec.methods) Object.defineProperty(target,method,{value:wrap(method),enumerable:true});
+                    for (const [key,value] of Object.entries(spec.values))
+                        Object.defineProperty(target,key,{value,enumerable:true});
+                    modules[alias]=Object.freeze(target);
+                }
+                globalThis.require=name=>{
+                    check(typeof name==="string" && Object.hasOwn(modules,name),"undeclared nodeModules alias "+name);
+                    return modules[name];
+                };
             }
             const api=Object.freeze({
                 on: register,

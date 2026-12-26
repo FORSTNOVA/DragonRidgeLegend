@@ -1,0 +1,6 @@
+{
+  "name": "星砧 · Star Anvil",
+  "version": "1.0",
+  "priority": 70,
+  "nativePlugins": ["Anvil.node"]
+}

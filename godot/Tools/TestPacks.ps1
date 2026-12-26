@@ -1,4 +1,4 @@
-param([switch]$Display,[string]$Ffmpeg,[string]$GamePath)
+param([switch]$Display,[string]$Ffmpeg,[string]$GamePath,[string]$Electron)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 if ($PSBoundParameters.ContainsKey('GamePath')) {
@@ -121,7 +121,7 @@ foreach ($pair in @(@('zones\woods','Wilds'),@('npc\npc_martha','Ashford'),@('we
     [System.IO.Directory]::CreateDirectory((Split-Path -Parent $file)) | Out-Null
     Copy-Item -LiteralPath (Join-Path $root ('Art\'+$pair[1]+'.png')) -Destination $file
 }
-function Test-OriginalDataPack([string]$Directory, [string]$Scenario, [string]$Marker, [switch]$StoryArt, [switch]$English, [string]$ForgeDigest) {
+function Test-OriginalDataPack([string]$Directory, [string]$Scenario, [string]$Marker, [switch]$StoryArt, [switch]$English, [string]$ForgeDigest, [string]$AddonDigest) {
     $run = if ($English) { "$Scenario.en" } else { $Scenario }
     $log = Join-Path $Directory "$run.log"
     # Embedded audio advances in wall-clock time even under the dummy driver.
@@ -131,19 +131,25 @@ function Test-OriginalDataPack([string]$Directory, [string]$Scenario, [string]$M
     if ($Display) { $arguments += @('--windowed','--resolution','1280x720') }
     $arguments += @('--','--forest-test',"--$Scenario-test",('"--test-pack={0}"' -f $Directory))
     if ($ForgeDigest) { $arguments += "--test-forge-sha256=$ForgeDigest" }
+    $runtime=@{}
+    if ($AddonDigest) {
+        $arguments += "--test-anvil-sha256=$AddonDigest"
+        $runtime.Environment=@{ DRL_ELECTRON=$addonRuntime }
+    }
     if ($StoryArt) { $arguments += '--beacon-art' }
     if ($English) { $arguments += '--english' }
     if ($Display) {
         $shots = if ($English) { Join-Path $Directory 'English' } else { $Directory }
         $arguments += ('"--capture={0}"' -f $shots)
     }
-    $process = Start-Process -FilePath $program -WorkingDirectory $working -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
+    $process = Start-Process -FilePath $program -WorkingDirectory $working -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait @runtime
     $events = Get-Content -LiteralPath $log
     $events | Select-String 'DRL_.*PASS|^ERROR:|^WARNING:' -CaseSensitive
     $errors = @($events -cmatch '^ERROR:')
-    $expected = $Scenario -in 'tide-fault','cinder-fault'
+    $expected = $Scenario -in 'tide-fault','cinder-fault','anvil-fault'
     if ($expected) {
         $diagnostic = if ($Scenario -eq 'tide-fault') { 'bell\.lua / onBossTurn.*second tide test fault' }
+                      elseif ($Scenario -eq 'anvil-fault') { 'TestHook\.node / onBossTurn.*ABI 119.*anvil turn test fault' }
                       else { 'forge\.js / onBossTurn.*forge test fault' }
         if ($errors.Count -ne 1 -or $errors[0] -notmatch "^ERROR: DRL_SCRIPT_FAIL.*$diagnostic") {
             throw "Expected a single onBossTurn diagnostic. See $log"
@@ -156,6 +162,9 @@ function Test-OriginalDataPack([string]$Directory, [string]$Scenario, [string]$M
     }
     if ($ForgeDigest -and (!($events -match 'DRL_PLUGIN_CONSENT_PASS') -or !($events -match 'native=True'))) {
         throw "Missing DLL approval evidence in $log"
+    }
+    if ($AddonDigest -and !($events -match 'DRL_PLUGIN_CONSENT_PASS Anvil(Plugin|Fault)/native/.*\.node')) {
+        throw "Missing addon approval in $log"
     }
     if ($Scenario -eq 'beacon' -and (
         @($events -match 'DRL_CLIP skill_lantern ').Count -ne 1 -or
@@ -199,6 +208,45 @@ if ($PSBoundParameters.ContainsKey('GamePath')) {
         }
     }
 }
+
+# Only the binaries we just compiled are eligible for automated approval.
+if ($PSBoundParameters.ContainsKey('Electron')) {
+    $addonRuntime=(Resolve-Path -LiteralPath $Electron).Path
+    $nodeFile=Join-Path $native 'Anvil.node'
+    $addonHash=(Get-FileHash -LiteralPath $nodeFile).Hash
+    foreach ($kind in 'single','both','fault') {
+        $dir=Join-Path $work "anvil-$kind"
+        $mods=Join-Path $dir 'Mods'
+        [IO.Directory]::CreateDirectory($mods)|Out-Null
+        Copy-Item -LiteralPath "$samples\CinderMod" -Destination $mods -Recurse
+        if ($kind -eq 'fault') {
+            $fixture=Join-Path $native 'TestHook.node'
+            [IO.Directory]::CreateDirectory("$mods\AnvilFault\native")|Out-Null
+            Copy-Item -LiteralPath $fixture -Destination "$mods\AnvilFault\native"
+            [IO.File]::WriteAllText("$mods\AnvilFault\mod.manifest.json",'{"nativePlugins":["TestHook.node"],"priority":70}')
+            Test-OriginalDataPack $dir 'anvil-fault' 'DRL_ADDON_FAULT_PASS' -AddonDigest (Get-FileHash -LiteralPath $fixture).Hash -English
+        } else {
+            Copy-Item -LiteralPath "$samples\AnvilPlugin" -Destination $mods -Recurse
+            if (!$PSBoundParameters.ContainsKey('GamePath')) {
+                Copy-Item -LiteralPath $nodeFile -Destination "$mods\AnvilPlugin\native"
+            }
+            if ((Get-FileHash -LiteralPath "$mods\AnvilPlugin\native\Anvil.node").Hash -ne $addonHash) {
+                throw 'Exported Anvil.node does not match the local build.'
+            }
+            $auth=@{ AddonDigest=$addonHash }
+            if ($kind -eq 'both') {
+                Copy-Item -LiteralPath "$samples\ForgePlugin" -Destination $mods -Recurse
+                if (!$PSBoundParameters.ContainsKey('GamePath')) {
+                    Copy-Item -LiteralPath "$native\Forge.dll" -Destination "$mods\ForgePlugin\native"
+                }
+                $auth.ForgeDigest=$digest
+            }
+            Test-OriginalDataPack $dir 'anvil' 'DRL_ADDON_PASS' @auth
+            Test-OriginalDataPack $dir 'anvil' 'DRL_ADDON_PASS' @auth -English
+        }
+    }
+}
+
 foreach ($mode in 'mixed','plain','fault') {
     $directory=Join-Path $work "forge-$mode"
     $mods=Join-Path $directory 'Mods'

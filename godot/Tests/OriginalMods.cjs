@@ -120,6 +120,11 @@ async function check(){
     assert.equal(window.Game.currentQuest.name,"林中追迹");
     assert.equal(window.StoryEng.advance(action.next).textKey,"narrative_forest_first_hint");
     console.log("PASS original StoryEngine + DialogueEngine, inserted pages, flag, quest, zone and resume node");
+    const lastNode=window.StoryEng.getCurrentNode();
+    window.StoryEng.executeAction("set_flag|before_marker|set_dialogue|first_one|set_flag|after_marker");
+    assert.ok(window.Game.storyState.before_marker && window.Game.storyState.after_marker);
+    assert.equal(window.StoryEng.getCurrentNode(),lastNode);
+    console.log("PASS original set_dialogue consumes its argument and preserves the cursor and subsequent actions");
     const lamp=window.StoryEng.triggerByType("enemy_defeated|forest_boar");
     assert.equal(window.StoryEng.evaluateCondition(lamp.condition),false);
     window.Game.setFlag("mist_road_entered");
@@ -274,7 +279,7 @@ async function check(){
     // The original loader understands the data side of the new examples.
     // Only the Godot host executes jsScripts and nativePlugins.
     const example=(name,file)=>JSON.parse(fs.readFileSync(path.resolve(dir,"..",name,file),"utf8"));
-    window.gameAPI.listMods=async()=>["CinderMod","ForgePlugin"].map(name=>({
+    window.gameAPI.listMods=async()=>["CinderMod","ForgePlugin","AnvilPlugin"].map(name=>({
         name,manifest:example(name,"mod.manifest.json")
     }));
     window.gameAPI.getModConfig=async(name,file)=>{
@@ -282,7 +287,9 @@ async function check(){
         return example(name,path.join("config",file));
     };
     await mods.init();
-    assert.equal(mods.mods.length,2);
+    assert.equal(mods.mods.length,3);
+    assert.equal(mods.mods[2].name,"AnvilPlugin");
+    assert.deepEqual(mods.mods[2].manifest.nativePlugins,["Anvil.node"]);
     await mods.loadLuaScripts();
     assert.equal(mods.activeLuaScripts.length,0);
     cfg.configs=await mods.applyOverrides(baseline);
@@ -306,7 +313,7 @@ async function check(){
     assert.equal(strike.unlockLevel,"1");
     assert.ok(cfg.getById("SkillEffects",strike.effectKey));
     assert.equal(cfg.getById("BossConfig","kiln_drake").guardKey,"coal_sprite");
-    console.log("PASS original loader accepted CinderMod data, three scripted enemies, both locales and a DLL-only manifest");
+    console.log("PASS original loader accepted CinderMod data, three scripted enemies, both locales and the DLL and .node manifests");
     await mods.init(true);
     await mods.loadLuaScripts();
     assert.equal(mods.activeLuaScripts.length,0);

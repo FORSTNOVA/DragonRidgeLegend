@@ -126,6 +126,10 @@ public sealed partial record Chapter
             Action<Adventure> run;
             switch (op)
             {
+                // StoryEngine.executeAction consumes this reserved argument
+                // without displaying a page or changing the dialogue cursor.
+                case "set_dialogue":
+                    continue;
                 case "set_flag":
                 case "unlock_zone":
                     if (op=="unlock_zone" && !World.Regions.Any(r=>r.Key==id)) throw Invalid();

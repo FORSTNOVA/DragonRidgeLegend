@@ -1,12 +1,21 @@
 # 龙脊传说 · 龙之契约
 
-Godot 4.8 .NET / C# 的 Windows x64 试玩版 0.11.0「烬誓篇」。故事从阿什福德村的黎明守夜开始，经过低语森林、暗影洞窟和四座城镇，一直延伸到龙脊峰的最终抉择。
+Godot 4.8 .NET / C# 的 Windows x64 试玩版 0.12.0「星砧篇」。故事从阿什福德村的黎明守夜开始，经过低语森林、暗影洞窟和四座城镇，一直延伸到龙脊峰的最终抉择。
 
 **English** · Press **F2** on the title screen or in the pause menu. [Quick start](Docs/QuickStart.en.md)
 
 [原版对照](Docs/Parity.md) · [试玩说明](Docs/试玩说明.txt) · [模组与音轨](Docs/Extensions.md) · [章节入口](Docs/screenshots/44-Chapters.png) · [洞窟战斗](Docs/screenshots/08-Battle.png) · [洞窟剧情](Docs/screenshots/46-CaveElena.png) · [素材来源](Docs/Attribution.txt)
 
 ![魔龙飞升到后排，火蜥蜴拦截近战](Docs/screenshots/17b-Flight.png)
+
+## 星砧篇 · 0.12.0
+
+**试玩星砧插件。** 完整解压 `DragonRidge-Win64-Electron.zip`，将 [AnvilPlugin](Docs/AnvilPlugin/mod.manifest.json) 文件夹复制到程序旁的 `Mods`。只批准来源可信的模块。核对[授权页](Docs/screenshots/AnvilConsent.png)上的完整文件名和 SHA-256，按 **Y** 只授权本次运行，按 **Esc** 退出。`-- --safe-mode` 可停用所有外部模组与音轨。
+
+- [Anvil.node 的源码](Docs/AnvilPlugin/native/Anvil.cpp)使用 Node-API。每局初始增加 **7 金币**，每个首领阶段增加阶段数乘 3 的能量。与下方的 `CinderMod` 同时启用，选风箱后首战有 **23 能量**。两个示例都可单独使用。
+- `nativePlugins` 直接载入导出事件函数的 Windows x64 `.node`。已有工具库可用 `nodeModules` 声明，由同包 JavaScript 通过 `require` 精确调用。详见[安装、接口与示例](Docs/Anvil.md)、[英文授权界面](Docs/screenshots/AnvilConsent.en.png)和[异常诊断](Docs/screenshots/AnvilError.png)。
+- 标准包继续独立运行。只有启用 `.node` 时才需要兼容的 Electron。所有原生扩展拥有当前用户权限，单独的宿主进程用于隔离崩溃和超时，不提供权限沙箱。
+- 原版剧情保留命令 `set_dialogue` 现在会消费一个参数，保持当前页面并执行后续动作。
 
 ## 烬誓篇 · 0.11.0
 
@@ -109,6 +118,31 @@ $env:GODOT4_MONO_DIR = 'C:\Engines\Godot_v4.8-stable_mono_win64'
 
 3. 在编辑器中按 F5 运行，F8 停止。编辑器启动脚本指定英文界面，游戏默认简体中文，可按 F2 改为英文。画布 1440 × 810，初始窗口 1280 × 720，OpenGL Compatibility 等比缩放。
 
+## 可选的 Electron 扩展构建
+
+编译游戏主体无需 Electron。测试 `.node` 或生成星砧示例时，在 `godot/` 使用 PowerShell 7.4 或更新版本。准备原工程对应的 [Electron 28.3.3 Windows x64](https://github.com/electron/electron/releases/tag/v28.3.3) 运行时，按自己的目录替换路径。下面第一条命令会下载 SHA-256 已固定的官方头文件和导入库，只需在新目录中执行一次。
+
+```powershell
+.\Tools\GetElectronHeaders.ps1 -Directory .local\electron-sdk
+$electron = 'D:\Engines\electron-v28.3.3-win32-x64\electron.exe'
+$distribution = 'D:\Downloads\electron-v28.3.3-win32-x64.zip'
+.\Tools\Build.ps1 -CompareOriginal -StressExit -Export -Electron $electron -ElectronHeaders .local\electron-sdk -ElectronArchive $distribution
+```
+
+- 只运行扩展测试时可去掉 `-Export` 和 `-ElectronArchive`。脚本同时编译 Node-API 扩展、V8 ABI 119 测试模块和故意不匹配的模块。另可运行 `.\Tools\TestPacks.ps1 -Display -Electron $electron` 获取中英文窗口测试和截图。
+- 提供 `-Electron` 和 `-ElectronHeaders` 的导出包含默认停用的星砧示例。`Docs/DragonRidge-Win64.zip` 不附 Electron。另传 `-ElectronArchive` 会核对原版压缩包的 SHA-256、运行时 EXE 及每个归档条目，生成完整的 `Docs/DragonRidge-Win64-Electron.zip`。两份压缩包都不会自动启用插件。
+- 源码版按 F5 前，在启动编辑器的终端设置 `$env:DRL_ELECTRON=$electron`，或在 `.local/native/Electron/` 放置完整运行时。将 `Docs/AnvilPlugin` 复制到 `Mods/` 后，另将编译好的 `.local/native/Anvil.node` 放进 `Mods/AnvilPlugin/native/`。发布版的扩展加载位置见[指南](Docs/Anvil.md)。
+
+可选的第三方库测试需要原项目 `npm ci` 安装的两份 Windows x64 二进制。下面的命令会在测试进程中直接批准并执行指定的原生代码，请先核对其来源。只复制到测试临时目录，两个发布包均不包含这些依赖。
+
+```powershell
+$css = Resolve-Path '..\node_modules\lightningcss-win32-x64-msvc\lightningcss.win32-x64-msvc.node'
+$ts = Resolve-Path '..\node_modules\@rolldown\binding-win32-x64-msvc\rolldown-binding.win32-x64-msvc.node'
+dotnet run --project Tests\Forest.Tests.csproj -- --original-addons $electron $css.Path $ts.Path
+```
+
+此项先验证 Lightning CSS 1.33.0 的字节传输，再将 Rolldown 1.2.19 的同步 TypeScript 转换加入同一开局事件。测试使用两份未改写的 `.node`。
+
 ## 接着玩
 
 - 已玩过 0.1 至 0.8 版时选「继续旅程」。如果刚回村，先在低语森林练到 3 级，再点「远行地图 → 阿什福德村 → 暗影洞窟 → 出发」。
@@ -187,7 +221,7 @@ Godot 0.1 至 0.3 存档在内存中升至 v4。第一次原址写回前会逐�
 - 原版最终抉择可选净化、毁灭、吞噬，另有三种归隐文本。移植新增三种誓愿和第四个「归隐」入口，接通剑圣归隐、贤者之书和平凡之路。通关后允许重定誓愿。原版定义的暗蚀判定影响净化与毁灭。旅途和险境都可以收齐六个结局。
 - 原版的好感回忆使用通用提示，本版为 34 位居民各补写两段对白，还为雷纳德补写了一条问候。其余 114 条问候、同伴邀请和周事件文本可用原版数据核对。为了避免重复领取交谈奖励，每人每周只能选择一个话题。错过考核可以免费补考。
 - 本版让原版的雨周、暗影和火山标记实际影响训练及战斗。雨周体能课程收益降低 30%。暗影周的敌人攻击提升幅度在原版未给出数值，本版定为 20%，经验和金币加 50%。火山周只影响龙脊峰，敌人攻击加 50%，经验和金币翻倍。
-- 模组可读取 39 张表、916 条原始记录，其中 914 行至少有一个可编辑字段，另两行为注释。武器、防具、敌人、敌阵、城镇、路线、居民、活动、任务、周历、称号和成就等可加新行。可在既有路径内调整对白、用新图接续主线，并新增主动、强化、终结与被动战技。可用 `mainStory` 替换流程、用 `BossConfig` 设计首领，由 Lua、JavaScript 和获准的 Windows x64 DLL 响应十类事件。可复用魔龙或骑士机制，也可编写自己的行动表。未知引用、未映射的字段更改和无效资源会报错。范围见 [Extensions.md](Docs/Extensions.md)。更改数值可能让固定试玩路线无法走通，此时界面会提示并保留原档。
+- 模组可读取 39 张表、916 条原始记录，其中 914 行至少有一个可编辑字段，另两行为注释。武器、防具、敌人、敌阵、城镇、路线、居民、活动、任务、周历、称号和成就等可加新行。可在既有路径内调整对白、用新图接续主线，并新增主动、强化、终结与被动战技。可用 `mainStory` 替换流程、用 `BossConfig` 设计首领，由 Lua、JavaScript 和获准的 Windows x64 DLL、Electron `.node` 响应十类事件。可复用魔龙或骑士机制，也可编写自己的行动表。未知引用、未映射的字段更改和无效资源会报错。范围见 [Extensions.md](Docs/Extensions.md)。更改数值可能让固定试玩路线无法走通，此时界面会提示并保留原档。
 - 原版不同脚本的时序有出入。洞窟剧情提前写到登峰的句子移到实际登峰时，幼龙的等级叙事安排为战后回忆，山顶的最后守护随虚空之声战后触发。归乡时艾伦的文字以遗信呈现。关键剧情目标沿用遇敌保证并覆盖泽拉斯和莫德雷德，山顶先解决虚空之声。
 - 插画和图集为新制素材，三段战技演出取自原项目的视频画面。详见 [Art.md](Docs/Art.md)。内置声音由合成器实时产生。早期试玩版的四段短音效随包收在 `ShortSounds` 目录，可按需启用。字体为 Noto Serif SC 与 Noto Sans SC 的静态子集。许可和署名见 [Attribution.txt](Docs/Attribution.txt)。
 

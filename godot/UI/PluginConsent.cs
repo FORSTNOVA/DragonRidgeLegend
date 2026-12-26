@@ -10,20 +10,37 @@ public partial class Main
     private void PluginConsent(PluginIdentity plugin, Action approve)
     {
         _pendingPlugin = plugin;
+        bool isNode = plugin.IsNode;
+
         Refresh("PluginConsent", "Dawn", .84f, .93f, .65f);
-        Box(130, 72, 1180, 666, .96f, true);
-        Center("外部原生模组授权", 200, 106, 1040, 56, 34, Coral, true);
-        Line(200, 178, 1040);
+        Box(130, 56, 1180, 698, .96f, true);
+
+        Center(
+            isNode ? "Electron .node 原生扩展授权" : "Windows DLL 原生模组授权",
+            200, 80, 1040, 46, 32, Coral, true);
+        Center(
+            isNode ? "请核对扩展及其依赖的来源，逐个确认文件" : "请核对插件的来源，逐个确认文件",
+            200, 128, 1040, 28, 18, Amber);
+        Line(200, 166, 1040);
+
+        Box(200, 182, 1040, 94, .45f, false);
         Type(
-            "即将加载 Windows 原生 DLL 模组。此类文件能以当前用户权限读写本地文件并访问网络，独立进程无法阻止恶意行为，请仅信任来源可核实的文件。",
-            200, 198, 1040, 74, 20, Cream, wrap: true);
-        Type("模组相对路径与 SHA-256 校验指纹", 200, 286, 1040, 30, 18, Amber);
-        ScrollableText("PluginPath", plugin.Id, 200, 324, 1040, 66, 19, follow: false);
-        ScrollableText("Fingerprint", plugin.Sha256, 200, 398, 1040, 58, 18, follow: false);
-        Type("本次授权仅在当前启动期间有效，下次启动将重新确认。", 200, 476, 1040, 34, 19, Mint, wrap: true);
-        Type("若不信任此模组，请退出游戏，或使用启动参数 -- --safe-mode 跳过加载外部模组。", 200, 518, 1040, 56, 19, Amber, wrap: true);
-        Line(200, 596, 1040);
-        Btn("Exit", "退出游戏 (Esc)", 200, 626, 360, 64, QuitGame, main: true, size: 22, enabled: true, Key.Escape);
-        Btn("ApprovePlugin", "本次允许加载 (Y)", 960, 626, 280, 64, approve, main: false, size: 19, enabled: true, Key.Y);
+            isNode
+                ? "此扩展通过 Electron 运行，可用你的权限读写文件、访问网络。独立进程没有安全沙箱，请只加载可信扩展。"
+                : "此插件可用你的权限读写文件、访问网络。独立进程没有安全沙箱，请只加载可信插件。",
+            218, 192, 1004, 74, 19, Cream, wrap: true);
+
+        Type(isNode ? "扩展相对路径" : "模组相对路径", 200, 290, 1040, 26, 17, Amber, heading: true);
+        ScrollableText("PluginPath", plugin.Id, 200, 320, 1040, 64, 19, follow: false);
+
+        Type("SHA-256 完整校验指纹", 200, 396, 1040, 26, 17, Amber, heading: true);
+        ScrollableText("Fingerprint", plugin.Sha256, 200, 426, 1040, 56, 18, follow: false);
+
+        Type("仅允许本次运行，下次启动时会再次询问。", 200, 498, 1040, 46, 18, Mint, wrap: true);
+        Type("拒绝会退出游戏。使用启动参数 -- --safe-mode 可停用所有外部模组和音轨。", 200, 548, 1040, 52, 18, Amber, wrap: true);
+
+        Line(200, 616, 1040);
+        Btn("Exit", "拒绝并退出 (Esc)", 200, 640, 360, 64, QuitGame, main: true, size: 22, enabled: true, Key.Escape);
+        Btn("ApprovePlugin", "本次允许加载 (Y)", 960, 640, 280, 64, approve, main: false, size: 19, enabled: true, Key.Y);
     }
 }

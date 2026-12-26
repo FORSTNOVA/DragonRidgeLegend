@@ -12,6 +12,8 @@ playtest/*
 *.tmp
 *.csproj.old
 Docs/DragonRidge-Win64.zip
+Docs/DragonRidge-Win64-Electron.zip
+*.node
 Docs/Preview/
 Docs/*.mp4
 export_credentials.cfg
