@@ -38,7 +38,7 @@ public partial class Main
             Btn("GuildHall", "冒险者公会", 739, 131, 220, 57, () => VisitFacility(false), true, 18, true, Key.G);
         if (_game.Town.Key == "capital")
             Btn("Palace", "艾尔德兰王宫", 972, 131, 220, 57, () => VisitFacility(true), false, 18, true, Key.P);
-        if (Hero.Path.Town == 0 && Hero.Path.Endings.Count > 0)
+        if (!_data.CustomMain && Hero.Path.Town == 0 && Hero.Path.Endings.Count > 0)
         {
             var elder = _data.Conversations.Single(c => c.Key == "elder_allen");
             var letter = new Episode("艾伦留下的信","Home",[new Dialogue("艾伦长老", _game.NewsFrom(elder))]);
@@ -88,47 +88,68 @@ public partial class Main
         Line(108, 232, 504);
         Type(_game.Guide, 108, 258, 505, 95, 23, Cream, H.Left, false, true);
         Type($"探索   {Hero.Path.Entered.Count} / {_game.Map.Regions.Length} 区域     击败   {Hero.Path.Defeated.Count} / {_data.Foes.Length} 种敌人", 108, 331, 509, 44, 20, Mint);
-        Type($"胜利   {Hero.Wins} 场                  结局   {Hero.Path.Endings.Count} / {_game.Map.Endings.Length}", 108, 379, 501, 44, 20, Mint);
+        Type($"胜利   {Hero.Wins} 场                  结局   {Hero.Path.Endings.Count} / {_data.Endings.Length}", 108, 379, 501, 44, 20, Mint);
         string blade = _game.WeaponName;
         string armor = Hero.Path.Armor > 0 ? _game.Map.Armor[Hero.Path.Armor - 1].Name : "布衣";
         Type($"武器   {blade}           防具   {armor}", 108, 428, 505, 44, 20, Cream);
-        void Mark(string title, int x, bool found, string clue)
+        if (_data.CustomMain)
         {
-            DrawMapTag(_page, title, x, 477, 110, 29, found ? Amber : Fog);
-            Type(found ? "已获得" : clue, x - 6, 509, 122, 28, 15, found ? Mint : Fog, H.Center);
+            DrawMapTag(_page, "当前主线", 108, 480, 110, 29, Amber);
+            Type(_data.CampaignTitle, 230, 476, 382, 62, 17, Cream, wrap: true);
         }
-        Mark("龙鳞碎片", 108, _game.HasScale, "东部荒野  Lv.6");
-        Mark("龙之契约", 238, _game.Contact, _game.Known("awaken_blade") ? "古代遗迹" : "洞窟唤醒剑");
-        Mark("女神之泪", 366, _game.HasTear, _game.L.UsedTear ? "已消耗" : "龙神殿  Lv.14");
-        Mark("英雄徽章", 496, _game.HasMedallion, "净化后归乡");
+        else
+        {
+            void Mark(string title, int x, bool found, string clue)
+            {
+                DrawMapTag(_page, title, x, 477, 110, 29, found ? Amber : Fog);
+                Type(found ? "已获得" : clue, x - 6, 509, 122, 28, 15, found ? Mint : Fog, H.Center);
+            }
+            Mark("龙鳞碎片", 108, _game.HasScale, "东部荒野  Lv.6");
+            Mark("龙之契约", 238, _game.Contact, _game.Known("awaken_blade") ? "古代遗迹" : "洞窟唤醒剑");
+            Mark("女神之泪", 366, _game.HasTear, _game.L.UsedTear ? "已消耗" : "龙神殿  Lv.14");
+            Mark("英雄徽章", 496, _game.HasMedallion, "净化后归乡");
+        }
         Line(108, 543, 504);
-        Btn("History", "剧情回看", 107, 560, 240, 58, () => History(0), true, 19, true, Key.H);
+        Btn("History", "剧情回看", 107, 560, 240, 58, () => History(0), true, 19,
+            !_data.CustomMain || Hero.Path.Read.Count > 0, Key.H);
         Btn("Notes", "城镇见闻", 369, 560, 244, 58, Rumors, false, 19, true, Key.T);
-        Btn("Revisit", Hero.Path.Endings.Count == 0 ? "通关后可回到最终抉择" : "回到最终抉择", 107, 641, 506, 57,
-            () => Advance(_game.RevisitEnding), false, 19, Hero.Path.Endings.Count > 0, Key.R);
+        Btn("Revisit",
+            _data.CustomMain
+                ? (Hero.Path.Endings.Count == 0 ? "通关后可重温结局" : "重温结局")
+                : (Hero.Path.Endings.Count == 0 ? "通关后可回到最终抉择" : "回到最终抉择"),
+            107, 641, 506, 57, () => Advance(_game.RevisitEnding), false, 19, Hero.Path.Endings.Count > 0, Key.R);
         Box(695, 125, 688, 622, .92f);
-        Type("传说记录", 741, 163, 145, 53, 28, Amber, H.Left, true);
-        Btn("Quests","任务册    Q",895,158,190,55,() => QuestView(_game.CurrentQuest),false,19,true,Key.Q);
+        Type(_data.CustomMain ? "主线记录" : "传说记录", 741, 163, 145, 53, 28, Amber, H.Left, true);
+        Btn("Quests", "任务册    Q", 895, 158, 190, 55, () => QuestView(_game.CurrentQuest), false, 19, true, Key.Q);
         Btn("Log", "行旅日志    K", 1103, 158, 226, 55, () => Dispatches(), false, 19, true, Key.K);
         Line(742, 232, 589);
-        var list = _game.Map.Quests;
-        for (int i = 0; i < list.Length; i++)
+        if (_data.CustomMain)
+            CampaignLedger();
+        else
         {
-            var q = list[i];
-            bool done = _game.Reached(q);
-            int y = 244 + 43 * i;
-            Type($"{i + 1:00}", 743, y, 73, 38, 15, done ? Mint : Fog);
-            Type(q.Name, 817, y, 341, 38, 19, done ? Cream : Fog);
-            Type(done ? "已达成" : "未达成", 1163, y, 163, 38, 17, done ? Mint : Fog, H.Right);
+            var list = _game.Map.Quests;
+            for (int i = 0; i < list.Length; i++)
+            {
+                var q = list[i];
+                bool done = _game.Reached(q);
+                int y = 244 + 43 * i;
+                Type($"{i + 1:00}", 743, y, 73, 38, 15, done ? Mint : Fog);
+                Type(q.Name, 817, y, 341, 38, 19, done ? Cream : Fog);
+                Type(done ? "已达成" : "未达成", 1163, y, 163, 38, 17, done ? Mint : Fog, H.Right);
+            }
         }
     }
 
     private List<Episode> Memories()
     {
-        var result = new List<Episode> { new(_data.Extra.Terms["story_name_prologue"], "Oath", _data.Opening) };
-        if (Hero.Path.Entered.Contains("woods")) result.Add(new(_data.Extra.Terms["story_name_forest"], "Whisper", _data.Forest));
-        if (Hero.Level >= 2) result.Add(new("成长的力量", "Ashford", _data.Growth));
-        result.AddRange(_game.GrowthRecaps());
+        var result = new List<Episode>();
+        if (!_data.CustomMain)
+        {
+            result.Add(new(_data.Extra.Terms["story_name_prologue"], "Oath", _data.Opening));
+            if (Hero.Path.Entered.Contains("woods")) result.Add(new(_data.Extra.Terms["story_name_forest"], "Whisper", _data.Forest));
+            if (Hero.Level >= 2) result.Add(new("成长的力量", "Ashford", _data.Growth));
+            result.AddRange(_game.GrowthRecaps());
+        }
         foreach (string id in Hero.Path.Read)
         {
             var scene = _game.EpisodeFor(id);

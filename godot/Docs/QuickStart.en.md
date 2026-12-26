@@ -1,4 +1,4 @@
-# Dragon Ridge Legend · Dreamweaver 0.9.0
+# Dragon Ridge Legend · Tidebound 0.10.0
 
 Extract the entire Windows archive and open `DragonRidge.exe`. Keep the executable, resource pack, .NET folder and licenses together.
 
@@ -19,6 +19,12 @@ In Ashford Village, visit the World Map and enter the Whispering Woods. Watch th
 | Menus | **Esc** goes back. **F11** switches fullscreen. |
 
 For a late-game preview use **C → 8** from the title. This starts the dragon fight with two allies. Your main campaign uses a separate save. Hit flying enemies with ranged attacks or use an area attack to reach both rows.
+
+## Play The Tidebell Oath
+
+Close the game and copy the complete **TideMod** folder to `Mods/TideMod` beside the executable. Restart. Use **C** for ending clues and start a new Journey. Make your promise, open **J → Q → Enter** in town and head for the forest. Press **B** in combat to see the keeper’s next move and phase thresholds. Guard twice in phase two to see a reinforcement. Your promise and the battle outcome determine which of three endings you reach.
+
+This pack replaces the main campaign and uses separate saves. Remove it from `Mods` and restart to restore the regular story, original save import and chapter trials. Only install trusted packs. Lua files listed in the manifest now run. See the [Lua, story and boss guide](TideMod.md#english-quick-tour).
 
 ## Play The Last Ferryman
 

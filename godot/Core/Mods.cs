@@ -18,9 +18,9 @@ public static partial class Mods
     private sealed record Field(string[] Paths, string Kind, double Min, double Max);
     private sealed record Row(JsonNode Source, Dictionary<string, Field> Fields);
     private sealed record Bindings(Dictionary<string, int[]> Art, Dictionary<string, Dictionary<string, Row>> Tables);
-    private sealed record Package(string Directory, string Name, string Version, int Priority, string[] Files, string[] Scripts);
+    private sealed record Package(string Directory, string Name, string Version, int Priority, string[] Files, string[] Scripts, string MainStory);
     private sealed record Change(string Source, string Row, string Target, JsonNode Value, int Replaced = 0);
-    private sealed record Entry(string File, string Table, string Id, JsonNode Value)
+    private sealed record Entry(string File, string Table, string Id, JsonNode Value, bool Replacement=false)
     {
         public string Key => Table+"/"+Id;
         public string Origin => File+" / "+Key;
@@ -53,7 +53,8 @@ public static partial class Mods
             ? "config/"+f : f).ToArray();
         if (files.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=files.Length)
             throw new InvalidDataException($"Duplicate config path in {path}.");
-        return new(folder,name,version,priority,files,List("luaScripts"));
+        string main=manifest.ContainsKey("mainStory") ? Identifier(manifest["mainStory"],path+".mainStory") : "";
+        return new(folder,name,version,priority,files,List("luaScripts"),main);
     }
 
     public static ModPack Load(string root, string source, string bindings, bool safeMode)
@@ -72,6 +73,7 @@ public static partial class Mods
         var owners = new Dictionary<string, string>();
         var declared = new List<Entry>();
         var entries = new Dictionary<string,Entry>();
+        var scripts=new List<LuaSource>();
         var packages = Directory.GetDirectories(mods).Select(dir => ReadManifest(mods, Path.GetFileName(dir)))
             .OrderBy(p => p.Priority).ThenBy(p => p.Name, StringComparer.Ordinal).ToArray();
         if (packages.Length == 0) report.Add("Mods 目录中没有已安装的模组。");
@@ -93,14 +95,15 @@ public static partial class Mods
             {
                 if (!script.EndsWith(".lua",StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException($"Invalid luaScripts entry in {package.Directory}: {script}");
-                ExtensionFiles.Child(package.Directory,"lua/"+script);
-                report.Add($"仅登记    {script}    与原版相同，不执行 Lua。");
+                if (scripts.Count>=32) throw new InvalidDataException($"Maximum 32 Lua files at {package.Directory}.");
+                scripts.Add(LuaModule.Read(package.Directory,package.Name,script));
+                report.Add($"Lua    {script}");
             }
             foreach (var file in package.Files)
             {
                 string path = ExtensionFiles.Child(package.Directory, file);
                 string table = Path.GetFileNameWithoutExtension(path);
-                if (IsGraphTable(table)) map.Tables.TryAdd(table,[]);
+                if (IsGraphTable(table) || table=="BossConfig") map.Tables.TryAdd(table,[]);
                 if (!path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || !map.Tables.ContainsKey(table))
                     throw new InvalidDataException($"Unsupported table {path}.");
                 var contents = ExtensionFiles.ObjectFile(path);
@@ -110,7 +113,9 @@ public static partial class Mods
                     if (patch is null or JsonObject {Count:0} or JsonArray {Count:0} ||
                         !Regex.IsMatch(id,@"^[A-Za-z0-9_-]{1,96}$",RegexOptions.NonBacktracking))
                         throw new InvalidDataException($"Invalid id or empty record {table}/{id} in {path}.");
-                    var entry=new Entry(path,table,id,patch);
+                    bool mainRow=package.MainStory!="" &&
+                        IsGraphTable(table) && patch is JsonObject graph && graph.ContainsKey("startNode");
+                    var entry=new Entry(path,table,id,patch,mainRow);
                     if (table == "EnemyPoolConfig") entry = ExpandPool(entry);
                     if (entries.TryGetValue(entry.Key, out var previous) && owners[entry.Key] == package.Name)
                         report.Add($"同包后文件覆盖    {entry.Key}    {Path.GetRelativePath(package.Directory, previous.File)} → {file}");
@@ -123,6 +128,18 @@ public static partial class Mods
             ReadAssets(package,map,art,movies,Register,report);
         }
         var baseline=data.DeepClone().AsObject();
+        var campaigns=packages.Where(p=>p.MainStory!="").ToArray();
+        if (campaigns.Length>1)
+            throw new InvalidDataException($"Multiple mainStory campaigns: {string.Join(", ",campaigns.Select(p=>p.Name))}.");
+        if (campaigns.Length==1)
+        {
+            var mod=campaigns[0];
+            if (!entries.Values.Any(e=>e.Replacement && e.Table.StartsWith("Story",StringComparison.Ordinal) && e.Id==mod.MainStory && owners[e.Key]==mod.Name))
+                throw new InvalidDataException($"Missing or overridden mainStory {mod.MainStory} in {mod.Directory}.");
+            data["Extra"]!["MainStory"]=mod.MainStory;
+            report.Add($"主线    {mod.MainStory}");
+        }
+        if (scripts.Count>0) data["Extra"]!["Scripts"]=System.Text.Json.JsonSerializer.SerializeToNode(scripts);
         var strings=new Strings(map,entries);
         AddSites(data,map,entries,strings,art);
         var poolKeys = PoolKeys(entries);
@@ -134,7 +151,7 @@ public static partial class Mods
         {
             string key=entry.Key;
             bool effective=entries[key]==entry;
-            if (map.Tables[entry.Table].TryGetValue(entry.Id,out var row))
+            if (!entry.Replacement && map.Tables[entry.Table].TryGetValue(entry.Id,out var row))
             {
                 // A table export contains unchanged aliases for some live
                 // fields. They must not override another table's actual edit.
@@ -179,7 +196,7 @@ public static partial class Mods
             else if (entry.Table is not ("LocalText_zh-CN" or "LocalText_en" or "WeaponConfig" or "ArmorConfig" or "EnemyTemplateConfig" or "EnemyConfig" or "SkillConfig" or "SkillEffects" or "SkillCinematicConfig" or "DialogueConfig"
                 or "AchievementConfig" or "AchievementReward" or "CalendarEvents" or "TitleConfig" or "EnemyPoolConfig"
                 or "NpcConfig" or "NpcDialogue" or "NpcSchedule" or "ActivityConfig"
-                or "LevelNarrative" or "QuestConfig" or "TownConfig" or "ZoneConfig"))
+                or "LevelNarrative" or "QuestConfig" or "TownConfig" or "ZoneConfig" or "BossConfig"))
                 throw new InvalidDataException($"Unknown row in {entry.Origin}.");
             else if (entry.Value is not JsonObject)
                 throw new InvalidDataException($"Expected an object in {entry.Origin}.");

@@ -7,6 +7,7 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="KeraLua" Version="1.4.11" />
     <Compile Include="../Core/*.cs" />
     <None Include="../Docs/StorySkills.md" Link="StorySkills.md" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../Data/English.json" Link="English.json" CopyToOutputDirectory="PreserveNewest"/>
@@ -14,6 +15,8 @@
     <None Include="../Data/Synth.json" Link="Synth.json" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../Data/Bindings.json" Link="Bindings.json" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../Docs/OriginalMod/**/*.json" Link="OriginalMod/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="../Docs/TideMod.md" Link="TideMod.md" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="../Docs/TideMod/**/*" Link="TideMod/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../Docs/BeaconMod/**/*.json" Link="BeaconMod/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../Docs/PatrolMod/**/*.json" Link="PatrolMod/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../Clips/skill_last_stand.ogv" Link="skill_last_stand.ogv" CopyToOutputDirectory="PreserveNewest"/>

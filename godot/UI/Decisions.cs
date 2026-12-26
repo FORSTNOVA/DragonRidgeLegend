@@ -72,14 +72,22 @@ public partial class Main
         var ending = _game.Ending;
         Refresh("Finale", ending.Art, .2f, .99f);
         Fade(0, 310, 1440, 500, 0, .79f);
-        Center("龙 脊 传 说     /     终 章", 340, 385, 760, 44, 19, Amber, true);
-        Center(ending.Title, 280, 438, 880, 92, 66, Cream, true);
+        if (_data.CustomMain)
+        {
+            Type(_data.CampaignTitle, 200, 382, 1040, 50, 19, Amber, H.Center, true, true);
+            Type(ending.Title, 140, 440, 1160, 94, 44, Cream, H.Center, true, true);
+        }
+        else
+        {
+            Center("龙 脊 传 说     /     终 章", 340, 385, 760, 44, 19, Amber, true);
+            Center(ending.Title, 280, 438, 880, 92, 66, Cream, true);
+        }
         Divider(508, 544, 424);
         Center(ending.Tag, 235, 558, 970, 56, 25, Cream, true);
-        Center($"历时 {Hero.Week + 1} 周      胜利 {Hero.Wins} 场      结局 {Hero.Path.Endings.Count} / {_data.World.Endings.Length}",
+        Center($"历时 {Hero.Week + 1} 周      胜利 {Hero.Wins} 场      结局 {Hero.Path.Endings.Count} / {_data.Endings.Length}",
             352, 618, 736, 42, 18, Amber);
         Btn("Title", "返回标题", 198, 692, 240, 65, TitleScreen, false, 21, true, Key.Escape);
-        Btn("Revisit", "重回抉择", 466, 692, 240, 65, () => Advance(_game.RevisitEnding), false, 21, true, Key.R);
+        Btn("Revisit", _data.CustomMain ? "重温结局" : "重回抉择", 466, 692, 240, 65, () => Advance(_game.RevisitEnding), false, 21, true, Key.R);
         Btn("NewPlus", $"开启第 {_game.L.Cycle + 1} 周目", 734, 692, 240, 65, ConfirmPlus, false, 21, true, Key.N);
         Btn("Continue", "继续探索", 1002, 692, 240, 65, () => Advance(_game.ContinueAfterEnding), true, 21, true, Key.Enter);
     }

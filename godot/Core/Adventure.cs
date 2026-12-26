@@ -50,8 +50,22 @@ public sealed partial class Adventure
         Courses = MakeCourses();
     }
 
-    public static Adventure Begin(Chapter chapter, uint seed, bool classic = false) =>
-        Begin(chapter,seed,classic,Guid.NewGuid());
+    public static Adventure Begin(Chapter chapter, uint seed, bool classic = false) => NewRun(chapter,seed,classic,1);
+
+    private static Adventure NewRun(Chapter chapter,uint seed,bool classic,int cycle)
+    {
+        var game=Begin(chapter,seed,classic,Guid.NewGuid());
+        game.L.Cycle=cycle;
+        if (chapter.CustomMain) game.S.Message=chapter.CampaignTitle;
+        game.Dispatch("onGameStart");
+        if (chapter.CustomMain)
+        {
+            game.TriggerGraph("game_start");
+            game.PlayQueue(Stage.Village);
+        }
+        else if (cycle==1) game.Dispatch("onStoryNode","Opening","cutscene");
+        return game;
+    }
 
     internal static Adventure Begin(Chapter chapter,uint seed,bool classic,Guid run) => new(chapter, new Journey
     {
@@ -106,6 +120,7 @@ public sealed partial class Adventure
             throw new InvalidDataException($"Invalid encounter in {path}.");
         if (s.Report is { } r && (r.Monster < 0 || r.Monster >= chapter.Foes.Length || r.Rounds < 1 || !Enum.IsDefined(r.Outcome)))
             throw new InvalidDataException($"Invalid battle report in {path}.");
+        ValidateBoss(path);
         ValidateStory(path);
         ValidateLine(path);
         ValidateGuild(path);
@@ -137,7 +152,7 @@ public sealed partial class Adventure
         int end = skip ? count : S.Page + 1;
         for (int i=S.Page;i<end;i++)
             if (pages[i].After is string text)
-                foreach (var command in Data.Commands[text]) command(this);
+                Data.Commands[text].Apply(this);
         if (skip && S.Stage==Stage.Story && Data.Extra.Graphs.TryGetValue(CurrentScene,out var node) && node.Type=="branch")
             S.Page=count-1;
         else if (!skip && S.Page + 1 < count) S.Page++;
@@ -224,6 +239,7 @@ public sealed partial class Adventure
                 S.Gold -= PotionPrice;
                 S.Potions++;
                 Announce($"购入一瓶{Data.Schedule.PotionName}。战斗中使用可恢复 {PotionHeal} 点生命。");
+                Dispatch("onItemBuy",item:"consumable_potion",price:PotionPrice);
                 TriggerGraph("item_purchased|consumable_potion");
                 PlayQueue(Stage.Village);
                 break;

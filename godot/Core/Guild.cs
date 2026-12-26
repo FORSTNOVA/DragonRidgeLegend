@@ -65,6 +65,8 @@ public sealed class Ally
     public required int Hp { get; set; }
     public int Cooldown { get; set; }
     public int Poison { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int Burn { get; set; }
     public int Stun { get; set; }
 }
 
@@ -166,6 +168,7 @@ public sealed partial class Adventure
                 Team.ReserveBleed < 0 || Team.ReserveBleed > BleedLimit || Team.ReserveBleed > 0 && Team.ReserveDamage == 0 ||
                 Team.Allies.Any(p => p.Value is null || p.Value.Hp < 0 || p.Value.Hp > Member(p.Key).Hp ||
                     p.Value.Poison < 0 || p.Value.Stun is < 0 or > 1 ||
+                    p.Value.Burn < 0 || p.Value.Burn > (CustomBoss ? 3 : 0) ||
                     p.Value.Cooldown < 0 || p.Value.Cooldown > Member(p.Key).Cooldown))
                 throw new InvalidDataException($"Invalid allied combat state in {file}.");
         }
@@ -188,6 +191,7 @@ public sealed partial class Adventure
     {
         if (S.Stage != Stage.Village) return "请先返回城镇";
         if (Joined(key)) return "同行中";
+        if (P.Story.Flags.Contains("companion_"+key+"_unlocked")) return "";
         var elena = Relation("elena");
         return key switch
         {

@@ -1,12 +1,21 @@
 # 龙脊传说 · 龙之契约
 
-Godot 4.8 .NET / C# 的 Windows x64 试玩版 0.9.0「织梦篇」。故事从阿什福德村的黎明守夜开始，经过低语森林、暗影洞窟和四座城镇，一直延伸到龙脊峰的最终抉择。
+Godot 4.8 .NET / C# 的 Windows x64 试玩版 0.10.0「潮汐篇」。故事从阿什福德村的黎明守夜开始，经过低语森林、暗影洞窟和四座城镇，一直延伸到龙脊峰的最终抉择。
 
 **English** · Press **F2** on the title screen or in the pause menu. [Quick start](Docs/QuickStart.en.md)
 
 [原版对照](Docs/Parity.md) · [试玩说明](Docs/试玩说明.txt) · [模组与音轨](Docs/Extensions.md) · [章节入口](Docs/screenshots/44-Chapters.png) · [洞窟战斗](Docs/screenshots/08-Battle.png) · [洞窟剧情](Docs/screenshots/46-CaveElena.png) · [素材来源](Docs/Attribution.txt)
 
 ![魔龙飞升到后排，火蜥蜴拦截近战](Docs/screenshots/17b-Flight.png)
+
+## 潮汐篇 · 0.10.0
+
+把随包的 [TideMod](Docs/TideMod/mod.manifest.json) 整个复制到 `DragonRidge.exe` 旁的 `Mods`，重启后新建「旅途」。**潮钟之誓** 有单独的开场、任务和三个结局。默认关闭，原主线和存档可在移出示例后继续。
+
+- **开局许诺**　选择把铜钟送回海里。按 **J → Q → Enter** 看后续任务，前往低语森林。首回合会因承诺获得一次安全的进攻机会。
+- **观察首领**　战斗按 **B** 查看下一招和三个阶段的应对提示。守钟人退到浪灵身后时，在第二阶段连续防御两回合，观察第二名随从加入。可中途保存后重开验证。
+- **制作模组**　[主线、Lua 与首领指南](Docs/TideMod.md) 包含可单独运行的脚本、事件字段和整套示例。可单独给内置旅程添加 Lua 事件或首领行动表。启用前请核对模组来源。
+- [剧情承诺](Docs/screenshots/TideOath.png) · [首领阶段](Docs/screenshots/TideGuide.png) · [援军到场](Docs/screenshots/TideGuards.png) · [English guide](Docs/TideMod.md#english-quick-tour)
 
 ## 织梦篇 · 0.9.0
 
@@ -81,7 +90,7 @@ C# 在游戏内实时合成配乐、环境、战斗和对话提示。17 个配�
 工程独立放在仓库的 `godot/` 目录，原版 Electron 入口、资源和存档保持独立。运行 Godot 版本无需安装 npm 依赖。仓库提供源码、素材和测试，Windows 可执行文件与 ZIP 由本地导出生成。
 
 1. 准备 Godot 4.8 stable **.NET** Windows x64 版与 .NET 10 SDK。导出 Windows 版时还需在 Godot 里安装同版本的 .NET 导出模板。
-2. 从仓库根目录打开 PowerShell 7，执行下面的命令。将示例路径换成实际包含编辑器 EXE 和 `GodotSharp` 的解压目录。`NuGet.Config` 使用这个目录内的 SDK 包。
+2. 从仓库根目录打开 PowerShell 7，执行下面的命令。将示例路径换成实际包含编辑器 EXE 和 `GodotSharp` 的解压目录。`NuGet.Config` 使用这个目录内的 SDK 包。首次还原从 NuGet 获取 KeraLua 1.4.11，导出包自带 Lua 5.4 运行库。
 
 ```powershell
 Set-Location godot
@@ -160,7 +169,7 @@ $env:GODOT4_MONO_DIR = 'C:\Engines\Godot_v4.8-stable_mono_win64'
 
 Godot 0.1 至 0.3 存档在内存中升至 v4。第一次原址写回前会逐字节备份到带 `.v1-`、`.v2-` 或 `.v3-` 编号的文件。载入本身不会改写原进度。旧档只按已有胜场估算累计击杀下限，过去没有记录的击杀或连续暴击无法还原。0.1 未记录各敌种战绩，部分秘境需要重新达成条件。旧档可回学院补考，已缔结的龙契会保留。损坏或未知版本的存档会报错，写入失败可重试。
 
-数据模组有独立的文件名标识，纯图像和音轨包沿用当前数据的档案。导入原版文件时只读源档。原版没有完整的战斗快照，一般进度在当前城镇续玩，未完成的序章与最终选择各自接续。Godot 0.4 至 0.8 的普通存档可直接继续。模组存档须有对应的数据。
+数据模组有独立的文件名标识，纯图像和音轨包沿用当前数据的档案。导入原版文件时只读源档。原版没有完整的战斗快照，一般进度在当前城镇续玩，未完成的序章与最终选择各自接续。Godot 0.4 至 0.9 的普通存档可直接继续。模组存档须有对应的数据。
 
 ## 迁移范围
 
@@ -170,7 +179,7 @@ Godot 0.1 至 0.3 存档在内存中升至 v4。第一次原址写回前会逐�
 - 原版最终抉择可选净化、毁灭、吞噬，另有三种归隐文本。移植新增三种誓愿和第四个「归隐」入口，接通剑圣归隐、贤者之书和平凡之路。通关后允许重定誓愿。原版定义的暗蚀判定影响净化与毁灭。旅途和险境都可以收齐六个结局。
 - 原版的好感回忆使用通用提示，本版为 34 位居民各补写两段对白，还为雷纳德补写了一条问候。其余 114 条问候、同伴邀请和周事件文本可用原版数据核对。为了避免重复领取交谈奖励，每人每周只能选择一个话题。错过考核可以免费补考。
 - 本版让原版的雨周、暗影和火山标记实际影响训练及战斗。雨周体能课程收益降低 30%。暗影周的敌人攻击提升幅度在原版未给出数值，本版定为 20%，经验和金币加 50%。火山周只影响龙脊峰，敌人攻击加 50%，经验和金币翻倍。
-- 模组可读取 39 张表、916 条原始记录，其中 914 行至少有一个可编辑字段，另两行为注释。武器、防具、敌人、敌阵、城镇、路线、居民、活动、任务、周历、称号和成就等可加新行。可在既有路径内调整对白、用新图接续主线，并新增主动、强化、终结与被动战技。不执行 Lua 或 JavaScript，未知引用、未映射的字段更改和无效资源会报错。范围见 [Extensions.md](Docs/Extensions.md)。更改数值可能让固定试玩路线无法走通，此时界面会提示并保留原档。
+- 模组可读取 39 张表、916 条原始记录，其中 914 行至少有一个可编辑字段，另两行为注释。武器、防具、敌人、敌阵、城镇、路线、居民、活动、任务、周历、称号和成就等可加新行。可在既有路径内调整对白、用新图接续主线，并新增主动、强化、终结与被动战技。可用 `mainStory` 替换流程、用 `BossConfig` 设计首领，并由受限 Lua 脚本响应十类事件。未开放 JavaScript。未知引用、未映射的字段更改和无效资源会报错。范围见 [Extensions.md](Docs/Extensions.md)。更改数值可能让固定试玩路线无法走通，此时界面会提示并保留原档。
 - 原版不同脚本的时序有出入。洞窟剧情提前写到登峰的句子移到实际登峰时，幼龙的等级叙事安排为战后回忆，山顶的最后守护随虚空之声战后触发。归乡时艾伦的文字以遗信呈现。关键剧情目标沿用遇敌保证并覆盖泽拉斯和莫德雷德，山顶先解决虚空之声。
 - 插画和图集为新制素材，三段战技演出取自原项目的视频画面。详见 [Art.md](Docs/Art.md)。内置声音由合成器实时产生。早期试玩版的四段短音效随包收在 `ShortSounds` 目录，可按需启用。字体为 Noto Serif SC 与 Noto Sans SC 的静态子集。许可和署名见 [Attribution.txt](Docs/Attribution.txt)。
 
@@ -190,7 +199,7 @@ Godot 0.1 至 0.3 存档在内存中升至 v4。第一次原址写回前会逐�
 .\Tools\Build.ps1 -Export
 ```
 
-- 可选 `-CompareOriginal` 需安装 Node.js。它会先核对原版存档、浏览器导出、三个原版格式示例的表与相关游戏逻辑和 `Tests/Story.cjs`，再执行通用检查。原版脚本和 C# 共用 762 组观察值，覆盖周历、价格、技能伤害、连击、能量、回合开始和异常状态。细目见 [Parity.md](Docs/Parity.md)。
+- 可选 `-CompareOriginal` 需安装 Node.js。它会先核对原版存档、浏览器导出、四个原版格式示例的表与相关游戏逻辑和 `Tests/Story.cjs`，再执行通用检查。原版脚本和 C# 共用 762 组观察值，覆盖周历、价格、技能伤害、连击、能量、回合开始和异常状态。细目见 [Parity.md](Docs/Parity.md)。
 - `Build.ps1` 编译 C#、运行规则测试、导入资源，向 Godot 视口发送鼠标与键盘事件验证主线、选章、同伴、归途、日程与商店、状态中断和开发控制台，再验证外部包加载与停用。加 `-Export` 导出 Windows 包并逐个核对 ZIP 内的文件哈希。自动测试使用独立的临时目录。
 - `./Tools/TestBrowser.ps1 -Electron '..\node_modules\electron\dist\electron.exe'` 使用隔离的 Chromium 存储验证 IndexedDB 和 localStorage，下载文件由 Godot 通过游戏里的文件选择器导入。可追加 `-GamePath` 测试解压后的程序。
 - 规则层回归包含 6 份 v1、6 份 v2、8 份 v3 存档，3,000 场森林战、100 轮旅途主线、12 轮险境主线及 12 支完整队伍的终战。另有成就、结局、物资、旧档归档、异常数据、模组覆盖和存档隔离检查。
@@ -207,6 +216,7 @@ Godot 0.1 至 0.3 存档在内存中升至 v4。第一次原址写回前会逐�
 - 快照基于原版提交 `79907236f44f0f2c309e9e80a44cf35a7af241a3`。执行 `node Tools/Snapshot.cjs` 会重建 `Data/Chapter.json` 和 `Data/Bindings.json`，原版文件只读。客户端运行时无需原版目录。
 - 字体包含 U+4E00 到 U+9FEF 范围及游戏所需字符。要重新生成字体，先在 Windows 系统字体目录安装 Noto Serif SC 和 Noto Sans SC 的可变字体（`NotoSerifSC-VF.ttf`、`NotoSansSC-VF.ttf`）。安装 Python 包 `fonttools` 后运行 `python -X utf8 Tools\Fonts.py`，再重新导入资源与导出。
 
+- `dotnet run --project Tests/Forest.Tests.csproj -- --scripts` 单独测试 Lua、主线接管和首领配置。包含载入八张原版完整图、三条结局、六阶段决斗、脚本错误与读档。界面回归会刻意触发一次 `DRL_SCRIPT_FAIL`，核对具体事件和错误来源，并验证旧存档未被改写。
 - `dotnet run --project Tests/Forest.Tests.csproj -- --extensions` 可单独验证故事图、战技和英文词条，包括本文链接的最小示例。完整构建另跑八条英文窗口逻辑回放，检查内置界面的漏译和排版。用 `Tools/TestPacks.ps1 -Display` 验证真实窗口中的替换图、暂停、选项、短片和读档。
 
 ## 实机预览

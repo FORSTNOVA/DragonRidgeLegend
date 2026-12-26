@@ -66,7 +66,9 @@ public partial class Main
             Center(latin, 30, 272, 570, 30, Math.Min(17, 820 / latin.Length), Amber, true);
         }
         Divider(114, 326, 402);
-        Center(_data.Cover.Subtitle, 35, 340, 560, 38, 21, Cream, true);
+        if (_data.CustomMain)
+            Type(_data.CampaignTitle, 35, 336, 560, 58, 19, Cream, H.Center, true, true);
+        else Center(_data.Cover.Subtitle, 35, 340, 560, 38, 21, Cream, true);
         void NewRun()
         {
             if (saved)
@@ -79,7 +81,9 @@ public partial class Main
             Btn("New", "新 的 旅 程", 159, 462, 312, 50, NewRun, false, 21, true, Key.N);
         }
         else Btn("New", "开 始 旅 程", 159, 418, 312, 58, NewRun, true, 24, true, Key.Enter, Key.Space);
-        Btn("Chapters", "章 节 试 玩", 159, saved ? 522 : 488, 312, saved ? 50 : 52, Chapters, false, 21, true, Key.C);
+        if (_data.CustomMain)
+            Btn("Chapters", "主 线 情 报", 159, saved ? 522 : 488, 312, saved ? 50 : 52, CampaignInfo, false, 21, true, Key.C);
+        else Btn("Chapters", "章 节 试 玩", 159, saved ? 522 : 488, 312, saved ? 50 : 52, Chapters, false, 21, true, Key.C);
         int extraRow = saved ? 582 : 552;
         int extraH = saved ? 50 : 52;
         Btn("Slots", "手动读档", 159, extraRow, 148, extraH, () => OpenCabinet(false), false, 19, true, Key.L);
@@ -87,7 +91,7 @@ public partial class Main
         int bottom = saved ? 642 : 616;
         Btn("Options", "设置", 159, bottom, 148, extraH, () => Options(false), false, 19, true, Key.O);
         Btn("Exit", "退出", 323, bottom, 148, extraH, QuitGame, false, 19, true, Key.Escape);
-        Type("织梦篇    /    " + ProjectSettings.GetSetting("application/config/version").AsString(), 57, 735, 410, 30, 17, new Color("d7cdb9"));
+        Type("潮汐篇    /    " + ProjectSettings.GetSetting("application/config/version").AsString(), 57, 735, 410, 30, 17, new Color("d7cdb9"));
         if (_variant != "") Type("模组进度    /    " + _variant, 460, 735, 520, 30, 16, Mint, H.Center);
         if (_safeMode) Type("安全模式", 460, 735, 520, 30, 16, Amber, H.Center);
         if (_devtools) Type("开发档   ·   城镇和战斗按 ` 打开控制台", 914, 735, 342, 30, 16, Amber, H.Right);

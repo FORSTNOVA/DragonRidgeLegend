@@ -1,0 +1,13 @@
+{
+  "quest_tide": {
+    "questKey": "quest_tide",
+    "nameKey": "tide_quest",
+    "descKey": "tide_brief",
+    "nextQuest": "quest_belfry"
+  },
+  "quest_belfry": {
+    "questKey": "quest_belfry",
+    "nameKey": "tide_stop",
+    "descKey": "tide_stop_brief"
+  }
+}

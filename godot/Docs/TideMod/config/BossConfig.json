@@ -1,0 +1,71 @@
+{
+  "bell_keeper": {
+    "guardKey": "bell_sprite",
+    "phases": [
+      {
+        "nameKey": "tide_one",
+        "hintKey": "tide_one_tip",
+        "hpPercent": 100,
+        "barrier": 4,
+        "order": [
+          "clapper",
+          "echo",
+          "clapper"
+        ]
+      },
+      {
+        "nameKey": "tide_two",
+        "hintKey": "tide_two_tip",
+        "hpPercent": 65,
+        "guards": 1,
+        "reinforcements": 1,
+        "order": [
+          "clapper",
+          "call",
+          "wave"
+        ],
+        "action": "set_flag|bell_undertow"
+      },
+      {
+        "nameKey": "tide_three",
+        "hintKey": "tide_three_tip",
+        "hpPercent": 30,
+        "attackPercent": 130,
+        "armor": -1,
+        "order": [
+          "wave",
+          "clapper"
+        ]
+      }
+    ],
+    "moves": {
+      "clapper": {
+        "nameKey": "tide_hit",
+        "hintKey": "tide_hit_tip",
+        "powerPercent": 100,
+        "target": "melee"
+      },
+      "echo": {
+        "nameKey": "tide_pause",
+        "hintKey": "tide_pause_tip",
+        "powerPercent": 0,
+        "target": "hero"
+      },
+      "call": {
+        "nameKey": "tide_call",
+        "hintKey": "tide_call_tip",
+        "powerPercent": 0,
+        "target": "hero",
+        "healPercent": 4,
+        "summon": 1
+      },
+      "wave": {
+        "nameKey": "tide_wash",
+        "hintKey": "tide_wash_tip",
+        "powerPercent": 130,
+        "piercePercent": 50,
+        "target": "all"
+      }
+    }
+  }
+}

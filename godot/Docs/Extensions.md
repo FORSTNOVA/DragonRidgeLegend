@@ -2,9 +2,11 @@
 
 以下路径以 `DragonRidge.exe` 所在目录为起点。在 Godot 编辑器中运行时，起点为仓库的 `godot/` 目录。把文件放好后重启游戏，打开「设置 → 模组与音轨」核对生效的包、覆盖顺序和音轨。
 
-[English quick start](QuickStart.en.md) · [剧情图与战技参考](StorySkills.md) · [最小可玩模组](StorySkills.md#最小可玩包)
+[English quick start](QuickStart.en.md) · [Lua、自定义主线与首领](TideMod.md) · [剧情图与战技参考](StorySkills.md) · [最小可玩模组](StorySkills.md#最小可玩包)
 
 ## 从原版继续
+
+导入对应内置主线。启用 `mainStory` 后，请先移出自定义主线包并重启。仅添加战技、Lua 或首领机制的包可以继续使用原版导入。
 
 1. 在标题按 **L** 打开「存档柜」，切换到「正常旅程」，按 **I** 选择「导入原版」。安装数据模组后，预览中会显示本次写入的档案标识。原档用到自定义物品或敌人时，请先安装相应模组。
 2. 桌面版选择 Electron 用户目录的 `Saves/Slot_0/save.json` 至 `Saves/Slot_4/save.json`，或 `Saves/AutoSave/save.json`。Windows 可检查 `%APPDATA%\dragon-ridge-legend\Saves` 与 `%APPDATA%\龙脊传说\Saves`。主档损坏时可手动选择 `save.json.bak`。槽位旁的 `metadata.json` 只有摘要，不能用于接续。
@@ -46,6 +48,10 @@ Mods/
       EnemyTemplateConfig.json
 ```
 
+### 潮钟之誓
+
+将 [TideMod](TideMod/mod.manifest.json) 整包复制到 `Mods`，重启后新建「旅途」。第一项承诺会改变森林守钟人的招式和结局。战斗按 **B** 查看阶段表。这个主线包从开局到三个结局都由模组定义，使用独立存档。可分别启用 [Lua 事件](TideMod.md#lua-54)、[主线图](TideMod.md#自定义主线) 或 [首领行动表](TideMod.md#bossconfigjson)。
+
 ### 渡灯人
 
 将 [BeaconMod](BeaconMod/mod.manifest.json) 复制到 `Mods` 下。在村里按 **J → M → 1**，剧情战斗按 **4 → X**。标题或暂停菜单按 **F2** 切换英文。两条路线的奖励、升级门槛、接续内置剧情的方法和字段表见 [剧情与战技指南](StorySkills.md)。
@@ -67,7 +73,7 @@ Mods/
 - 扩展 `WeaponConfig`、`ArmorConfig` 时，指定唯一行 ID、装备 `key`、名称与描述键、价格、等阶和属性。把行 ID 放入商店池并在中文表提供词条。高于英雄之刃的武器也可使用，剧情需要时可以重新购买英雄之刃。
 - 扩展 `EnemyTemplateConfig` 时列全名称、生命、攻防、经验、金币区间、已支持的特技、首领标记和简介。可选闪避率。用 `spriteKey` 指定已有敌人图，或提供 `assets/images/enemies/行ID.png`。把新敌人加入 `EnemyPoolConfig` 的阵型。攻击类型可用 `melee`、`ranged` 或 `magic`。
 - 中文和英文词条可以跨包引用，按最终生效的键解析。新增的 `LocalText_zh-CN` 词条要有数据行引用，`LocalText_en` 需要同键的中文原文。只提供中文时也可以在词典中查到。
-- 原版未启用 Lua 运行库。清单中的 `luaScripts` 只检查 `lua/` 下的文件并在「模组与音轨」列出，不执行 Lua、JavaScript 或网页标记。未映射字段的更改、未知 ID、越界路径和无效数值会报错。
+- 0.10 起会执行清单 `luaScripts` 在包内 `lua/` 下指定的脚本。请只使用可信模组。Lua 不开放文件、网络、系统和原生插件接口。JavaScript 和网页标记不执行。未映射字段的更改、未知 ID、越界路径和无效数值会报错。
 
 ### 清单和数据
 
@@ -118,7 +124,7 @@ Mods/
 - `TownConfig` 的 `order` 控制地图顺序，`unlockFlag` 控制剧情开放条件。新增城镇填写与行 ID 一致的 `key`、名称、说明、等级、顺序、背景、`npcs`、`services` 和 `zones`。地图每页 4 城，左右键翻看当前城镇的区域，每页 3 处。
 - 给现有城镇增添地点时，保留 `zones` 或 `hiddenZones` 原有的每个位置，再把新对象放到末尾。每处填写 `key`、`name`、`desc`、`minLvl` 和背景。秘境可以带 `requireFlag` 和 `requireMsg`。城镇、区域标识不可重复。
 - 对应的 `ZoneConfig` 行 ID 为 `zone_<区域键>`，等级要和城镇表一致。可用名称、简介和提示的本地化键，`unlockDialogueKey` 在初探时引出对白。`enemyPoolKey` 可以复用另一处的敌池。省略新增区域的这行时，使用城镇表中的名称与描述、同名敌池。原版战斗直接按区域找敌池，跨地区复用是本版的扩展。
-- `EnemyPoolConfig` 中的每个阵型有独立的 `formationId`、正整数 `weight`、前排 `front` 和后排 `back` 数组。总人数 1 至 4，前排最多 2 名，同种敌人可重复。剧情必遇目标要在原区域各保留一个单独前排的阵型。火蜥蜴由终战召唤。山道伏击和魔龙飞升沿用专用机制。
+- `EnemyPoolConfig` 中的每个阵型有独立的 `formationId`、正整数 `weight`、前排 `front` 和后排 `back` 数组。总人数 1 至 4，前排最多 2 名，同种敌人可重复。内置主线要求剧情必遇目标在原区域各保留一个单独前排的阵型。自定义主线可重新安排这些目标。火蜥蜴由终战召唤。山道伏击和魔龙飞升沿用专用机制。
 - `LevelCurve.skillsUnlocked` 可以提前教授战技。`SkillConfig.targetTag` 可将单体技能设为近战、远程、魔法或贯穿。前排掩护下，远程和魔法打后排为七成，贯穿为八成，原版传说一击不减伤。已有战技可修改同型效果或指向组合效果。新增技能行、被动和升阶关系见 [战技与组合效果](StorySkills.md#战技与组合效果)。
 
 ### 居民、活动与周历
@@ -131,13 +137,15 @@ Mods/
 
 ### 剧情与任务
 
+下列关于结构和原有指令的限制适用于局部改写内置主线的模组。声明 `mainStory` 可替换整张剧情图，使用 `wait`、`ending` 和自定义终章，详见[主线规则](TideMod.md#自定义主线)。
+
 [独立剧情图](StorySkills.md#剧情图) 可以使用新表或在原表里增加行。采用 `nodes.node_end.nextStory` 可在原有段落结束后进入新故事。独立故事在胜利结算后处理遇敌剧情，战败和逃跑会取消。以下几条说明原有剧情行的局部修改。
 
 - `DialogueConfig` 可增补对白、改说话人和引用的台词。`Story_*` 和 `Scenario_*` 共 8 张图，可在已映射的 21 条路径内调整入口、相邻节点与分支，插入对白或演出。保留主线的结构节点及动作。循环、跨越必要动作、无法抵达的新节点、未知说话人与悬空引用都会报错。梦境、相遇与商店事件可改原有触发时机与条件。购买事件既认货架行号 `weapon_2`，也认原版实际发出的武器键 `weapon_iron_sword`。
 - 在 `midNodes` 中可加 `enemy_encounter|敌人键`、`enemy_defeated|敌人键` 和 `level_up|等级` 事件，按原版在遇敌时读取首名敌人，胜利后分别处理被击败的成员，再处理升级。触发器必须唯一。已有的 2 至 5 级事件直接修改对应节点。原有条件节点也可调整 `condition` 和 `falseNode`。
 - 事件入口可用带 `triggerType` 的对白、演出或条件节点。条件以 `flag|标记`、`not_flag|标记`、`random|概率` 组合，`trueNode`、`falseNode` 分别指定条件成立与不成立的分支。新增事件的分支通过新节点连接到 `node_end`。示例见 `PatrolMod/config/Story_Forest.json` 中的 `node_post_clear`。每段最多 256 页。
 - 新增 `action` 节点要接在可读页面后面。原有动作可在完整保留原指令的情况下向后追加。每个动作包含 1 至 32 对命令和参数，以 `|` 分隔，例如 `set_flag|patrol_briefed|set_quest|quest_patrol|unlock_zone|lamp_hill`。翻过关联页面时执行，跳过剧情也会执行。
-- `set_flag` 只写新增标记。`clear_flag` 清除模组声明的标记。`unlock_zone` 设置 `zone_<区域键>_unlocked`，可在秘境的 `requireFlag` 中使用，等级仍须达标。`set_quest` 同步更新村庄和手记指引。`clear_quest` 仅在任务 ID 匹配时撤下该指引。`give_item` 可赠武器、防具或治疗药水。`learn_skill` 教授模组战技，`give_gold` 发金币，`heal` 恢复生命。`achieve` 接受成就行 ID 或键。其他脚本命令不执行，加载时会给出错误。
+- `set_flag` 只写新增标记。`clear_flag` 清除模组声明的标记。`unlock_zone` 设置 `zone_<区域键>_unlocked`，可在秘境的 `requireFlag` 中使用，等级仍须达标。`set_quest` 同步更新村庄和手记指引。`clear_quest` 仅在任务 ID 匹配时撤下该指引。`give_item` 可赠武器、防具、治疗药水或英雄徽章。`unlock_companion` 授予邀请资格。`learn_skill` 教授模组战技，`give_gold` 发金币，`heal` 恢复生命。`achieve` 接受成就行 ID 或键。其他脚本命令不执行，加载时会给出错误。
 - `QuestConfig` 可添加任务、说明和 `nextQuest`。新任务要接入剧情指令、等级线索或其他任务的后续，不能成环。按 **J → Q** 查看任务，左右键浏览，回车查看关联线索。`LevelNarrative` 可替换第 2 至 19 级及 `_completed` 的文本与任务。提高等级上限后可以增补 20 至 99 级以内的段落。
 - `TownNarrative` 可以修改原位置的文本和条件，也能以 1 至 100 条完整文本重写列表。归乡段落 `_global_completed` 中可使用 `{townName}`。长文本 `passage` 最多 4,096 字符，换行或 `<br>` 可另起一页。排版标签会被移除，长句按标点分成不超过 88 字的页。
 
@@ -146,7 +154,7 @@ Mods/
 - `HeroConfig` 支持初始等级、姓名键与基础防御。开局等级不超过 20 或设定上限中的较小值。`GameParams.maxLevel` 可设为 1 至 99。已导入的超等级旅程按导入规则继续。可设置升级加成、随等级调整敌方属性、战败损失的比例与上限。未修改战败参数时仍按原旅程规则失去随身金币。
 - `AchievementConfig` 可改或新增成就、设置隐藏状态。16 种条件涵盖击杀、等级、金币、战技、连击、残血、物品、首领、区域、考核、属性、好感、剧情与结局。`AchievementReward` 可发金币、药水、装备或称号。`TitleConfig` 中的称号可由等级表或成就奖励引用。
 - `GameParams.autoSaveIntervalMs` 范围为 1,000 至 86,400,000 毫秒。剧情、城镇、战斗和战报中可定时保存。暂停菜单和预览不会推进计时。动作结算自动保存仍保留。
-- 生效的进度数据变更后，自动档、手动档和成就画廊一起切换到带标识的文件名。标识取合并后数据 SHA-256 的前 16 个十六进制字符。只换图像、音轨、演出视频或英文词条不拆分存档。旧模组未修改的新增元数据不参与标识计算。
+- 生效的进度数据变更后，自动档、手动档和成就画廊一起切换到带标识的文件名。标识取合并后数据 SHA-256 的前 16 个十六进制字符。更换脚本内容、主线或首领机制会更换标识。只换图像、音轨、演出视频或英文词条不拆分存档。旧模组未修改的新增元数据不参与标识计算。
 
 ### 图像、战技声音和视频
 

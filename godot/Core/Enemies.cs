@@ -61,6 +61,7 @@ public sealed partial class Adventure
     public string Telegraph => ActionName(Foe, Battle.Intent);
     private string ActionName(Monster foe, Intent intent) => intent switch
     {
+        Intent.Pattern => ActiveBossMove.Name,
         Intent.Special => AbilityName(foe),
         Intent.Hesitate => "迟疑",
         Intent.Frenzy => Effects.Frenzy == 5 ? "诅咒反噬" : Effects.Frenzy % 2 == 1 ? "暗影爆发" : "狂乱斩",
@@ -96,6 +97,7 @@ public sealed partial class Adventure
         int defense = TargetDefense(target, guarding);
         int percent = Battle.Intent switch
         {
+            Intent.Pattern => 100-ActiveBossMove.PiercePercent,
             Intent.Special => Specials[Foe.Special].Defense,
             Intent.Claws => 80, Intent.Barrage => 70, Intent.Roar => 50,
             _ => 100
@@ -106,6 +108,7 @@ public sealed partial class Adventure
 
     private bool ValidIntent(Encounter battle) => battle.Intent switch
     {
+        Intent.Pattern => CustomBoss,
         Intent.Attack or Intent.Critical or Intent.Heavy => true,
         Intent.Prepare => battle.Power == 0,
         Intent.Rush => Foe.Special == "charge",
@@ -124,7 +127,8 @@ public sealed partial class Adventure
     {
         var b = Battle;
         int atk = FoePower(Foe.Attack) + Effects.EnrageAttack;
-        if (Foe.Key == "netharion") PlanDragon(atk);
+        if (CustomBoss) PlanBoss();
+        else if (Foe.Key == "netharion") PlanDragon(atk);
         else if (Foe.Key == "shadow_knight" && Effects.Phase == 2)
         {
             int n = Effects.Frenzy = Math.Min(5, Effects.Frenzy + 1);
@@ -155,6 +159,7 @@ public sealed partial class Adventure
     private string OnHit(int damage, string target, TurnEvents events)
     {
         var b = Battle;
+        if (b.Intent==Intent.Pattern) return BossHit(target,damage,events);
         if (b.Intent == Intent.Frenzy)
         {
             if (Effects.Frenzy == 5)

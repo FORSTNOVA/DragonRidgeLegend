@@ -10,10 +10,29 @@ public record QuestPage(string Name,string Brief,string Source,string State,bool
 public sealed partial class Adventure
 {
     private int LatestLead => Data.Extra.Leads.Keys.Where(k=>k>0 && k<=S.Level).DefaultIfEmpty(0).Max();
-    private bool TrackingStoryQuest(int lead) => P.Story.Quest.Length>0 && P.Story.AssignedAt>=lead;
+    private bool TrackingStoryQuest(int lead) => P.Story.Quest.Length>0 && (Data.CustomMain || P.Story.AssignedAt>=lead);
 
     public QuestPage[] QuestPages()
     {
+        if (Data.CustomMain)
+        {
+            string goalKey=P.Story.Quest;
+            if (P.Endings.Count>0 || goalKey=="")
+                return [new(Data.CampaignTitle,Guide,"主线剧情",P.Endings.Count>0 ? "已达成" : "任务提示",true,-1)];
+            // Only follow this campaign's active chain, validated by LinkQuests.
+            var quests=Map.Quests.Concat(Data.Extra.Requests).ToDictionary(q=>q.Key);
+            var chain=new List<QuestPage>();
+            while (true)
+            {
+                var quest=quests[goalKey];
+                bool active=chain.Count==0;
+                bool linked=Data.Extra.Links.TryGetValue(goalKey,out string? nextId);
+                chain.Add(new(quest.Name,quest.Brief,Data.CampaignTitle,active ? "剧情指引" : "任务提示",
+                    active,linked ? chain.Count+1 : -1));
+                if (!linked) return chain.ToArray();
+                goalKey=nextId!;
+            }
+        }
         var tasks = Map.Quests.Concat(Data.Extra.Requests).ToArray();
         var indices = tasks.Select((q,i) => (q.Key,i)).ToDictionary(t => t.Key,t => t.i);
         var leads = Data.Extra.Leads;

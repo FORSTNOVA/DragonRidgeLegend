@@ -38,10 +38,15 @@ public sealed class GraphState
     public string DefeatedEnemy { get; set; } = "";
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public ScriptFight? Fight { get; set; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public string? Waiting { get; set; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public HashSet<string>? Towns { get; set; }
 }
 
 public sealed partial record Chapter
 {
+    internal HashSet<string> WaitHooks { get; } = [];
     internal Dictionary<string,List<string>> Triggers { get; } = [];
     internal Dictionary<string,Func<Adventure,bool>> Signals { get; } = [];
 
@@ -105,14 +110,27 @@ public sealed partial record Chapter
     private void BindGraphs()
     {
         var steps=Extra.Graphs;
+        if (CustomMain)
+        {
+            string root="@"+Extra.MainStory;
+            if (!Extra.Hooks.TryGetValue(root,out var opener) || opener.When!="game_start" || opener.Repeat || opener.Condition!="")
+                throw new InvalidDataException($"mainStory {Extra.MainStory} must be an unconditional, one-time game_start story.");
+            if (Extra.Conclusions.Length==0)
+                throw new InvalidDataException($"The mainStory campaign {Extra.MainStory} has no ending node.");
+        }
+        foreach (var step in steps.Values.Where(s=>s.Type=="wait")) WaitHooks.Add(step.Value);
         foreach (var (key,hook) in Extra.Hooks)
         {
             hook.Trigger=NormalizeTrigger(hook,key);
+            if (WaitHooks.Contains(key) && hook.Trigger.Split('|')[0] is not
+                ("level_up" or "enemy_encounter" or "enemy_defeated" or "zone_enter" or "town_enter" or "inn_rest" or "item_purchased"))
+                throw new InvalidDataException($"wait needs a world event at {key}, got {hook.Trigger}.");
             hook.Allows=ScenarioGate.Predicate(hook.Condition,key,this,false,hook.Trigger!="manual");
             foreach (string trigger in hook.After.Select(id=>"scene_end|"+id).Append(hook.Trigger).Distinct())
             {
                 if (!Triggers.TryGetValue(trigger,out var group)) Triggers.Add(trigger,group=[]);
-                group.Add(key);
+                if (key=="@"+Extra.MainStory) group.Insert(0,key);
+                else group.Add(key);
             }
         }
         foreach (var (key,step) in steps)
@@ -124,7 +142,8 @@ public sealed partial record Chapter
             foreach (var choice in step.Choices) choice.Allows=ScenarioGate.Predicate(choice.Condition,key,this,false,false);
         }
         // Reject orphan nodes, including disconnected subgraphs with their own cycles.
-        var pending=new Stack<string>(Extra.Hooks.Values.Where(h=>h.Trigger!="linked" || h.After.Length>0).Select(h=>h.Start));
+        var pending=new Stack<string>(Extra.Hooks.Where(p=>!WaitHooks.Contains(p.Key) &&
+            (p.Value.Trigger!="linked" || p.Value.After.Length>0)).Select(p=>p.Value.Start));
         var reached=new HashSet<string>();
         while (pending.TryPop(out string? id))
             if (reached.Add(id))
@@ -134,7 +153,7 @@ public sealed partial record Chapter
 
         // Dialogue and choices can loop. Automatic execution between two
         // player inputs must terminate on every path, including nextStory.
-        var automatic=steps.Where(p=>!p.Value.Page && p.Value.Type!="battle").ToDictionary(p=>p.Key,p=>p.Value);
+        var automatic=steps.Where(p=>!p.Value.Page && p.Value.Type is not ("battle" or "wait")).ToDictionary(p=>p.Key,p=>p.Value);
         var indegree=automatic.Keys.ToDictionary(k=>k,_=>0);
         foreach (var node in automatic.Values)
             foreach (string edge in node.Links.Where(automatic.ContainsKey)) indegree[edge]++;
@@ -150,7 +169,7 @@ public sealed partial record Chapter
         pending.Clear();
         foreach (var (id,step) in steps)
         {
-            if (step.Type is "dialogue" or "cutscene" or "end" && step.Next.Length==0) pending.Push(id);
+            if (step.Type is "dialogue" or "cutscene" or "end" or "ending" or "finale" && step.Next.Length==0) pending.Push(id);
             var edges=step.Type=="branch" ? step.Choices.Where(c=>c.Condition=="").Select(c=>c.Next) : step.Links;
             foreach (var edge in edges) parents[edge].Add(id);
         }
@@ -212,9 +231,13 @@ public sealed partial class Adventure
         if (Data.Triggers.TryGetValue("scene_end|"+scene,out var hooks)) P.Queue.InsertRange(0,hooks);
     }
 
+    // A wait listens only to future events. A sibling hook triggered by
+    // this event cannot arm a continuation and consume the same event twice.
+    private bool Armed(string key) => !Data.WaitHooks.Contains(key) || P.Story.Graph?.Waiting==key;
+
     private void TriggerGraph(string trigger)
     {
-        if (Data.Triggers.TryGetValue(trigger,out var hooks)) P.Queue.AddRange(hooks);
+        if (Data.Triggers.TryGetValue(trigger,out var hooks)) P.Queue.AddRange(hooks.Where(Armed));
     }
 
     private void ObserveSignals()
@@ -241,8 +264,10 @@ public sealed partial class Adventure
             if (Data.Extra.Hooks.TryGetValue(key,out var hook))
             {
                 P.Queue.RemoveAt(0);
-                if (CanLaunch(key,hook))
+                bool wake=Data.WaitHooks.Contains(key);
+                if (Armed(key) && CanLaunch(key,hook))
                 {
+                    if (wake) Script.Waiting=null;
                     Script.Started.Add(key);
                     if (!linked) Script.DefeatedEnemy=hook.DefeatedEnemy;
                     P.Queue.Insert(0,hook.Start);
@@ -251,15 +276,39 @@ public sealed partial class Adventure
                 linked=false;
                 continue;
             }
-            if (!Data.Extra.Graphs.TryGetValue(key,out var step) || step.Page) break;
+            if (!Data.Extra.Graphs.TryGetValue(key,out var step)) break;
+            Dispatch("onStoryNode",key,step.Type);
+            if (step.Page) break;
             P.Queue.RemoveAt(0);
             string next=step.Next;
             switch (step.Type)
             {
                 case "advance": break;
+                case "wait":
+                    if (Script.Waiting!=null)
+                        throw new ScriptFault($"Two concurrent main objectives: {Script.Waiting} and {key}.");
+                    Script.Waiting=step.Value;
+                    // Only the armed world event may enqueue this edge.
+                    next="";
+                    Script.DefeatedEnemy="";
+                    break;
+                case "ending" or "finale":
+                    // A terminal node ends this expedition, including a queued map
+                    // encounter if the final choice happened on entering a zone.
+                    Script.Waiting=null;
+                    Script.DefeatedEnemy="";
+                    P.Ending=step.Value;
+                    P.Endings.Add(P.Ending);
+                    P.Queue.Clear();
+                    P.Formation.Clear();
+                    P.Effects=new CombatState();
+                    if (step.Type=="ending") ShowConclusion();
+                    else S.Stage=P.Resume=Stage.Finale;
+                    RecordEvent($"抵达结局「{Ending.Title}」。");
+                    return true;
                 case "condition": if (!step.Test(this)) next=step.Other; break;
                 case "action":
-                    foreach (var run in Data.Commands[step.Value]) run(this);
+                    Data.Commands[step.Value].Apply(this);
                     ObserveSignals();
                     break;
                 case "battle":
@@ -318,16 +367,25 @@ public sealed partial class Adventure
     private void ValidateGraph(string file)
     {
         var invalid=new InvalidDataException($"Invalid custom story progress in {file}.");
+        if (Data.CustomMain && (P.Story.Graph is not { } main || !main.Started.Contains("@"+Data.Extra.MainStory) ||
+            S.Stage is Stage.Opening or Stage.Forest or Stage.Answer or Stage.Crossroad or Stage.Choice or Stage.Growth ||
+            P.Resume==Stage.Choice || P.Endings.Count>0 && !P.Endings.Contains(P.Ending) ||
+            S.Stage==Stage.Story && P.Resume==Stage.Finale && (P.Queue.Count!=1 || CurrentScene!="end_"+P.Ending)))
+            throw invalid;
         bool active=S.Stage==Stage.Story && Data.Extra.Graphs.ContainsKey(CurrentScene);
         if (P.Story.Graph is not { } state)
         {
             if (active || P.Read.Any(Data.Extra.Graphs.ContainsKey)) throw invalid;
             return;
         }
+        if (state.Towns is { } towns && (!Data.CustomMain || towns.Count==0 ||
+            !towns.IsSubsetOf(Map.Towns.Skip(1).Take(3).Select(t=>t.Key)))) throw invalid;
         if (state.Started.Any(k=>k==null || !Data.Extra.Hooks.ContainsKey(k)) ||
             state.Signals.Any(k=>k==null || !Data.Signals.ContainsKey(k))) throw invalid;
         var started=state.Started.Select(id=>id.Split('/')[0][1..]).ToHashSet();
         bool Started(string node)=>started.Contains(node.Split('/')[1]);
+        if (state.Waiting is string wait && (!Data.WaitHooks.Contains(wait) ||
+            !started.Contains(wait.Split('/')[0][1..]) || S.Stage==Stage.Finale)) throw invalid;
         if (active && !Started(CurrentScene) || P.Read.Any(k=>Data.Extra.Graphs.ContainsKey(k) && !Started(k))) throw invalid;
         if (state.DefeatedEnemy!="" && (!active || !P.Defeated.Any(i=>Chapter.EncounterKey(Data.Foes[i].Key)==state.DefeatedEnemy) ||
             !state.Started.Any(id=>Data.Extra.Hooks[id].DefeatedEnemy==state.DefeatedEnemy))) throw invalid;
@@ -341,7 +399,8 @@ public sealed partial class Adventure
                 !Area.Groups.Any(g=>!UsesRanks(g) && g.Members.SequenceEqual(f.Formation)) &&
                 !(P.Region=="woods" && f.Formation is [var patrol] && PatrolRoster.Contains(patrol)) ||
             (S.Stage==Stage.Battle ? Battle.Monster : S.Report!.Monster)!=node.Monster &&
-            !(Chapter.EncounterKey(Data.Foes[node.Monster].Key)=="netharion" && Effects.Phase==2 &&
+            !(!Data.Extra.Bosses.ContainsKey(Data.Foes[node.Monster].Key) &&
+              Chapter.EncounterKey(Data.Foes[node.Monster].Key)=="netharion" && Effects.Phase==2 &&
               (S.Stage==Stage.Battle ? Battle.Monster : S.Report!.Monster)==LizardIndex))
             throw invalid;
     }

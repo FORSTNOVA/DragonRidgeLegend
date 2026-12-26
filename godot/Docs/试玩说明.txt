@@ -1,6 +1,13 @@
-龙脊传说 · 龙之契约    Windows x64 织梦篇 0.9.0
+龙脊传说 · 龙之契约    Windows x64 潮汐篇 0.10.0
 
 完整解压后，双击 DragonRidge.exe。请保留同目录的 DragonRidge.pck、data_DragonRidge_windows_x86_64 和 Licenses。
+
+潮钟之誓
+退出游戏，把 TideMod 整个复制到程序旁的 Mods 目录，确认 Mods/TideMod/mod.manifest.json 存在。
+重启，标题按 C 查看线索，开始新旅途。第一个选择会改变守钟人的首招和结局。
+回村按 J → Q → Enter 看后续任务，进入低语森林，战斗按 B 查阶段和下一招。试试在第二阶段连续防御两次。
+按 F2 切换语言。移出 TideMod 并重启后恢复内置主线、原版存档导入和章节试玩。
+清单里的 Lua 脚本会执行。只安装可信来源的模组。事件、主线和首领的编写说明见 TideMod.md。
 
 中英文与新故事
 Press F2 at the title or in the pause menu for English. See QuickStart.en.md.
@@ -19,7 +26,7 @@ Press F2 at the title or in the pause menu for English. See QuickStart.en.md.
 要体验「林间列阵」，把 PatrolMod 整个复制到 Mods 中，重启后新建「旅途」。从 3 级开始，首次进入森林可见四敌列阵。
 在村里按 F 翻到第二页找向导伊莉丝，按 D → 3 查看新增工作。扩展日程按左右键翻页，Tab 切回常规活动。
 打开远行地图，按 PgDn 找到雾松驿站。进镇后按 D → 1 → 1 预览「雾中巡灯」，确认出发才扣费。战胜野猪并读完对白，即可在手记中看到「灯火归途」。
-四个示例默认都未启用。不同数据使用独立存档。导入使用模组的原版档案前，先启用对应的模组。
+五个示例默认都未启用。不同数据使用独立存档。导入使用模组的原版档案前，先启用对应的模组。
 
 日程、商店与天气
 在城镇按 D 打开日程，按 1 至 7 选活动。左右键翻看日历，每页八周，共 48 周。结束本周才结算随机奇遇。

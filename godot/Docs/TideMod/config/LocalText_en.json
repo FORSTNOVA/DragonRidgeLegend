@@ -1,0 +1,137 @@
+{
+  "tide_title": {
+    "en": "The Tidebell Oath"
+  },
+  "tide_start": {
+    "en": "Salt crusts the well rope. This morning the bucket brings up a little bronze bell, still dripping."
+  },
+  "tide_first": {
+    "en": "You wipe the mud from the bell. A message is scratched inside."
+  },
+  "tide_ask": {
+    "en": "“When the forest bell strikes three, the sea will swallow your village. Give me your word and I’ll help.”"
+  },
+  "tide_answer": {
+    "en": "I’ll take you home to the sea."
+  },
+  "tide_quiet": {
+    "en": "Listen to the forest first."
+  },
+  "tide_quest": {
+    "en": "Follow the tide"
+  },
+  "tide_brief": {
+    "en": "Leave the village for the forest. Find the keeper before the third toll."
+  },
+  "tide_stop": {
+    "en": "Stop the clapper"
+  },
+  "tide_stop_brief": {
+    "en": "Defeat the keeper. When the sea sprites rise, scatter them before striking the belfry."
+  },
+  "tide_woods": {
+    "en": "The Sunken Belfry"
+  },
+  "tide_tower": {
+    "en": "Your boots sink through pine needles into wet sand. A giant stone hand is drawing back the clapper."
+  },
+  "tide_keeper": {
+    "en": "Bell Keeper"
+  },
+  "tide_keeper_lore": {
+    "en": "The last keeper, sealed in stone, still marks the hours of a tide that changed long ago."
+  },
+  "tide_wave": {
+    "en": "Sea Sprite"
+  },
+  "tide_wave_lore": {
+    "en": "A creature of sea foam that shields the belfry from intruders."
+  },
+  "tide_one": {
+    "en": "Low Water"
+  },
+  "tide_one_tip": {
+    "en": "Break the shield. A promise buys one safe turn."
+  },
+  "tide_two": {
+    "en": "Undertow"
+  },
+  "tide_two_tip": {
+    "en": "Defeat the sprite or shoot past it."
+  },
+  "tide_three": {
+    "en": "High Tide"
+  },
+  "tide_three_tip": {
+    "en": "Its armor has cracked. Strike before the next swell."
+  },
+  "tide_hit": {
+    "en": "Clapper"
+  },
+  "tide_hit_tip": {
+    "en": "Strikes the frailest frontliner. Guard to soften the blow."
+  },
+  "tide_pause": {
+    "en": "Echo"
+  },
+  "tide_pause_tip": {
+    "en": "Your little bell catches this blow. Attack now."
+  },
+  "tide_call": {
+    "en": "Undercurrent"
+  },
+  "tide_call_tip": {
+    "en": "Heals the keeper and calls a sprite. One reinforcement this phase."
+  },
+  "tide_wash": {
+    "en": "Breaker"
+  },
+  "tide_wash_tip": {
+    "en": "A wave sweeps the party and pierces half of each target’s defense."
+  },
+  "tide_final": {
+    "en": "The stone hand opens. The forest falls quiet. The little bell gives a hop in your palm."
+  },
+  "tide_throw": {
+    "en": "Keep your word. Return the bell."
+  },
+  "tide_keep": {
+    "en": "Hang the bell by the well."
+  },
+  "tide_home": {
+    "en": "Home Waters"
+  },
+  "tide_home_tag": {
+    "en": "Off the Clock"
+  },
+  "tide_home_hint": {
+    "en": "Give your word, accept the bell’s help and keep your promise."
+  },
+  "tide_home_end": {
+    "en": "The bell sinks. That night every child in the village dreams of a barefoot old man gathering shells on the beach."
+  },
+  "tide_watch": {
+    "en": "The Wellkeeper"
+  },
+  "tide_watch_tag": {
+    "en": "A New Watch"
+  },
+  "tide_watch_hint": {
+    "en": "Keep a bell that knows the tides."
+  },
+  "tide_watch_end": {
+    "en": "Before every storm, the bell rings once by the well. It’s your cue to bring in the washing."
+  },
+  "tide_flood": {
+    "en": "The Third Toll"
+  },
+  "tide_flood_tag": {
+    "en": "Afloat"
+  },
+  "tide_flood_hint": {
+    "en": "Fail to stop the keeper."
+  },
+  "tide_flood_end": {
+    "en": "The village is an island now. Every morning the children paddle to school in washbasins."
+  }
+}

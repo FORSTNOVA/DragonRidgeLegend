@@ -21,8 +21,15 @@ void Check(bool condition, string note)
     checks++;
     if (!condition) throw new Exception("FAILED: " + note);
 }
+if (args is ["--scripts"])
+{
+    ScriptCases.Verify(path,Check);
+    Console.WriteLine($"PASS {checks} script checks");
+    return;
+}
 if (args is ["--extensions"])
 {
+    ScriptCases.Verify(path,Check);
     GraphCases.Verify(path,Check);
     ArtCases.Verify(path,Check);
     EnglishCases.Verify(chapter,path,Check);
@@ -176,6 +183,7 @@ CatalogCases.Verify(chapter, path, Check);
 EnglishCases.Verify(chapter,path,Check);
 PlotCases.Verify(chapter, path, Check);
 ActionCases.Verify(path,Check);
+ScriptCases.Verify(path,Check);
 GraphCases.Verify(path,Check);
 ArtCases.Verify(path,Check);
 InterludeCases.Verify(path,Check);

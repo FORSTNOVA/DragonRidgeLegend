@@ -11,7 +11,7 @@ public partial class Main
         Refresh("Collection", "Home", .8f, .94f, .4f);
 
         var awards = _data.Awards;
-        var endings = _data.World.Endings;
+        var endings = _data.Endings;
         const int perPage = 13;
         int sheets = (awards.Length + perPage - 1) / perPage;
 
@@ -22,7 +22,7 @@ public partial class Main
         if (fromGame)
             Btn("Prizes", Hero.Stage == Stage.Village ? "成就奖赏" : "回城领奖", 342, 34, 154, 52,
                 PrizeView, Hero.Stage == Stage.Village, 18, Hero.Stage == Stage.Village, Key.R);
-        else Btn("Mode", "切换旅程", 342, 34, 154, 52, () => CycleCabinet(true), false, 18, true, Key.Tab);
+        else if (!_data.CustomMain) Btn("Mode", "切换旅程", 342, 34, 154, 52, () => CycleCabinet(true), false, 18, true, Key.Tab);
         Btn("Badges", $"成 就  {_book.Earned.Count}/{awards.Length}", 530, 34, 176, 52,
             () => RecordsView(fromGame, 0), page == 0, 19, true);
         Btn("Gallery", $"结局画廊  {_book.Endings.Count}/{endings.Length}", 722, 34, 206, 52,

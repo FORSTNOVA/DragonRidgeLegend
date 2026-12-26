@@ -1,6 +1,6 @@
 # 用 JSON 写一段剧情和一招战技
 
-[渡灯人完整示例](BeaconMod/mod.manifest.json) · [安装、优先级与存档](Extensions.md) · [English quick start](QuickStart.en.md)
+[自定义主线、首领与 Lua](TideMod.md) · [渡灯人完整示例](BeaconMod/mod.manifest.json) · [安装、优先级与存档](Extensions.md) · [English quick start](QuickStart.en.md)
 
 ## 先玩一遍渡灯人
 
@@ -137,11 +137,11 @@
 | `level_up\|3`、`flag_set\|wind_won`、`achievement\|first_kill` | 升到指定等级、达成标记或成就 |
 | `enemy_encounter\|enemy_dark_knight`、`enemy_defeated\|shadow_knight` | 取胜后处理野外遭遇和击杀。战败或逃跑不会触发。接续剧情里的首场战斗若对应刚击败的敌人，会直接转到胜利节点。 |
 
-原版八张图可以从 `nodes.node_end.nextStory` 接到新图。例如在上述示例的清单增加 `Story_Prophecy.json`，文件内容写成 `{"story_prologue":{"nodes":{"node_end":{"nextStory":"wind_trial"}}}}`，即可在序章后进入试炼。要从手记隐藏此入口，把试炼的 `triggerType` 改为 `linked`。原有主线、首领阶段和结局选择由游戏保留。
+原版八张图可以从 `nodes.node_end.nextStory` 接到新图。例如在上述示例的清单增加 `Story_Prophecy.json`，文件内容写成 `{"story_prologue":{"nodes":{"node_end":{"nextStory":"wind_trial"}}}}`，即可在序章后进入试炼。要从手记隐藏此入口，把试炼的 `triggerType` 改为 `linked`。此例沿用内置主线。要改写开场和结局或提供首领阶段表，见[潮钟之誓](TideMod.md)。
 
 条件用 `|` 串联，逐项满足才通过。可用 `flag|键`、`not_flag|键`、`level_at_least|3`、`level_below|10`。自动触发和条件节点还支持 `random|0.25`。手动入口、选项和战技解锁不抽取随机数。
 
-动作按命令和参数成对串联，每次至多 32 对。支持 `set_flag`、`clear_flag`、`unlock_zone`、`set_quest`、`clear_quest`、`achieve`、`give_item`、`learn_skill`、`give_gold`、`heal`。`clear_flag` 仅限模组声明的标记。`set_quest` 同步更新手记和村庄的目标。`clear_quest|任务ID` 只撤下匹配的剧情任务，随后显示等级指引。赠品可用武器、防具和药水 ID，装备直接穿戴。金币与治疗量为 1 至 99999 的整数。
+动作按命令和参数成对串联，每次至多 32 对。支持 `set_flag`、`clear_flag`、`unlock_zone`、`unlock_companion`、`set_quest`、`clear_quest`、`achieve`、`give_item`、`learn_skill`、`give_gold`、`heal`。`clear_flag` 仅限模组声明的标记。`set_quest` 同步更新手记和村庄的目标。`clear_quest|任务ID` 只撤下匹配的剧情任务，随后显示等级指引。赠品可用武器、防具、英雄徽章和药水 ID，装备直接穿戴。金币与治疗量为 1 至 99999 的整数。
 
 合并后上限 4096 个新节点。缺少资源、未知引用、无法抵达的节点、无出口的路径、无需输入即可无限循环的连线会在载入时报错。完整分支见 [渡灯人](BeaconMod/config/Story_Beacon.json) 和 [尾声](BeaconMod/config/Scenario_Wake.json)。
 
@@ -173,4 +173,4 @@
 
 界面和内置剧情可随时在标题或暂停菜单切换语言。`LocalText_en` 的键要与中文表对应。多页文字推荐两边都用 `<br>` 明确分页。没有英文的作者原文会保留，设置中的模组清单会列出缺少英文的词条数。词典可以同时查阅两种语言。
 
-导入用过自定义技能的 Electron 进度前，先启用相同配置。游戏核对 `hero.skills`、`hero.passives` 及 `storyState`，保留已学的模组战技和剧情标记。原版文件没有独立故事的 Godot 节点游标，无法从原版还原进行中的分支或战局。Godot 存档可直接在选择、战斗、战报或续章中恢复。
+导入用过自定义技能的 Electron 进度前，先启用相同配置并移出替换主线的包。游戏核对 `hero.skills`、`hero.passives` 及 `storyState`，保留已学的模组战技和剧情标记。原版文件没有独立故事的 Godot 节点游标，无法从原版还原进行中的分支或战局。Godot 存档可直接在选择、战斗、战报或续章中恢复。

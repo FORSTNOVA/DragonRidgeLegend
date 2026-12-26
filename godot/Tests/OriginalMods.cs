@@ -60,16 +60,16 @@ static class OriginalMods
 
         const string manifest="二/mod.manifest.json";
         Write(manifest,"""{"priority":2,"files":["GeneratedData\\EnemyConfig.json","HeroConfig.json","GameParams.json","Story_Forest.json"],"luaScripts":["note.lua"]}""");
-        Write("二/lua/note.lua","error('This file must never execute')");
+        Write("二/lua/note.lua","function onGameStart(c) if c.level==2 then drl.gold(17) end end");
         Write("二/config/GeneratedData/EnemyConfig.json","""{"enemy_boar":{"baseHp":"37","baseAtk":"7"}}""");
         Write("二/config/HeroConfig.json","""{"6":{"value":"2"},"9":{"value":"7"}}""");
         Write("二/config/GameParams.json","""{"2":{"value":60},"3":{"value":45}}""");
         Write("二/config/Story_Forest.json","""{"story_forest":{"nodes":{"node_forest_entry":{"textKey":"oak_intro"}}}}""");
         var plus=Load();
         var game=Adventure.Begin(plus.Chapter,1);
-        check(plus.Variant!=mod.Variant && plus.Report.Any(x=>x.Contains("不执行 Lua")) && game.S.Level==2 &&
+        check(plus.Variant!=mod.Variant && plus.Report.Any(x=>x.Contains("note.lua")) && game.S.Gold==plus.Chapter.Hero.Gold+17 && game.S.Level==2 &&
             game.S.Experience==7 && game.Rank.Experience==105 && game.Data.Foes[1] is { Hp:37,Attack:7 } &&
-            game.Data.Forest[0].Body.Contains("前爪"),"original manifest, scripts inert, old table and story links");
+            game.Data.Forest[0].Body.Contains("前爪"),"original manifest, startup script, old table and story links");
         Write(manifest,"""{"priority":8,"files":["WeaponConfig.json","LocalText_en.json","NpcSchedule.json","SkillCinematicConfig.json"]}""");
         Write("二/config/WeaponConfig.json","""{"weapon_1":{"atkBonus":"31"}}""");
         Write("二/config/LocalText_en.json","""{"game_title":{"en":"Ridge Trial"}}""");
@@ -115,6 +115,6 @@ static class OriginalMods
         foreach (string folder in Directory.GetDirectories(root,"*",SearchOption.AllDirectories).OrderByDescending(x=>x.Length))
             Directory.Delete(folder);
         Directory.Delete(root);
-        Console.WriteLine("PASS original ten-table expansion, shop, battle, transfer, references, inert Lua, invalid packs");
+        Console.WriteLine("PASS original ten-table expansion, shop, battle, transfer, references, Lua hooks, invalid packs");
     }
 }

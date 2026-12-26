@@ -83,10 +83,10 @@ public partial class Main
                 _reserve = Actor(MonsterArt(_game.Rear),_game.Rear.Frame,1194,507,200,205);
             }
             Box(1059,206,200,65,.91f);
-            Center(_game.Airborne ? $"火蜥蜴  ×{_game.Dragon.Guards.Count}" : $"{_game.Rear.Name}  {_game.RearHealth}/{_game.Rear.Hp}",1059,208,200,30,16,Amber);
-            string pressure = _game.Airborne ? "生命   " + _game.EscortHealth :
+            Center(_game.Airborne ? $"{_game.Rear.Name}  ×{_game.Dragon.Guards.Count}" : $"{_game.Rear.Name}  {_game.RearHealth}/{_game.Rear.Hp}", 1059, 208, 200, 30, 16, Amber);
+            string pressure = _game.Airborne ? $"生命   {_game.EscortHealth}" :
                 _game.Team.ReserveBleed > 0 ? $"后排追击  ·  {_game.AilmentName} {_game.Team.ReserveBleed}" : "存活时追加攻击";
-            Center(pressure,1059,239,200,26,15,Coral);
+            Center(pressure, 1059, 239, 200, 26, 15, Coral);
         }
         _rankActors.Clear();
         if (_game.InFormation) DrawFormation(_game.FormationViews());
@@ -148,13 +148,22 @@ public partial class Main
             b.Intent == Intent.Barrage ? "攻击后排  ·  穿甲" :
             b.Intent == Intent.Chaos ? "攻击全队  ·  恐惧" :
             b.Intent == Intent.Prepare ? "下回合重击" : b.Power == 0 ? "无直接伤害" :
-            $"{(_game.Airborne ? "魔龙" : _game.InFormation ? "首敌" : pair ? "前排" : "预计")} {_game.Incoming(false)} 点伤害";
+            $"{(_game.CustomBoss ? "预计" : _game.Airborne ? "魔龙" : _game.InFormation ? "首敌" : pair ? "前排" : "预计")} {_game.Incoming(false)} 点伤害";
         Type("意图    " + _game.Telegraph, 971, 131, 218, 41, 19, Amber);
         Type(signal, 1172, 131, 195, 41, 18, Coral, H.Right);
 
         Center($"{_game.BattlePlace}    /    {_game.PhaseName}", 505, 39, 430, 40, 21, Cream, true);
         Divider(608, 89, 224);
         Center($"第 {_game.Round} 回合", 522, 97, 396, 52, 33, Cream, true);
+        if (_game.CustomBoss)
+        {
+            float meterX = active.Bleed + active.Shatter > 0 ? 511 : 558;
+            Box(meterX, 196, 324, 46, .88f);
+            Type("阶段", meterX + 12, 206, 70, 26, 17, Fog);
+            Type($"{_game.BossPhaseNumber} / {_game.BossPlan.Phases.Length}", meterX + 84, 204, 56, 30, 19, Amber, H.Right, true);
+            Type("护盾", meterX + 162, 206, 70, 26, 17, Fog);
+            Type($"{_game.BossBarrier}", meterX + 236, 204, 72, 30, 19, _game.BossBarrier > 0 ? Lilac : Mint, H.Right, true);
+        }
         if (wound > 0)
         {
             bool lethal = wound >= Hero.Health;
@@ -164,6 +173,8 @@ public partial class Main
         }
         Btn("Inspect", "情报", 1269, 269, 124, 47, () => Dossier(foe, Combat), false, 17, true, Key.I);
         Btn("Intel", "战报  T", 1269, 329, 124, 47, () => Intel(), false, 17, true, Key.T);
+        if (_game.CustomBoss)
+            Btn("PatternGuide", "战术  B", 1269, 389, 124, 47, PatternGuide, false, 17, true, Key.B);
         if (!_game.InFormation && active.Bleed + active.Shatter > 0)
         {
             Box(846, 205, 203, 43);
@@ -314,12 +325,21 @@ public partial class Main
         var foe = unit == null ? _game.Foe : unit.Foe;
         int blessings = _game.G.Blessings;
         var before = Progress();
-        var turn = move switch
+        Exchange turn;
+        try
         {
-            Move.Assist=>_game.Assist(ally,rear,guard),
-            Move.Custom=>_game.Cast(ally,rear,guard),
-            _=>_game.Act(move,rear,guard)
-        };
+            turn = move switch
+            {
+                Move.Assist=>_game.Assist(ally,rear,guard),
+                Move.Custom=>_game.Cast(ally,rear,guard),
+                _=>_game.Act(move,rear,guard)
+            };
+        }
+        catch (ScriptFault error)
+        {
+            ScriptProblem(error);
+            return;
+        }
         // Commit the per-battle playback record together with the turn.
         bool firstClip = presentation != null && !_still && !turn.Events.Interrupted &&
             state.ShownClips.Add(presentation.Key);
@@ -464,7 +484,7 @@ public partial class Main
                 else
                 {
                     await Clash(false, turn.Received, turn.Response == Intent.Critical,
-                        turn.Response is Intent.Heavy or Intent.Roar or Intent.Frenzy or Intent.Special, ResponseLanded,
+                        turn.Response is Intent.Heavy or Intent.Roar or Intent.Frenzy or Intent.Special or Intent.Pattern, ResponseLanded,
                         attackerArt, Defender(turn.Target));
                 }
             }

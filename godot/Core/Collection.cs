@@ -45,7 +45,7 @@ public record Award(string Key, string Name, string Description, string Conditio
             case "story_flag" when chapter.Conditions.ContainsKey(param):
                 Reached = (a,_) => a.Flag(param);
                 break;
-            case "ending_achieved" when chapter.World.Endings.Any(e=>e.Key == param):
+            case "ending_achieved" when chapter.World.Endings.Concat(chapter.Extra.Conclusions).Any(e=>e.Key == param):
                 Reached = (a,_) => a.P.Endings.Contains(param);
                 break;
             case "exam_passed" when param is "D" or "C" or "B" or "A" or "S":
@@ -101,7 +101,7 @@ public sealed class RecordBook
     {
         var book = Documents.Read<RecordBook>(File.ReadAllText(path));
         if (!book.Earned.IsSubsetOf(data.Awards.Select(x => x.Key)) ||
-            !book.Endings.IsSubsetOf(data.World.Endings.Select(x => x.Key)) ||
+            !book.Endings.IsSubsetOf(data.Endings.Select(x => x.Key)) ||
             book.Victories.Any(row => row.Key == Guid.Empty || row.Value < 1) ||
             book.ImportedKills < 0 || book.ImportedKills + book.Victories.Values.Sum(n => (long)n) > int.MaxValue)
             throw new InvalidDataException($"Invalid collection in {path}.");

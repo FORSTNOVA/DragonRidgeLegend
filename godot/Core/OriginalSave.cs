@@ -25,6 +25,8 @@ public static class OriginalSave
 {
     public static Transfer Open(Chapter chapter, string file)
     {
+        if (chapter.CustomMain)
+            throw new InvalidDataException("原版进度需要在原主线中导入。");
         string path = Path.GetFullPath(file);
         var record = ExtensionFiles.ObjectFile(path);
         if (record.ContainsKey("data"))

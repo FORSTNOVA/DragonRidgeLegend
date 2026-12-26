@@ -41,6 +41,8 @@ public partial class Main
             }
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--original-mod-test")) await CheckOriginalMod();
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--inline-test")) await CheckInlineStory();
+            else if (_testPack && OS.GetCmdlineUserArgs().Contains("--tide-test")) await CheckTide(false);
+            else if (_testPack && OS.GetCmdlineUserArgs().Contains("--tide-fault-test")) await CheckTide(true);
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--beacon-test")) await CheckBeacon();
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--ranks-test")) await CheckRanks();
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--site-art-test")) await CheckSiteArt();

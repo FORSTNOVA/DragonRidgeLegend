@@ -13,7 +13,7 @@ public partial class Main
         Type("存档柜", 48, 24, 240, 50, 38, Cream, H.Left, true);
         Type($"当前旅程  ·  {ModeTitle}", 50, 76, 420, 28, 18, Amber);
 
-        if (!fromGame) Btn("Mode", "切换旅程", 297, 40, 166, 52, () => CycleCabinet(false), false, 18, true, Key.Tab);
+        if (!fromGame && !_data.CustomMain) Btn("Mode", "切换旅程", 297, 40, 166, 52, () => CycleCabinet(false), false, 18, true, Key.Tab);
         Box(490, 26, 902, 78, .86f);
         Type("自动槽位（0号）随旅程推进自动记录，仅可读取或移至备份，不提供手动保存。", 514, 34, 854, 28, 17, Cream);
         Type("手动槽位（1 至 4 号）在旅途中支持手动保存与覆盖，删除存档会将原档移入备份。", 514, 66, 854, 28, 17, Fog);
@@ -69,11 +69,13 @@ public partial class Main
 
         // 底部说明与返回
         Line(48, 710, 1344);
-        bool canImport = !fromGame && _save == _mainSave;
+        bool canImport = !fromGame && _save == _mainSave && !_data.CustomMain;
         Type(fromGame
                 ? "保存、读取与删除操作均会进入确认流程，删除后将安全移至备份。"
+                : _data.CustomMain
+                ? "自定义主线拥有独立剧情节点，请使用该主线的存档。原版进度可在原主线中导入。"
                 : "当前位于标题菜单，可读取已有存档或将不再需要的存档移至备份。",
-            48, 726, canImport ? 896 : 1080, 52, 18, Fog);
+            48, 726, canImport ? 896 : 1080, 52, 18, Fog, wrap: true);
         if (canImport) Btn("Original", "导入原版  I", 968, 724, 204, 54, SelectOriginal, false, 20, true, Key.I);
         Btn("Back", "返回菜单", 1188, 724, 204, 54, fromGame ? () => Options(true) : TitleScreen, true, 20, true, Key.Escape);
     }

@@ -99,7 +99,7 @@ public partial class Main
         {
             switch (turn.Response)
             {
-                case Intent.Attack or Intent.Heavy: Play("sfx_enemy_attack"); break;
+                case Intent.Attack or Intent.Heavy or Intent.Pattern: Play("sfx_enemy_attack"); break;
                 case Intent.Critical: Play("sfx_enemy_crit"); break;
                 case Intent.Special or Intent.Rush or Intent.Poison: Play(SoundCue.SpecialCues[foe.Special]); break;
                 case Intent.Roar: Play("sfx_dragon_roar"); break;

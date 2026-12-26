@@ -349,7 +349,8 @@ public partial class Main
                 if (id == "Cancel") Play("sfx_ui_cancel");
                 if (id == "Back") Play("sfx_ui_menu_close");
             }
-            onClick();
+            try { onClick(); }
+            catch (ScriptFault error) { ScriptProblem(error); }
         };
         Put(_page, b, x, y, width, height);
         b.MouseFilter = MouseFilterEnum.Stop;

@@ -61,7 +61,8 @@ public record CampaignOptions(string Shopkeeper, string Innkeeper, string Potion
     Dictionary<int,string> Leads, Dictionary<string,string> Links, Quest[] Requests,
     Plan[] Plans, Dictionary<string,PlanGate> Requirements,
     Dictionary<string,ScenarioGate> Scenarios, Dictionary<string,Interlude> Interludes,
-    Dictionary<string,GraphStep> Graphs, Dictionary<string,GraphHook> Hooks,
+    Dictionary<string,GraphStep> Graphs, Dictionary<string,GraphHook> Hooks, LuaSource[] Scripts,
+    string MainStory, Ending[] Conclusions, Dictionary<string,BossProfile> Bosses,
     Dictionary<string,ModArt> Arts, Dictionary<string,ArtProgram> Programs,
     Dictionary<string,double> Visits, int ElenaAlways, string[] OpeningArt, string[] ClassicFoes,
     Dictionary<string,string> Aim, Dictionary<string,int> Costs, string[] Once, Dictionary<string,int[]> Bonuses,
@@ -82,6 +83,10 @@ public sealed partial record Chapter(Cover Cover, double ElenaChance, Dialogue[]
     Dictionary<Move,SkillStep[]> Skills, Balance Tuning, Prize[] Prizes, Conversation[] Conversations, string[] Frenzy,
     Schedule Schedule, Dictionary<Move,Cinematic> Cinematics, Catalog Catalog, CampaignOptions Extra)
 {
+    [JsonIgnore] public bool CustomMain => Extra.MainStory!="";
+    [JsonIgnore] public string CampaignTitle => Extra.Hooks["@"+Extra.MainStory].Title;
+    [JsonIgnore] public Ending[] Endings => CustomMain ? Extra.Conclusions : World.Endings;
+
     internal HashSet<int> SharedFoes { get; } = World.Regions.SelectMany(r => r.Roster())
         .Concat(Enumerable.Range(0,Foes.Length).Where(i => Foes[i].Key is "shadow_ranger" or "shadow_wolf_pup"))
         .GroupBy(index => index).Where(group => group.Count() > 1).Select(group => group.Key).ToHashSet();
@@ -204,11 +209,14 @@ internal static class Documents
                         property.ShouldSerialize = (owner,_) => ((StoryProgress)owner).Learned.Count>0;
                     else if (property.Set != null && property.PropertyType != typeof(OriginalRecord) &&
                         property.PropertyType != typeof(EnemyLine) && property.PropertyType != typeof(GraphState) &&
-                         property.PropertyType != typeof(ScriptFight) &&
+                        property.PropertyType != typeof(ScriptFight) && property.PropertyType != typeof(BossClock) &&
+                        !(contract.Type==typeof(StoryProgress) && property.Name is nameof(StoryProgress.Variables) or nameof(StoryProgress.LuaSeed)) &&
+                        !(contract.Type==typeof(GraphState) && property.Name is nameof(GraphState.Waiting) or nameof(GraphState.Towns)) &&
                         !(contract.Type==typeof(Dialogue) && property.Name is nameof(Dialogue.After) or nameof(Dialogue.Literal)) &&
                         !(contract.Type==typeof(OriginalRecord) && property.Name==nameof(OriginalRecord.Task)) &&
                         !(contract.Type==typeof(SquadBattle) && property.Name==nameof(SquadBattle.ReserveShatter)) &&
                         !(contract.Type==typeof(CombatState) && property.Name==nameof(CombatState.SpentArts)) &&
+                        !(contract.Type==typeof(Ally) && property.Name==nameof(Ally.Burn)) &&
                         !(contract.Type==typeof(RecordBook) && property.Name==nameof(RecordBook.ImportedKills)))
                         property.IsRequired = true;
                 }

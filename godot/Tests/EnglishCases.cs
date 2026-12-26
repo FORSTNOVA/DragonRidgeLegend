@@ -39,7 +39,7 @@ static class EnglishCases
             check(!string.IsNullOrWhiteSpace(result) && !EnglishBook.HasChinese(result),$"Missing English for {source}");
         }
         int builtins=phrases.Count;
-        foreach (string sample in new[]{"OriginalMod","PatrolMod","BeaconMod"})
+        foreach (string sample in new[]{"OriginalMod","PatrolMod","BeaconMod","TideMod"})
         {
             string folder=Path.Combine(AppContext.BaseDirectory,sample);
             var pack=new TestMod(path+".language."+sample);
@@ -51,6 +51,8 @@ static class EnglishCases
                 using var table=JsonDocument.Parse(json);
                 Visit(table.RootElement);
             }
+            foreach (var file in Directory.EnumerateFiles(folder,"*.lua",SearchOption.AllDirectories))
+                pack.Write(Path.GetRelativePath(folder,file),File.ReadAllText(file));
             var translated=new EnglishBook(english);
             translated.Bind(pack.Load().Chapter.Catalog);
             check(translated.NativeEntries==0,$"{sample} lacks English text");
@@ -65,6 +67,8 @@ static class EnglishCases
             string text=book.Show(source);
             check(text==expected,$"{source} expected {expected}, got {text}");
         }
+        Sentence("，艾琳娜受到 3 点灼烧伤害",", Elena takes 3 burn damage");
+        Sentence("，艾琳娜受到 5 点灼烧伤害 倒下",", Elena takes 5 burn damage and falls");
         Sentence("第 1 回合","Turn 1");
         Sentence("暗影洞窟    /    暗影法师    /    1 回合","Shadow Cavern    /    Shadow Mage    /    1 turn");
         Sentence("1 页     ›","1 page     ›");
@@ -131,6 +135,6 @@ static class EnglishCases
         Sentence("等我。","Wait for me.");
         Sentence("1   黄金湾","1   Golden Bay");
         Sentence("黄金湾，破甲持续 2 回合，命中 2 次（伤害 24），灼烧持续 2 回合，灼烧 5。","Golden Bay, Armor break for 2 turns, 2 hits for 24 damage, Burn for 2 turns, Burn 5.");
-        Console.WriteLine($"PASS English {builtins} chapter strings, 397 glossary entries, 3 sample packs, log clauses and native mod text");
+        Console.WriteLine($"PASS English {builtins} chapter strings, 397 glossary entries, 4 sample packs, log clauses and native mod text");
     }
 }

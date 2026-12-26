@@ -125,10 +125,11 @@ public static partial class Mods
             var src=map.Tables[row.Table][row.Id].Source;
             if (JsonNode.DeepEquals(row.Value,src)) continue;
             var region=regions.Single(r=>(string)r!["Key"]! == row.Id)!;
-            ReplaceGroups(row,region,foes,indexes);
+            ReplaceGroups(row,region,foes,indexes,(string)data["Extra"]!["MainStory"]! != "");
         }
 
         LinkPools(map,entries,regions,foes,indexes,data,strings);
+        CompileBosses(data,entries,strings);
         var scripted = GraphOpponents(entries,map);
         foreach (var row in extra.Where(r=>r.Table is "EnemyTemplateConfig" or "EnemyConfig"))
             if (!scripted.Contains(row.Id) && !regions.Any(r=>r!["Groups"]!.AsArray().Any(g=>g!["Members"]!.AsArray().Any(m=>(int)m! == indexes[row.Id]))))
@@ -190,7 +191,7 @@ public static partial class Mods
                 source["boss"] is not JsonValue flag || !flag.TryGetValue<bool>(out var boss))
                 throw new InvalidDataException($"Expected a gold range and boolean boss in {row.Origin}.");
             var monster=new JsonObject {
-                ["Key"]=row.Id,["Name"]=Label("name",8),
+                ["Key"]=row.Id,["Name"]=Label("name",12),
                 ["Hp"]=Number(source["hp"],1,50000,row.Origin+".hp"),
                 ["Attack"]=Number(source["atk"],0,5000,row.Origin+".atk"),
                 ["Defense"]=Number(source["def"],0,5000,row.Origin+".def"),
@@ -235,7 +236,7 @@ public static partial class Mods
         }
     }
 
-    private static void ReplaceGroups(Entry entry,JsonNode region,JsonArray foes,Dictionary<string,int> indexes)
+    private static void ReplaceGroups(Entry entry,JsonNode region,JsonArray foes,Dictionary<string,int> indexes,bool customMain)
     {
         var table=Fields(entry,"formations","poolKey","nameKey");
         if (table.ContainsKey("poolKey") && Identifier(table["poolKey"],entry.Origin)!=entry.Id)
@@ -260,14 +261,14 @@ public static partial class Mods
             {
                 string key=Identifier(member,entry.Origin);
                 if (!indexes.TryGetValue(key,out int index) || key=="fire_lizard" ||
-                    mandatory.Contains(key) && (back.Count>0 || front.Count!=1 || !required.Remove(key)))
+                    mandatory.Contains(key) && (back.Count>0 || front.Count!=1 || !customMain && !required.Remove(key)))
                     throw new InvalidDataException($"Unknown or misplaced encounter {key} in {entry.Origin}.");
                 members.Add(index);
             }
             var weight=ConvertNumber(item["weight"],new Field([],"integer",1,100000),entry.Origin+"."+id);
             formations.Add(new JsonObject { ["Weight"]=weight,["Front"]=front.Count,["Members"]=members });
         }
-        if (required.Count!=0)
+        if (!customMain && required.Count!=0)
             throw new InvalidDataException($"Missing required encounters {string.Join(", ",required)} in {entry.Origin}.");
         region["Groups"]=formations;
     }

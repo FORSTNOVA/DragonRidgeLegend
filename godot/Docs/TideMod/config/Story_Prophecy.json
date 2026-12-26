@@ -1,0 +1,55 @@
+{
+  "story_prologue": {
+    "storyKey": "story_prologue",
+    "nameKey": "tide_title",
+    "chapter": 1,
+    "triggerType": "game_start",
+    "art": "Dawn",
+    "startNode": "well",
+    "nodes": {
+      "well": {
+        "type": "dialogue",
+        "textKey": "tide_start",
+        "next": "message"
+      },
+      "message": {
+        "type": "dialogue",
+        "textKey": "tide_first",
+        "next": "oath"
+      },
+      "oath": {
+        "type": "branch",
+        "textKey": "tide_ask",
+        "choices": [
+          {
+            "textKey": "tide_answer",
+            "next": "promise"
+          },
+          {
+            "textKey": "tide_quiet",
+            "next": "quest"
+          }
+        ]
+      },
+      "promise": {
+        "type": "action",
+        "action": "set_flag|bell_promise",
+        "next": "quest"
+      },
+      "quest": {
+        "type": "action",
+        "action": "set_quest|quest_tide",
+        "next": "leave"
+      },
+      "leave": {
+        "type": "wait",
+        "event": "zone_enter|woods",
+        "next": "continue"
+      },
+      "continue": {
+        "type": "end",
+        "nextStory": "story_forest"
+      }
+    }
+  }
+}

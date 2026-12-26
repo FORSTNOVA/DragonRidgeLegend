@@ -1,0 +1,137 @@
+{
+  "tide_title": {
+    "zh-CN": "潮钟之誓"
+  },
+  "tide_start": {
+    "zh-CN": "井绳上结着一层白盐。今早，你从井底打上来的不是水，是一口还在滴水的小铜钟。"
+  },
+  "tide_first": {
+    "zh-CN": "你擦去钟上的泥。内壁刻着一行字。"
+  },
+  "tide_ask": {
+    "zh-CN": "“林中大钟响第三声时，海水将淹没村子。若要我帮忙，就许个诺。”"
+  },
+  "tide_answer": {
+    "zh-CN": "我会把你送回海里"
+  },
+  "tide_quiet": {
+    "zh-CN": "先听听林子里的动静"
+  },
+  "tide_quest": {
+    "zh-CN": "追寻潮声"
+  },
+  "tide_brief": {
+    "zh-CN": "从村庄出发，前往森林。在第三声钟响前找到守钟人。"
+  },
+  "tide_stop": {
+    "zh-CN": "拦下钟槌"
+  },
+  "tide_stop_brief": {
+    "zh-CN": "击败守钟人。浪灵出现时，先打散它们，再攻向钟楼。"
+  },
+  "tide_woods": {
+    "zh-CN": "淹没的钟楼"
+  },
+  "tide_tower": {
+    "zh-CN": "你踩着松针往前走，鞋底却陷进了湿沙。一只巨大的石手正把钟槌往回拉。"
+  },
+  "tide_keeper": {
+    "zh-CN": "守钟人"
+  },
+  "tide_keeper_lore": {
+    "zh-CN": "困在石壳里的最后一位守钟人，仍在按早已改变的潮汐报时。"
+  },
+  "tide_wave": {
+    "zh-CN": "浪灵"
+  },
+  "tide_wave_lore": {
+    "zh-CN": "碎浪落地时短暂化成的生灵，会挡住冲向钟楼的来客。"
+  },
+  "tide_one": {
+    "zh-CN": "低潮"
+  },
+  "tide_one_tip": {
+    "zh-CN": "击破薄盾。许过诺时，小钟会替你挡住第一击。"
+  },
+  "tide_two": {
+    "zh-CN": "回流"
+  },
+  "tide_two_tip": {
+    "zh-CN": "先打倒浪灵，或用远程攻击越过它。"
+  },
+  "tide_three": {
+    "zh-CN": "满潮"
+  },
+  "tide_three_tip": {
+    "zh-CN": "守钟人的防御下降。在下一次潮涌前击倒它。"
+  },
+  "tide_hit": {
+    "zh-CN": "钟槌"
+  },
+  "tide_hit_tip": {
+    "zh-CN": "砸向前排体质最弱的目标。防御能减少伤害。"
+  },
+  "tide_pause": {
+    "zh-CN": "余音"
+  },
+  "tide_pause_tip": {
+    "zh-CN": "小钟接住了这一击。趁机进攻。"
+  },
+  "tide_call": {
+    "zh-CN": "引潮"
+  },
+  "tide_call_tip": {
+    "zh-CN": "回复少量生命，召来一只浪灵。这一阶段只能增援一次。"
+  },
+  "tide_wash": {
+    "zh-CN": "潮涌"
+  },
+  "tide_wash_tip": {
+    "zh-CN": "浪头拍向全队，穿透一半防御。"
+  },
+  "tide_final": {
+    "zh-CN": "石手松开，林子里再也听不见潮声。小钟在掌心轻轻一跳。"
+  },
+  "tide_throw": {
+    "zh-CN": "履约，把小钟送回海里"
+  },
+  "tide_keep": {
+    "zh-CN": "把小钟挂在井沿"
+  },
+  "tide_home": {
+    "zh-CN": "归海"
+  },
+  "tide_home_tag": {
+    "zh-CN": "不再报时的钟"
+  },
+  "tide_home_hint": {
+    "zh-CN": "许下诺言，让小钟替你挡下一击，然后履约。"
+  },
+  "tide_home_end": {
+    "zh-CN": "小钟沉入海底。那天夜里，村里的孩子们都梦见一个赤脚老人沿着沙滩捡贝壳。"
+  },
+  "tide_watch": {
+    "zh-CN": "守井人"
+  },
+  "tide_watch_tag": {
+    "zh-CN": "新的守望"
+  },
+  "tide_watch_hint": {
+    "zh-CN": "留下一口能预报潮水的钟。"
+  },
+  "tide_watch_end": {
+    "zh-CN": "往后每逢暴雨，井边的小钟都会先响一声。你知道，该去收晾在院子里的衣服了。"
+  },
+  "tide_flood": {
+    "zh-CN": "第三声"
+  },
+  "tide_flood_tag": {
+    "zh-CN": "水上的村庄"
+  },
+  "tide_flood_hint": {
+    "zh-CN": "没能拦住守钟人。"
+  },
+  "tide_flood_end": {
+    "zh-CN": "村子成了一座岛。清晨，孩子们划着洗衣盆上学。"
+  }
+}

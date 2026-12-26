@@ -1,0 +1,65 @@
+{
+  "story_forest": {
+    "storyKey": "story_forest",
+    "nameKey": "tide_woods",
+    "chapter": 2,
+    "triggerType": "linked",
+    "art": "Whisper",
+    "startNode": "tower",
+    "nodes": {
+      "tower": {
+        "type": "dialogue",
+        "textKey": "tide_tower",
+        "next": "fight"
+      },
+      "fight": {
+        "type": "battle",
+        "enemyKey": "bell_keeper",
+        "next": "decide",
+        "defeatNode": "flood"
+      },
+      "decide": {
+        "type": "branch",
+        "textKey": "tide_final",
+        "choices": [
+          {
+            "textKey": "tide_throw",
+            "condition": "flag|bell_echo",
+            "next": "home"
+          },
+          {
+            "textKey": "tide_keep",
+            "next": "watch"
+          }
+        ]
+      },
+      "home": {
+        "type": "ending",
+        "endingKey": "bell_home",
+        "titleKey": "tide_home",
+        "tagKey": "tide_home_tag",
+        "hintKey": "tide_home_hint",
+        "textKey": "tide_home_end",
+        "art": "LightEnd"
+      },
+      "watch": {
+        "type": "ending",
+        "endingKey": "bell_watch",
+        "titleKey": "tide_watch",
+        "tagKey": "tide_watch_tag",
+        "hintKey": "tide_watch_hint",
+        "textKey": "tide_watch_end",
+        "art": "Dawn"
+      },
+      "flood": {
+        "type": "ending",
+        "endingKey": "bell_flood",
+        "titleKey": "tide_flood",
+        "tagKey": "tide_flood_tag",
+        "hintKey": "tide_flood_hint",
+        "textKey": "tide_flood_end",
+        "art": "Whisper"
+      }
+    }
+  }
+}

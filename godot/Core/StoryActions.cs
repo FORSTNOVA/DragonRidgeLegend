@@ -15,12 +15,26 @@ public sealed class StoryProgress
     public int AssignedAt { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public GraphState? Graph { get; set; }
-    internal bool Used => Learned.Count!=0 || Graph!=null || Flags.Count!=0 || Awards.Count!=0 || Quest.Length!=0;
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string,int>? Variables { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public uint? LuaSeed { get; set; }
+    internal bool Used => LuaSeed.HasValue || Variables!=null || Learned.Count!=0 || Graph!=null || Flags.Count!=0 || Awards.Count!=0 || Quest.Length!=0;
+}
+
+internal sealed record StoryProgram(string Origin, int Gold, List<Action<Adventure>> Actions)
+{
+    internal void Apply(Adventure game)
+    {
+        if (Gold>int.MaxValue-game.S.Gold)
+            throw new ScriptFault($"Gold reward at {Origin} exceeds the save limit.");
+        foreach (var run in Actions) run(game);
+    }
 }
 
 public sealed partial record Chapter
 {
-    internal Dictionary<string,List<Action<Adventure>>> Commands { get; } = [];
+    internal Dictionary<string,StoryProgram> Commands { get; } = [];
     internal Dictionary<string,Func<Adventure,bool>> Conditions { get; } = [];
     internal HashSet<string> ScriptFlags { get; } = [];
     private readonly Dictionary<string,string> _clearedFlags=[];
@@ -33,12 +47,20 @@ public sealed partial record Chapter
     private void BindStory()
     {
         Adventure.BindConditions(this);
+        BindLua();
         foreach (var (key,scene) in World.Scenes) BindPages(key,scene.Lines);
         BindPages("Opening",Opening);
         BindPages("Forest",Forest);
         BindPages("Growth",Growth);
         foreach (var (key,step) in Extra.Graphs)
             if (step.Type=="action") BindActions(step.Value,key);
+        foreach (var (id,boss) in Extra.Bosses)
+        {
+            foreach (var phase in boss.Phases)
+                if (phase.Action!="") BindActions(phase.Action,$"BossConfig/{id}, {phase.Name}");
+            foreach (var (move,skill) in boss.Moves)
+                if (skill.Action!="") BindActions(skill.Action,$"BossConfig/{id}, {move}");
+        }
         foreach (var (name,source) in _clearedFlags)
             if (!ScriptFlags.Contains(name))
                 throw new InvalidDataException($"Unknown or reserved clear_flag {name} at {source}.");
@@ -76,8 +98,21 @@ public sealed partial record Chapter
     private void BindActions(string text,string origin)
     {
         if (Commands.ContainsKey(text)) return;
+        Action<Adventure> Grant(string flag)
+        {
+            if (ScriptFlags.Add(flag))
+            {
+                if (Conditions.TryGetValue(flag,out var original))
+                {
+                    if (!CustomMain) throw new InvalidDataException($"Reserved story flag {flag} at {origin}.");
+                    Conditions[flag]=a=>a.P.Story.Flags.Contains(flag) || original(a);
+                }
+                else Conditions.Add(flag,a=>a.P.Story.Flags.Contains(flag));
+            }
+            return a=>a.P.Story.Flags.Add(flag);
+        }
         var commands=new List<Action<Adventure>>();
-        Commands.Add(text,commands);
+        int gold=0;
         var parts=text.Split('|');
         if (parts.Length%2!=0 || parts.Length>64)
             throw new InvalidDataException($"Expected 1 to 32 action pairs at {origin}.");
@@ -93,9 +128,11 @@ public sealed partial record Chapter
                 case "unlock_zone":
                     if (op=="unlock_zone" && !World.Regions.Any(r=>r.Key==id)) throw Invalid();
                     string flag=op=="unlock_zone" ? "zone_"+id+"_unlocked" : id;
-                    if (ScriptFlags.Add(flag) && !Conditions.TryAdd(flag,a=>a.P.Story.Flags.Contains(flag)))
-                        throw new InvalidDataException($"Reserved story flag {flag} at {origin}.");
-                    run=a=>a.P.Story.Flags.Add(flag);
+                    run=Grant(flag);
+                    break;
+                case "unlock_companion":
+                    if (!Guild.Companions.Any(c=>c.Key==id)) throw Invalid();
+                    run=Grant("companion_"+id+"_unlocked");
                     break;
                 case "clear_flag":
                     _clearedFlags.TryAdd(id,origin);
@@ -122,6 +159,9 @@ public sealed partial record Chapter
                     Lessons.Add(id);
                     run=a=>a.LearnArt(skill);
                     break;
+                case "give_item" when id=="item_hero_medallion":
+                    run=Grant("item_hero_medallion");
+                    break;
                 case "give_item":
                     if (id is "consumable_potion" or "health_potion")
                     {
@@ -139,6 +179,7 @@ public sealed partial record Chapter
                 case "heal":
                     if (!int.TryParse(id,System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,
                         out int amount) || amount is <1 or >99999) throw Invalid();
+                    if (op=="give_gold") gold+=amount;
                     run=a=>a.Reward(op,amount);
                     break;
                 case "achieve":
@@ -152,6 +193,7 @@ public sealed partial record Chapter
             }
             commands.Add(run);
         }
+        Commands.Add(text,new StoryProgram(origin,gold,commands));
     }
 }
 
@@ -224,6 +266,9 @@ public sealed partial class Adventure
     {
         ValidateGraph(file);
         var story=P.Story;
+        if (story.LuaSeed.HasValue && Data.Extra.Scripts.Length==0 ||
+            story.Variables is { } vars && (story.LuaSeed==null || vars.Count==0 || vars.Any(p=>!Data.Variables.Contains(p.Key) || p.Value is <-1000000000 or >1000000000)))
+            throw new InvalidDataException($"Invalid Lua state in {file}.");
         bool available=S.Original==null ? story.Learned.IsSubsetOf(Data.Lessons) :
             story.Learned.All(k=>k!=null && Data.Extra.Arts.ContainsKey(k));
         if (!available || !story.Flags.IsSubsetOf(Data.ScriptFlags) || !story.Awards.IsSubsetOf(Data.ScriptAwards) ||

@@ -19,7 +19,7 @@ public partial class Main
         string foeInfo = _game.InFormation
             ? $"{_game.PhaseName}    选定技能后可选择目标"
             : _game.Airborne
-            ? $"前排   火蜥蜴 ×{_game.Dragon.Guards.Count}     后排   {_game.Foe.Name}（生命 {_game.Battle.Health}）"
+            ? $"前排   {_game.Rear.Name} ×{_game.Dragon.Guards.Count}     后排   {_game.Foe.Name}（生命 {_game.Battle.Health}）"
             : _game.HasRear
             ? $"前排：{_game.Foe.Name}     后排：{_game.Rear.Name}（生命 {_game.RearHealth}）"
             : $"当前目标：{_game.Foe.Name}";
@@ -56,8 +56,9 @@ public partial class Main
             if (_game.Inspired(key)) status += " · 鼓舞";
             if (ally.Stun > 0) status += " · 眩晕";
             if (ally.Poison > 0) status += $" · 毒{ally.Poison}";
+            if (ally.Burn > 0) status += $" · 灼烧{ally.Burn}";
             if (_game.MarksOn(key)>0) status += $" · 侵蚀{_game.MarksOn(key)}";
-            bool impaired = ally.Hp <= 0 || ally.Stun > 0 || ally.Poison > 0;
+            bool impaired = ally.Hp <= 0 || ally.Stun > 0 || ally.Poison > 0 || ally.Burn > 0;
             Type(status, cx + 312, cy + 12, 238, 26, 16, impaired ? Coral : Mint, H.Right);
 
             Type(fellow.Skill, cx + 100, cy + 42, 250, 26, 17, Amber, H.Left, true);

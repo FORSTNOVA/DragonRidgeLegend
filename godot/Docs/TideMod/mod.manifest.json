@@ -1,0 +1,18 @@
+{
+  "name": "潮钟之誓 · The Tidebell Oath",
+  "version": "1.0.0",
+  "priority": 15,
+  "mainStory": "story_prologue",
+  "files": [
+    "Story_Prophecy.json",
+    "Story_Forest.json",
+    "QuestConfig.json",
+    "EnemyTemplateConfig.json",
+    "BossConfig.json",
+    "LocalText_zh-CN.json",
+    "LocalText_en.json"
+  ],
+  "luaScripts": [
+    "bell.lua"
+  ]
+}

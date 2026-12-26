@@ -265,7 +265,12 @@ public partial class Main : Control
     private void Advance(Action step)
     {
         var before = Progress();
-        step();
+        try { step(); }
+        catch (ScriptFault error)
+        {
+            ScriptProblem(error);
+            return;
+        }
         if (Commit())
         {
             ProgressSounds(before);
@@ -309,7 +314,7 @@ public partial class Main : Control
         _paceBar = null;
         _view = view;
         _backdrop = backdrop;
-        if (view is not ("StartupError" or "Listening")) SelectSound(view, backdrop);
+        if (view is not ("StartupError" or "ScriptProblem" or "Listening")) SelectSound(view, backdrop);
         _keys.Clear();
         _buttons.Clear();
         _page.Hide();

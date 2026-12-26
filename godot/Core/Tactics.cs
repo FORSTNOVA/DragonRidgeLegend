@@ -17,7 +17,7 @@ public sealed partial class Adventure
                 return string.Join("\n", FormationViews().Select(u =>
                     !u.Front && HasRear && Stat(3) < 60 ? $"{u.Slot+1}号  智力达到 60 时可洞察后排。" :
                     $"{u.Slot+1}号  " + Profile(u.Foe, u.Defense)));
-            string front = Airborne ? $"前排  火蜥蜴 ×{Dragon.Guards.Count}    防御 {string.Join(" · ", Dragon.Guards.Select(DefenseOf))}    生命 {EscortHealth}" :
+            string front = Airborne ? $"前排  {EscortFoe.Name} ×{Dragon.Guards.Count}    防御 {string.Join(" · ", Dragon.Guards.Select(DefenseOf))}    生命 {EscortHealth}" :
                 (HasRear ? "前排  " : "") + Profile(Foe, EnemyDefense);
             if (!HasRear) return front;
             return front + "\n" + (Stat(3) >= 60 ? "后排  " + (Airborne ? Profile(Foe, EnemyDefense) : Profile(Rear, Escorted ? GuardDefense(0) : ReserveDefense)) : "智力达到 60 时可进一步洞察后排。");

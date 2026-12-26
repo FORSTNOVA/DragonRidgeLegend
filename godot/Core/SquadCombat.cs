@@ -25,7 +25,7 @@ public sealed partial class Adventure
     // Classic flight keeps the dragon targetable behind its guards (Flight.cs).
     public bool HasRear => InFormation ? BackProtected : Escorted || P.Formation.Count > 0 && (Foe.Key, Data.Foes[P.Formation[0]].Key) is
         ("bandit_scout", "mountain_bandit") or ("fire_lizard", "fire_lizard");
-    public Monster Rear => InFormation ? AtSlot(FirstRear.Slot) : Escorted ? Lizard : EnemyAt(P.Formation[0], Area);
+    public Monster Rear => InFormation ? AtSlot(FirstRear.Slot) : Escorted ? EscortFoe : EnemyAt(P.Formation[0], Area);
     private int ReserveDefense => Effects.Reserve.Reduce(EffectiveDefense(Rear.Defense,Team.ReserveShatter,false));
     public int RearHealth => InFormation ? FirstRear.Health : Escorted ? Dragon.Guards[0].Health : Rear.Hp - Team.ReserveDamage;
     public bool CanReachBack(string key) => HasRear && key is "elena" or "adrian" or "silverwing" or "alwyn";
@@ -60,6 +60,15 @@ public sealed partial class Adventure
         {
             if (Team.Allies.Count == 0) return "hero";
             if (WideAttack) return AffectedRank()[0];
+            if (Battle.Intent==Intent.Pattern) return ActiveBossMove.Target switch
+            {
+                "hero" => "hero",
+                "highestHp" => Targets().MaxBy(t => t.Life).Key,
+                "falling" => FireTarget(),
+                "melee" => MeleeTarget,
+                "ranged" => Targets().OrderBy(t=>t.Front).ThenBy(t=>t.Life).First().Key,
+                _ => throw new InvalidOperationException("Invalid single-target move.")
+            };
             if (Battle.Intent == Intent.FallingFire) return FireTarget();
             if (Battle.Intent == Intent.Roar) return Targets().MaxBy(t => t.Life).Key;
             bool ranged = Data.Extra.Aim.TryGetValue(Foe.Key,out var aim) ? aim is "ranged" or "magic" :
@@ -99,17 +108,27 @@ public sealed partial class Adventure
         }
     }
 
-    private void AllyPoison(ref string log)
+    private void TickAllyDamage(ref string log)
     {
-        foreach (var (key, ally) in Team.Allies)
-            if (ally.Hp > 0 && ally.Poison > 0)
+        foreach (var (key,ally) in Team.Allies)
+        {
+            if (ally.Hp>0 && ally.Poison>0)
             {
                 ally.Poison--;
-                var member = Member(key);
-                int loss = Math.Min(ally.Hp, Math.Max(1, member.Hp / 25));
-                ally.Hp -= loss;
-                log += $"，{member.Name}毒伤 {loss}" + (ally.Hp == 0 ? " 倒下" : "");
+                var member=Member(key);
+                int loss=Math.Min(ally.Hp,Math.Max(1,member.Hp/25));
+                ally.Hp-=loss;
+                log+=$"，{member.Name}毒伤 {loss}"+(ally.Hp==0 ? " 倒下" : "");
             }
+            if (ally.Hp>0 && ally.Burn>0)
+            {
+                ally.Burn--;
+                var member=Member(key);
+                int loss=Math.Min(ally.Hp,Math.Max(1,member.Hp/20));
+                ally.Hp-=loss;
+                log+=$"，{member.Name}受到 {loss} 点灼烧伤害"+(ally.Hp==0 ? " 倒下" : "");
+            }
+        }
     }
 
     private string AssistTurn(string key, bool rear, out int damage, out int splash, out int heal)

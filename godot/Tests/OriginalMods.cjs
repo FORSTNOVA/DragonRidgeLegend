@@ -242,7 +242,38 @@ async function check(){
     assert.equal(clicks.size,0);
     assert.equal(player._active,false);
     console.log("PASS original StoryUI inline text, absent/empty choices, named dialogue and terminal line");
+    // Check the original loader's lua/ contract and fixed story IDs. The
+    // original collects this file; the native VM is exercised in BossCases.
+    const tide=path.resolve(dir,"../TideMod");
+    const tideFile=file=>fs.readFileSync(path.join(tide,file),"utf8");
+    window.gameAPI.listMods=async()=>[{name:"TideMod",manifest:JSON.parse(tideFile("mod.manifest.json"))}];
+    window.gameAPI.getModConfig=async(name,file)=>{
+        assert.equal(name,"TideMod");
+        return JSON.parse(tideFile(path.join("config",file)));
+    };
+    window.gameAPI.getModLua=async(name,file)=>{
+        assert.equal(name,"TideMod");
+        assert.equal(file,"bell.lua");
+        return tideFile(path.join("lua",file));
+    };
+    await mods.init();
+    await mods.loadLuaScripts();
+    assert.equal(mods.activeLuaScripts.length,1);
+    assert.equal(mods.activeLuaScripts[0].code,tideFile("lua/bell.lua"));
+    cfg.configs=await mods.applyOverrides(baseline);
+    assert.equal(cfg.getById("BossConfig","bell_keeper").phases.length,3);
+    await engine.loadAll();
+    assert.equal(engine.startStory("story_prologue").textKey,"tide_start");
+    assert.equal(engine.startStory("story_forest").textKey,"tide_tower");
+    for (const [language,label] of [["zh-CN","潮钟之誓"],["en","The Tidebell Oath"]]){
+        cfg.locale=language;
+        await cfg.loadLocText();
+        assert.equal(cfg.get("tide_title"),label);
+    }
+    console.log("PASS original ModManager Lua source collection, both stock story IDs and TideMod translations");
     await mods.init(true);
+    await mods.loadLuaScripts();
+    assert.equal(mods.activeLuaScripts.length,0);
     assert.equal(Object.keys(await mods.applyOverrides({})).length,0);
     console.log("PASS original ModManager accepted the packaged ten-table expansion and safe mode");
 }

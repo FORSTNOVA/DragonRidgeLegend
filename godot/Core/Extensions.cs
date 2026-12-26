@@ -7,7 +7,7 @@ using System.Text.Json.Nodes;
 
 namespace DragonRidge;
 
-// The data-only extension boundary. Every component must be a real child, never
+// The mod file boundary. Every component must be a real child, never
 // a drive, junction, alternate stream, symlink, or a path outside the package.
 public static class ExtensionFiles
 {

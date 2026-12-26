@@ -45,6 +45,7 @@ public static partial class Mods
         Dictionary<string,int> indexes,JsonObject data,Strings strings)
     {
         var terms=data["Extra"]!["Terms"]!;
+        bool customMain=(string)data["Extra"]!["MainStory"]! != "";
         var byKey=regions.ToDictionary(r=>(string)r!["Key"]!, r=>r!);
         var pools=byKey.Where(p=>map.Tables["EnemyPoolConfig"].ContainsKey(p.Key)).ToDictionary(p=>p.Key, p=>(Groups:p.Value["Groups"]!,Name:terms["pool_name_"+p.Key]!));
         var added=entries.Values.Where(e=>e.Table=="EnemyPoolConfig" && !pools.ContainsKey(e.Id)).ToDictionary(e=>e.Id);
@@ -63,7 +64,7 @@ public static partial class Mods
             if (region==pool && pools.ContainsKey(region)) continue;
             if (pools.TryGetValue(pool,out var builtin))
             {
-                if (!Bosses(destination["Groups"]!).SetEquals(Bosses(builtin.Groups)))
+                if (!customMain && !Bosses(destination["Groups"]!).SetEquals(Bosses(builtin.Groups)))
                     throw new InvalidDataException($"Pool {pool} changes required encounters in {origin}.");
                 destination["Groups"]=builtin.Groups.DeepClone();
                 terms["pool_name_"+region]=builtin.Name.DeepClone();
@@ -72,7 +73,7 @@ public static partial class Mods
             {
                 if (!added.TryGetValue(pool,out var entry))
                     throw new InvalidDataException($"Unknown pool {pool} in {origin}.");
-                ReplaceGroups(entry,destination,foes,indexes);
+                ReplaceGroups(entry,destination,foes,indexes,customMain);
                 var name=Identifier(entry.Value["nameKey"],entry.Origin+".nameKey");
                 terms["pool_name_"+region]=ConvertField(strings.Resolve(name,entry.Origin),new Field([],"text",1,12),entry.Origin,data);
                 linked.Add(pool);

@@ -14,13 +14,15 @@ public static partial class Mods
         table.StartsWith("Story_",StringComparison.Ordinal) || table.StartsWith("Scenario_",StringComparison.Ordinal);
 
     private static IEnumerable<Entry> NewGraphs(Dictionary<string,Entry> entries,Bindings map) =>
-        entries.Values.Where(e=>IsGraphTable(e.Table) && !map.Tables[e.Table].ContainsKey(e.Id));
+        entries.Values.Where(e=>IsGraphTable(e.Table) && (e.Replacement || !map.Tables[e.Table].ContainsKey(e.Id)));
 
     private static HashSet<string> GraphOpponents(Dictionary<string,Entry> entries,Bindings map) =>
         NewGraphs(entries,map).SelectMany(e=>new[]{"nodes","midNodes"}.Select(key=>e.Value[key]))
             .OfType<JsonObject>().SelectMany(nodes=>nodes.Select(n=>n.Value)).OfType<JsonObject>()
             .Where(n=>JsonNode.DeepEquals(n["type"],"battle"))
-            .Select(n=>Identifier(n["enemyKey"],"battle.enemyKey")).ToHashSet();
+            .Select(n=>Identifier(n["enemyKey"],"battle.enemyKey"))
+            .Concat(entries.Values.Where(e=>e.Table=="BossConfig" && e.Value is JsonObject row && row.ContainsKey("guardKey"))
+                .Select(e=>Identifier(e.Value["guardKey"],e.Origin+".guardKey"))).ToHashSet();
 
     private sealed partial class Plot
     {
@@ -45,6 +47,7 @@ public static partial class Mods
             var hooks = data["Extra"]!["Hooks"]!.AsObject();
             var steps = data["Extra"]!["Graphs"]!.AsObject();
             var scenes = data["World"]!["Scenes"]!.AsObject();
+            var endings=data["Extra"]!["Conclusions"]!.AsArray();
             var reserved = map.Tables.Where(t=>IsGraphTable(t.Key)).SelectMany(t=>t.Value.Keys).ToHashSet();
             var artNames = data["World"]!["Regions"]!.AsArray().Concat(data["World"]!["Towns"]!.AsArray())
                 .Select(n=>(string)n!["Art"]!).Concat(scenes.Select(s=>(string)s.Value!["Art"]!))
@@ -53,7 +56,7 @@ public static partial class Mods
             {
                 string kind=row.Table.StartsWith("Story",StringComparison.Ordinal) ? "storyKey" : "scenarioKey";
                 var fields=Fields(row,kind,"chapter","nameKey","startNode","nodes","midNodes","triggerType","triggerCondition","repeat","art");
-                if (reserved.Contains(row.Id) || !graphsById.TryAdd(row.Id,row) ||
+                if (reserved.Contains(row.Id) && !row.Replacement || !graphsById.TryAdd(row.Id,row) ||
                     fields.ContainsKey(kind) && !JsonNode.DeepEquals(row.Id,fields[kind]))
                     throw new InvalidDataException($"Duplicate, mismatched or reserved story key in {row.Origin}.");
                 if (fields.ContainsKey("chapter")) Amount(fields,"chapter",row.Origin,0,9999);
@@ -89,7 +92,10 @@ public static partial class Mods
                     return art;
                 }
                 string title=Text(root,"nameKey",32,origin);
-                string backdrop=root.ContainsKey("art") ? Art(root,origin) : "Encounter";
+                bool epilogue=row is { Replacement:true, Table:"Story_Epilogue", Id:"story_epilogue" } &&
+                    JsonNode.DeepEquals(root["triggerType"],"flag_set|game_completed");
+                string backdrop=root.ContainsKey("art") ? Art(root,origin) :
+                    epilogue ? (string)scenes["home"]!["Art"]! : "Encounter";
                 string Address(string key)=>"graph/"+id+"/"+key;
                 void Hook(JsonObject node,string at,string start,string name)
                 {
@@ -108,6 +114,29 @@ public static partial class Mods
                 {
                     if (root["midNodes"] is not JsonObject mid) throw new InvalidDataException($"Expected midNodes in {origin}.");
                     ReadSection(mid,true);
+                }
+
+                // The original epilogue ends on node_end. Preserve the authored
+                // line order in the gallery without executing its actions on replay.
+                if (epilogue && JsonNode.DeepEquals(steps[Address("node_end")]?["Type"],"finale"))
+                {
+                    var lines=new JsonArray();
+                    var visited=new HashSet<string>();
+                    string cursor=starts[id];
+                    while (cursor!=Address("node_end"))
+                    {
+                        if (!visited.Add(cursor) || steps[cursor] is not JsonObject step ||
+                            (string)step["Type"]! is not ("action" or "dialogue" or "cutscene"))
+                            throw new InvalidDataException($"Use explicit ending nodes for a branching epilogue in {origin}.");
+                        if ((string)step["Type"]! != "action")
+                            foreach (var line in scenes[cursor]!["Lines"]!.AsArray()) lines.Add(line!.DeepClone());
+                        cursor=(string)step["Next"]!;
+                    }
+                    if (lines.Count==0 || backdrop=="Encounter" || endings.Count>=6 || scenes.ContainsKey("end_"+id))
+                        throw new InvalidDataException($"Expected a unique epilogue with text and fixed art in {origin}.");
+                    var goal=data["World"]!["Quests"]!.AsArray().Single(q=>(string)q!["Key"]! == "quest_game_completed")!;
+                    endings.Add(JsonSerializer.SerializeToNode(new Ending(id,title,(string)goal["Name"]!,backdrop,(string)goal["Brief"]!)));
+                    scenes.Add("end_"+id,new JsonObject {["Title"]=title,["Art"]=backdrop,["Lines"]=lines});
                 }
 
                 void ReadSection(JsonObject section,bool mid)
@@ -129,6 +158,8 @@ public static partial class Mods
                             "action" => ["action","next"],
                             "condition" => ["condition","trueNode","falseNode"],
                             "battle" => ["enemyKey","next","defeatNode","escapeNode","art"],
+                            "wait" when row.Replacement => ["event","next"],
+                            "ending" when row.Replacement => ["endingKey","titleKey","tagKey","hintKey","textKey","art"],
                             "end" => ["nextStory"],
                             _ => throw new InvalidDataException($"Unknown graph node type {type} in {at}.")
                         };
@@ -189,7 +220,10 @@ public static partial class Mods
                                 next=Link("next");
                                 break;
                             case "condition":
-                                arg=ExtensionFiles.Text(n["condition"],at+".condition");
+                                // Story_Peak uses an explicit empty condition for
+                                // unconditional encounters, as in StoryEngine.
+                                if (!n.ContainsKey("condition")) throw new InvalidDataException($"Missing condition at {at}.");
+                                arg=Condition(n,"condition",at);
                                 next=Link("trueNode");
                                 other=Link("falseNode");
                                 break;
@@ -200,12 +234,41 @@ public static partial class Mods
                                 if (n.ContainsKey("defeatNode")) other=Link("defeatNode");
                                 if (n.ContainsKey("escapeNode")) escape=Link("escapeNode");
                                 break;
+                            case "wait":
+                                // A private, re-armable trigger advances only this suspended main chapter.
+                                next=Link("next");
+                                arg="@"+id+"/$"+key;
+                                string when=ExtensionFiles.Text(n["event"],at+".event");
+                                hooks.Add(arg,JsonSerializer.SerializeToNode(new GraphHook(title,next,when,"",true,[])));
+                                break;
+                            case "ending":
+                                arg=Identifier(n["endingKey"],at+".endingKey");
+                                if (endings.Count>=6 || scenes.ContainsKey("end_"+arg))
+                                    throw new InvalidDataException($"Duplicate ending or more than six conclusions at {at}.");
+                                string image=Art(n,at);
+                                if (image=="Encounter") throw new InvalidDataException($"Ending needs a fixed background in {at}.");
+                                var ending=new Ending(arg,Text(n,"titleKey",16,at),Text(n,"tagKey",18,at),image,Text(n,"hintKey",38,at));
+                                endings.Add(JsonSerializer.SerializeToNode(ending));
+                                var body=Paginate(strings.Resolve(Identifier(n["textKey"],at),at),new Field([],"passage",1,4096),at);
+                                var final=new Episode(ending.Title,image,body.Select(p=>new Dialogue("旁白",(string)p!)).ToArray());
+                                scenes.Add("end_"+arg,JsonSerializer.SerializeToNode(final));
+                                break;
                             case "end" when n.ContainsKey("nextStory") && !JsonNode.DeepEquals(n["nextStory"],""):
                                 string target=Identifier(n["nextStory"],at);
                                 if (!starts.TryGetValue(target,out var start))
                                     throw new InvalidDataException($"Unknown nextStory {target} in {at}.");
+                                // StoryUI ends the prologue and the first forest
+                                // visit starts story_forest. A linked chapter,
+                                // by contrast, is entered at the end of this node.
+                                if (row.Replacement && id=="story_prologue" && target=="story_forest" &&
+                                    JsonNode.DeepEquals(graphsById[target].Value["triggerType"],"zone_enter|woods|first"))
+                                    break;
                                 next=start;
                                 arg="@"+target;
+                                break;
+                            case "end" when epilogue && key=="node_end":
+                                type="finale";
+                                arg=id;
                                 break;
                         }
                         steps.Add(address,JsonSerializer.SerializeToNode(new GraphStep(type,next,other,escape,arg,

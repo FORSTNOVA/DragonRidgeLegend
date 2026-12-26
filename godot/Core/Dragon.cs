@@ -22,9 +22,11 @@ public sealed partial class Adventure
     public DragonState Dragon => L.Dragon;
     public double FearChance => Math.Max(0,1-Stat(5)*.008);
     public bool MustRecover => Dragon.Afraid || Effects.Stun > 0;
-    public bool Exhausted => S.Stage == Stage.Battle && Battle.Intent == Intent.Exhaust;
+    public bool Exhausted => S.Stage==Stage.Battle &&
+        (Battle.Intent==Intent.Exhaust || Battle.Intent==Intent.Pattern && ActiveBossMove.Exhaust==1);
     public int MarksOn(string id) => Dragon.Marks.TryGetValue(id,out var mark) ? mark.Stacks : 0;
-    public bool WideAttack => Battle.Intent is Intent.Breath or Intent.Barrage or Intent.Chaos;
+    public bool WideAttack => Battle.Intent is Intent.Breath or Intent.Barrage or Intent.Chaos ||
+        Battle.Intent==Intent.Pattern && ActiveBossMove.Target is "front" or "back" or "all";
 
     private void ValidateDragon(string file)
     {
@@ -32,8 +34,12 @@ public sealed partial class Adventure
         if (Dragon.Sequence is < 0 or > 2 || Dragon.Burn is < 0 or > 3 || Dragon.Aim is < 0 or >= 1200 ||
             Dragon.Marks.Any(m => m.Key != "hero" && !Joined(m.Key) ||
                 m.Value is null || m.Value.Stacks is < 1 or > 3 || m.Value.Remaining is < 1 or > 3) ||
-            (Dragon.Sequence > 0 || Dragon.Burn > 0 || Dragon.Afraid || Dragon.Marks.Count > 0 || Dragon.Aim > 0) &&
-                (S.Stage != Stage.Battle || Foe.Key is not ("netharion" or "fire_lizard")))
+            CustomBoss && (Dragon.Sequence!=0 || Dragon.Aim!=0 && ActiveBossMove.Target!="falling" ||
+                Dragon.Afraid && !BossPlan.Moves.Values.Any(m=>m.Fear>0) ||
+                Dragon.Burn!=0 && !BossPlan.Moves.Values.Any(m=>m.Burn>0) ||
+                Dragon.Marks.Count>0 && !BossPlan.Moves.Values.Any(m=>m.Erosion>0)) ||
+            !CustomBoss && (Dragon.Sequence>0 || Dragon.Burn>0 || Dragon.Afraid || Dragon.Marks.Count>0 || Dragon.Aim>0) &&
+                (S.Stage!=Stage.Battle || Foe.Key is not ("netharion" or "fire_lizard")))
             throw new InvalidDataException($"Invalid dragon encounter in {file}.");
     }
 
@@ -70,6 +76,7 @@ public sealed partial class Adventure
     {
         var targets = Targets().Where(t => Battle.Intent switch
         {
+            Intent.Pattern => ActiveBossMove.Target=="all" || t.Front==(ActiveBossMove.Target=="front"),
             Intent.Breath => t.Front, Intent.Barrage => !t.Front, Intent.Chaos => true,
             _ => throw new InvalidOperationException("Not an area attack.")
         }).Select(t => t.Key).ToArray();
@@ -87,16 +94,27 @@ public sealed partial class Adventure
         return turns;
     }
 
+    private string ApplyErosion(string target,int amount)
+    {
+        int layers=Math.Min(3,MarksOn(target)+amount);
+        int duration=target=="hero" ? AilmentLength() : 3;
+        if (Dragon.Marks.TryGetValue(target,out var active)) duration=Math.Max(duration,active.Remaining);
+        Dragon.Marks[target]=new(layers,duration);
+        return $"，侵蚀 {layers} 层";
+    }
+
+    private string ApplyFear()
+    {
+        Dragon.Afraid=DiscoveryRoll()<FearChance;
+        return Dragon.Afraid ? "，下回合陷入恐惧" : "，抵抗了恐惧";
+    }
+
     private void AfterDragonAction(string target, TurnEvents events, ref string log)
     {
         switch (Battle.Intent)
         {
             case Intent.Breath:
-                int layers = Math.Min(3,MarksOn(target)+1);
-                int duration = target == "hero" ? AilmentLength() : 3;
-                if (Dragon.Marks.TryGetValue(target,out var active)) duration = Math.Max(duration,active.Remaining);
-                Dragon.Marks[target] = new(layers,duration);
-                log += $"，侵蚀 {layers} 层";
+                log+=ApplyErosion(target,1);
                 break;
             case Intent.FallingFire when target == "hero":
                 events.Burned = true;
@@ -104,17 +122,16 @@ public sealed partial class Adventure
                 log += $"，灼烧 {Dragon.Burn} 回合";
                 break;
             case Intent.Chaos when target == "hero":
-                Dragon.Afraid = DiscoveryRoll() < FearChance;
-                log += Dragon.Afraid ? "，下回合陷入恐惧" : "，抵抗了恐惧";
+                log+=ApplyFear();
                 break;
         }
     }
 
-    private void AgeMarks(bool breath, string[] targets)
+    private void AgeMarks(bool refreshed, ReadOnlySpan<string> targets)
     {
         foreach (var (id,mark) in Dragon.Marks.ToArray())
         {
-            if (breath && targets.Contains(id)) continue; // Applied or refreshed this turn.
+            if (refreshed && targets.Contains(id)) continue; // Applied or refreshed this turn.
             if (mark.Remaining == 1) Dragon.Marks.Remove(id);
             else Dragon.Marks[id] = mark with { Remaining = mark.Remaining - 1 };
         }

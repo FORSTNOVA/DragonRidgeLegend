@@ -46,7 +46,7 @@ public sealed partial class Adventure
                 if (all || !primary && i==guard)
                 {
                     var unit=Dragon.Guards[i];
-                    yield return new(Lizard,unit.Health,EffectiveDefense(Lizard.Defense,unit.Shatter,false),
+                    yield return new(EscortFoe,unit.Health,EffectiveDefense(EscortFoe.Defense,unit.Shatter,false),
                         unit.Wounds,Airborne,unit.Bleed,unit.Shatter);
                 }
         }

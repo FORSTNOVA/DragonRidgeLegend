@@ -35,7 +35,7 @@ public sealed partial class Adventure
     private double AilmentRate => VenomWheel ? Data.Extra.EnemyPoison : Rules.EnemyBleedDmgPercent;
     private long BleedLimit => (long)Effects.TotalRounds * Duration(Move.Wheel, "debuffDuration");
     public bool CanExecute => ExecuteAt(0);
-    public int ExecuteLimit => (int)Math.Ceiling((Airborne ? Lizard.Hp : Foe.Hp) * Power(Move.Vital, "executeThreshold")) - 1;
+    public int ExecuteLimit => (int)Math.Ceiling((Airborne ? EscortFoe.Hp : Foe.Hp) * Power(Move.Vital, "executeThreshold")) - 1;
     public bool ExecuteAt(int guard) => (Airborne ? Dragon.Guards[guard].Health : Battle.Health) <= ExecuteLimit;
     public bool ShowArts => Data.Extra.Arts.Count>0 || S.Level >= 3 || Data.Skills.Any(p => p.Key != Move.Skill && S.Level >= p.Value[0].Level);
     public Technique[] Arts => Data.Skills.Keys.Select(Describe).ToArray();
@@ -237,7 +237,7 @@ public sealed partial class Adventure
         bool guardHit = Airborne && !rear && !all || Escorted && reserve;
         bool back = rear || InFormation && Line.Lead >= Layout.Front;
         int defense = guardHit ? GuardDefense(guard) : reserve ? ReserveDefense : EnemyDefense;
-        bool execute = move == Move.Vital && (guardHit ? Dragon.Guards[guard].Health < Lizard.Hp * Effect("executeThreshold") :
+        bool execute = move == Move.Vital && (guardHit ? Dragon.Guards[guard].Health < EscortFoe.Hp * Effect("executeThreshold") :
             reserve ? RearHealth < Rear.Hp * Effect("executeThreshold") : Battle.Health < Foe.Hp * Effect("executeThreshold"));
         double scale = Effect(execute ? "executeMultiplier" : "damageMultiplier");
         if (move == Move.Legend) defense = (int)(defense * (1 - Effect("ignoreDefPercent")));

@@ -1,0 +1,32 @@
+{
+  "bell_keeper": {
+    "nameKey": "tide_keeper",
+    "storyKey": "tide_keeper_lore",
+    "hp": 54,
+    "atk": 6,
+    "def": 1,
+    "xp": 24,
+    "gold": [
+      8,
+      12
+    ],
+    "special": "0",
+    "boss": true,
+    "spriteKey": "ancient_dragon_golem"
+  },
+  "bell_sprite": {
+    "nameKey": "tide_wave",
+    "storyKey": "tide_wave_lore",
+    "hp": 6,
+    "atk": 2,
+    "def": 0,
+    "xp": 2,
+    "gold": [
+      1,
+      2
+    ],
+    "special": "0",
+    "boss": false,
+    "spriteKey": "shadow_slime"
+  }
+}

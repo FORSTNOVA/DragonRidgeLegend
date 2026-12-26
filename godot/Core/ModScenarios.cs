@@ -39,7 +39,7 @@ public static partial class Mods
     {
         foreach (var (id,key) in new[]{("Scenario_Elena","elena"),("Scenario_Shop","blade"),("Scenario_Dream","dream")})
         {
-            foreach (var row in entries.Values.Where(e=>e.Table==id && map.Tables[id].ContainsKey(e.Id)))
+            foreach (var row in entries.Values.Where(e=>!e.Replacement && e.Table==id && map.Tables[id].ContainsKey(e.Id)))
             {
                 var scene=data["Extra"]!["Scenarios"]![key]!;
                 var source=map.Tables[id][row.Id].Source;

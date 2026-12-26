@@ -183,8 +183,8 @@ public sealed partial class Adventure
             Announce($"{WeeklyStory.Title} · {Bulletin.Outcome}");
             if (item.Key == "hans_ore" && Bulletin.Choice == 0) ScheduleBond("hans");
         }
-        if (WeekNumber == 10) Temptation("first");
-        if (WeekNumber == 16) Temptation("second");
+        if (!Data.CustomMain && WeekNumber == 10) Temptation("first");
+        if (!Data.CustomMain && WeekNumber == 16) Temptation("second");
         PlayQueue(Stage.Village);
     }
 

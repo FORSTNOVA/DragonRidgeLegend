@@ -139,7 +139,13 @@ function Test-OriginalDataPack([string]$Directory, [string]$Scenario, [string]$M
     $process = Start-Process -FilePath $program -WorkingDirectory $working -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
     $events = Get-Content -LiteralPath $log
     $events | Select-String 'DRL_.*PASS|ERROR:|WARNING:'
-    if ($process.ExitCode -ne 0 -or $events -match 'ERROR:|WARNING:|Leaked instance|resources still in use' -or
+    $errors = @($events -match 'ERROR:')
+    $expected = $Scenario -eq 'tide-fault'
+    if ($expected -and ($errors.Count -ne 1 -or $errors[0] -notmatch '^ERROR: DRL_SCRIPT_FAIL.*bell\.lua / onBossTurn.*second tide test fault')) {
+        throw "Expected a single onBossTurn diagnostic. See $log"
+    }
+    if ($process.ExitCode -ne 0 -or (!$expected -and $errors.Count -ne 0) -or
+        $events -match 'WARNING:|Leaked instance|resources still in use' -or
         !($events -match $Marker) -or !($events -match 'DRL_PASS')) {
         throw "Original mod walkthrough failed. See $log"
     }
@@ -165,6 +171,23 @@ $storyDir = Join-Path $inline 'Mods\Drift'
 [System.IO.File]::WriteAllText((Join-Path $storyDir 'mod.manifest.json'),'{"files":["Story_Drift.json"]}')
 Copy-Item -LiteralPath (Join-Path $root 'Tests\Fixtures\Story_Drift.json') -Destination (Join-Path $storyDir 'config')
 Test-OriginalDataPack $inline 'inline' 'DRL_INLINE_PASS' -English
+$tide = Join-Path $work 'tide-shipped'
+$mods = Join-Path $tide 'Mods'
+[System.IO.Directory]::CreateDirectory($mods) | Out-Null
+Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $sample) 'TideMod') -Destination $mods -Recurse
+Test-OriginalDataPack $tide 'tide' 'DRL_TIDE_PASS'
+Test-OriginalDataPack $tide 'tide' 'DRL_TIDE_PASS' -English
+$fault = Join-Path $work 'tide-failure'
+$mods = Join-Path $fault 'Mods'
+[System.IO.Directory]::CreateDirectory($mods) | Out-Null
+Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $sample) 'TideMod') -Destination $mods -Recurse
+@'
+
+drl.on("onBossTurn",function(ctx)
+    if ctx.phaseTurn == 2 then error("second tide test fault") end
+end)
+'@ | Add-Content -LiteralPath (Join-Path $mods 'TideMod/lua/bell.lua') -Encoding UTF8
+Test-OriginalDataPack $fault 'tide-fault' 'DRL_SCRIPT_FAULT_PASS' -English
 $plainBeacon = Join-Path $work 'beacon-shipped'
 $mods = Join-Path $plainBeacon 'Mods'
 [System.IO.Directory]::CreateDirectory($mods) | Out-Null

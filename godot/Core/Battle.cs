@@ -29,7 +29,7 @@ public sealed partial class Adventure
     public int EscapePercent => Foe.Boss || Foe.Key == "fire_lizard" ||
         InFormation && Line.Others.Any(u => AtSlot(u.Slot).Boss) ? 0 : Math.Min(100, (int)Math.Round(100 * (Rules.FleeBaseChance + Rules.FleePerLevelBonus * S.Level)));
     public int Round => Effects.TotalRounds + 1;
-    public string PhaseName => Foe.Key switch
+    public string PhaseName => CustomBoss ? CurrentPhase.Name : Foe.Key switch
     {
         "netharion" => Effects.Phase switch { 1 => "封印之间", 2 => "飞升", 3 => "龙怒", _ => throw new InvalidOperationException() },
         "fire_lizard" => $"飞升 · 火蜥蜴剩余 {2 - Effects.Fallen.Count} 只",
@@ -42,7 +42,7 @@ public sealed partial class Adventure
 
     // Keep the original weighted formations. A run of ordinary fights leads to
     // a guaranteed story encounter, so a bad streak cannot hide the next chapter.
-    public string Hunt(Region region) => region.Key switch
+    public string Hunt(Region region) => Data.CustomMain ? "" : region.Key switch
     {
         "cavern" when !Defeated("dark_mage") => "dark_mage",
         "eastern_wilds" when !Defeated("wild_guardian") => "wild_guardian",
@@ -93,11 +93,18 @@ public sealed partial class Adventure
         S.Stage = Stage.Battle;
         Spawn(Data.EnergyStart, 0, 0, 0, PrepareAllies());
         if (InFormation) DeployLine();
-        if (L.Classic && Foe.Key == "netharion" && DiscoveryRoll() < .5)
+        if (!CustomBoss && L.Classic && Foe.Key == "netharion" && DiscoveryRoll() < .5)
         {
             CallGuards(1);
             Battle.Log += "魔龙身旁出现了一只火蜥蜴！";
         }
+        Dispatch("onBattleStart",phase:Effects.Phase);
+        if (CustomBoss)
+        {
+            EnterBossPhase(1);
+            PlanBoss();
+        }
+        Dispatch("onTurnStart",phase:Effects.Phase);
     }
 
     private void Spawn(int energy, int cooldown, int poison, int combo, string log)
@@ -125,7 +132,8 @@ public sealed partial class Adventure
             Monster = index, Health = health, Energy = energy, Poison = poison,
             Cooldown = cooldown, Combo = combo, Log = log
         };
-        Plan(false);
+        if (Data.Extra.Bosses.ContainsKey(Data.Foes[index].Key)) Effects.Boss=new BossClock();
+        else Plan(false);
     }
 
     private void NextWave(string log)
@@ -136,6 +144,7 @@ public sealed partial class Adventure
 
     private bool ChangePhase(int damage)
     {
+        if (CustomBoss) return DamageBoss(damage);
         var b = Battle;
         int remaining = b.Health - damage;
         b.Health = Math.Max(0, remaining);
@@ -242,7 +251,11 @@ public sealed partial class Adventure
         var turn = new Exchange(move, 0, false, 0, b.Intent, 0, poison, false, false, b.Energy,
             b.Log, b.Log, "hero", 0, null, burn, 0, new TurnEvents { Interrupted = true });
         if (S.Health == 0) Finish(Outcome.Defeat);
-        else b.Round++;
+        else
+        {
+            b.Round++;
+            Dispatch("onTurnStart",phase:Effects.Phase);
+        }
         return turn;
     }
 
@@ -284,7 +297,7 @@ public sealed partial class Adventure
                 log = AssistTurn(actor, rear, out dealt, out splash, out healed);
                 break;
             case Move.Strike:
-                var recipient = Airborne ? Lizard : Foe;
+                var recipient = Airborne ? EscortFoe : Foe;
                 if (Roll() < Rules.DodgeBaseChance + recipient.Dodge)
                 {
                     log = $"{recipient.Name}闪开了剑锋";
@@ -335,9 +348,9 @@ public sealed partial class Adventure
         {
             // The dragon stays the primary health bar. Flip melee and ranged destinations.
             (dealt, splash) = (splash, dealt);
-            if (dealt > 0) log += $"，命中魔龙 {dealt}";
-            if (pick) log = $"火蜥蜴 {guard+1}  ·  {log}";
-            else if (splash > 0) log += "，火蜥蜴挡在前排";
+            if (dealt > 0) log += CustomBoss ? $"，命中{Foe.Name} {dealt}" : $"，命中魔龙 {dealt}";
+            if (pick) log = $"{EscortFoe.Name} {guard+1}  ·  {log}";
+            else if (splash > 0) log += $"，{EscortFoe.Name}挡在前排";
         }
         int energyAfterMove = Math.Min(Rules.EnergyMax, b.Energy);
         int direct = dealt;
@@ -367,7 +380,7 @@ public sealed partial class Adventure
             log += $"，{Rear.Name}受到 {splash} 点伤害" + (splash >= RearHealth ? "倒下" : "");
             DamageRear(splash);
         }
-        if (Foe.Key == "netharion" && Effects.Phase == 3 && Effects.Excess > 0 && dealt > 0)
+        if (!CustomBoss && Foe.Key == "netharion" && Effects.Phase == 3 && Effects.Excess > 0 && dealt > 0)
         {
             dealt += Effects.Excess;
             log += $"，余劲 {Effects.Excess}";
@@ -376,15 +389,18 @@ public sealed partial class Adventure
         var response = b.Intent;
         if (InFormation && direct > 0) log = $"{slot+1}号 {Foe.Name}  ·  {log}";
         log = ticks + log;
+        if (CustomBoss && BossBarrier>0 && dealt>0) log+=$"，首领护盾吸收 {Math.Min(BossBarrier,dealt)}";
         string actionText = log + "。";
+        if (!escaped) TickAllyDamage(ref log);
+        string target = TargetKey;
+        bool erosion=response==Intent.Breath || CustomBoss && ActiveBossMove.Erosion>0;
+        int struck=0;
         bool phaseChanged = ChangePhase(dealt);
         bool counter = !escaped && !phaseChanged && b.Health > 0 && actor != "mordred";
-        if (!escaped) AllyPoison(ref log);
-        string target = TargetKey;
         string[] victims = counter && WideAttack ? AffectedRank() : [target];
         if (counter)
         {
-            if (Foe.Key == "netharion") Dragon.Sequence = (Dragon.Sequence + 1) % (Effects.Phase == 2 ? 2 : 3);
+            if (!CustomBoss && Foe.Key == "netharion") Dragon.Sequence = (Dragon.Sequence + 1) % (Effects.Phase == 2 ? 2 : 3);
             if (response == Intent.Hesitate) log += "。莫德雷德犹豫了一瞬，没有出剑";
             else if (response == Intent.Exhaust) log += "。魔龙力竭，无法反击";
             else if (response == Intent.Prepare) log += "。敌人正在蓄力";
@@ -397,8 +413,10 @@ public sealed partial class Adventure
             {
                 foreach (var id in victims)
                 {
+                    struck++;
                     int amount = ReceiveBlow(id, DamageAgainst(id, move == Move.Guard), Telegraph, events, ref log, ref phaseChanged);
                     if (id == target) received = amount;
+                    if (CustomBoss && (phaseChanged || b.Health==0 || S.Health<=0)) break;
                     AfterDragonAction(id,events,ref log);
                 }
             }
@@ -408,12 +426,13 @@ public sealed partial class Adventure
         if (!escaped && S.Health > 0)
         {
             if (InFormation) support = LineTurns(move == Move.Guard, events, ref log);
-            else if (L.Classic && Foe.Key == "netharion" && !phaseChanged)
+            else if (!phaseChanged && (CustomBoss ? Escorted && b.Health>0 : L.Classic && Foe.Key == "netharion"))
                 support = EscortTurns(front, move == Move.Guard, ref log, ref phaseChanged);
             else if (HasRear && !Escorted)
                 support = CounterFromRear(move == Move.Guard, ref log, ref phaseChanged);
         }
-        if (Dragon.Marks.Count > 0) AgeMarks(counter && response == Intent.Breath,victims);
+        if (CustomBoss && counter && !phaseChanged && b.Health>0 && S.Health>0) ResolveBossMove(ref log);
+        if (Dragon.Marks.Count > 0) AgeMarks(erosion,victims.AsSpan(0,struck));
         if (S.Health == 1) L.Survived = true;
         int kills = Effects.Fallen.Count - defeatedBefore + (b.Health == 0 ? 1 : 0);
         if (kills > 0 && S.Health > 0 && !escaped)
@@ -431,11 +450,11 @@ public sealed partial class Adventure
         events.EnemyFell = kills > 0;
         events.TargetHealth = b.Health;
         var turn = new Exchange(move, dealt, crit, healed, response, received, venom, evaded, counter,
-            energyAfterMove, actionText, b.Log, target, splash, support, burn, victims.Length, events);
+            energyAfterMove, actionText, b.Log, target, splash, support, burn, struck, events);
         if (escaped) Finish(Outcome.Escape);
         else if (S.Health <= 0) Finish(Outcome.Defeat);
         else if (InFormation) AdvanceLine(counter && response == Intent.Prepare);
-        else if (phaseChanged && Foe.Key == "netharion" && Effects.Phase == 2 && !L.Classic) NextWave(b.Log);
+        else if (!CustomBoss && phaseChanged && Foe.Key == "netharion" && Effects.Phase == 2 && !L.Classic) NextWave(b.Log);
         else if (b.Health == 0)
         {
             Effects.Fallen.Add(b.Monster);
@@ -447,6 +466,7 @@ public sealed partial class Adventure
             b.Round++;
             Plan(counter && response == Intent.Prepare && !phaseChanged);
         }
+        if (S.Stage==Stage.Battle) Dispatch("onTurnStart",phase:Effects.Phase);
         return turn;
     }
 
@@ -488,11 +508,19 @@ public sealed partial class Adventure
             S.Gold += gold;
             S.Health = MaxHealth;
         }
+        if (outcome==Outcome.Defeat) Dispatch("onDeath",phase:Effects.Phase);
+        Dispatch("onBattleEnd",outcome:outcome.ToString(),phase:Effects.Phase);
         L.WillSaved = false;
         L.Dragon = new DragonState();
         L.Criticals = 0;
         P.Formation.Clear();
         Effects.Line = null;
+        if (CustomBoss)
+        {
+            Effects.Boss=null;
+            Effects.Phase=1;
+            Effects.Armor=0;
+        }
         Effects.Arts=new();
         Effects.Wounds=new();
         Effects.Reserve=new();
@@ -514,7 +542,8 @@ public sealed partial class Adventure
             S.Experience -= Rank.Experience;
             promotion = ++S.Level;
             S.Health = MaxHealth;
-            if (promotion == 4)
+            Dispatch("onLevelUp",phase:Effects.Phase);
+            if (!Data.CustomMain && promotion == 4)
             {
                 P.HasBlade = true;
                 G.Weapon = 0;

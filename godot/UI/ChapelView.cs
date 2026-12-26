@@ -22,7 +22,8 @@ public partial class Main
         Corners(644, 36, 748, 738, 24);
 
         Type("女神圣殿", 668, 46, 300, 46, 34, Cream, H.Left, true);
-        Type($"誓愿  ·  {_game.VowName}", 980, 56, 388, 32, 19, Amber, H.Right, true);
+        if (_data.CustomMain) Type(_data.CampaignTitle, 980, 56, 388, 32, 19, Amber, H.Right, true);
+        else Type($"誓愿  ·  {_game.VowName}", 980, 56, 388, 32, 19, Amber, H.Right, true);
         Line(668, 102, 700);
 
         // 状态概览：祝福与暗蚀
@@ -64,23 +65,34 @@ public partial class Main
             }), _game.CanPray, 19, _game.CanPray);
         Rect(668, 424, 700, 1, new Color(Amber, .2f));
 
-        // 2. 净化暗蚀
-        Type("净化暗蚀", 668, 430, 180, 28, 20, Cream, H.Left, true);
-        Type(canCleanse ? "可使用女神之泪解除当前暗蚀，恢复清明。" : _game.CleanseReason,
-            668, 460, 464, 44, 17, canCleanse ? Mint : Coral, H.Left, false, true);
-        Btn("Cleanse", "净 化 暗 蚀", 1148, 440, 220, 54,
-            ConfirmCleanse, canCleanse, 19, canCleanse);
-        Rect(668, 508, 700, 1, new Color(Amber, .2f));
+        if (_data.CustomMain)
+        {
+            Box(668, 430, 700, 162, .92f);
+            Type("当前主线", 694, 446, 140, 28, 17, Amber, H.Left, true);
+            Type(_data.CampaignTitle, 842, 446, 500, 28, 17, Fog, H.Right, true);
+            Line(694, 482, 648);
+            Type(_game.Guide, 694, 492, 648, 88, 17, Cream, H.Left, false, true);
+        }
+        else
+        {
+            // 2. 净化暗蚀
+            Type("净化暗蚀", 668, 430, 180, 28, 20, Cream, H.Left, true);
+            Type(canCleanse ? "可使用女神之泪解除当前暗蚀，恢复清明。" : _game.CleanseReason,
+                668, 460, 464, 44, 17, canCleanse ? Mint : Coral, H.Left, false, true);
+            Btn("Cleanse", "净 化 暗 蚀", 1148, 440, 220, 54,
+                ConfirmCleanse, canCleanse, 19, canCleanse);
+            Rect(668, 508, 700, 1, new Color(Amber, .2f));
 
-        // 3. 重定誓愿
-        Type("重定誓愿", 668, 514, 180, 28, 20, Cream, H.Left, true);
-        Type(_game.CanReviseVow
-                ? $"已立下{_game.VowName}，可在圣殿重新确立。"
-                : Hero.Level < 3 ? "升至 3 级时立下最初的誓愿。" : "通关后可再次立誓，改变归隐的去向。",
-            668, 544, 464, 44, 17, _game.CanReviseVow ? Fog : new Color(Fog, .68f), H.Left, false, true);
-        Btn("Vow", "重 定 誓 愿", 1148, 524, 220, 54,
-            () => VisitTown(_game.ReviseVow, Chapel), false, 19, _game.CanReviseVow);
-        Rect(668, 592, 700, 1, new Color(Amber, .2f));
+            // 3. 重定誓愿
+            Type("重定誓愿", 668, 514, 180, 28, 20, Cream, H.Left, true);
+            Type(_game.CanReviseVow
+                    ? $"已立下{_game.VowName}，可在圣殿重新确立。"
+                    : Hero.Level < 3 ? "升至 3 级时立下最初的誓愿。" : "通关后可再次立誓，改变归隐的去向。",
+                668, 544, 464, 44, 17, _game.CanReviseVow ? Fog : new Color(Fog, .68f), H.Left, false, true);
+            Btn("Vow", "重 定 誓 愿", 1148, 524, 220, 54,
+                () => VisitTown(_game.ReviseVow, Chapel), false, 19, _game.CanReviseVow);
+            Rect(668, 592, 700, 1, new Color(Amber, .2f));
+        }
 
         // 4. 前往梦境
         Type("沉入梦境", 668, 598, 180, 28, 20, Lilac, H.Left, true);
@@ -91,7 +103,8 @@ public partial class Main
 
         // 底部圣物与返回
         Line(668, 686, 700);
-        Btn("Relics", "圣 物 殿 堂", 668, 702, 336, 54, Relics, false, 20, true);
+        if (_data.CustomMain) Btn("Journal", "旅途手记", 668, 702, 336, 54, Journal, false, 20, true, Key.J);
+        else Btn("Relics", "圣 物 殿 堂", 668, 702, 336, 54, Relics, false, 20, true);
         Btn("Back", "返 回 村 镇", 1032, 702, 336, 54, Village, true, 20, true, Key.Escape);
     }
 }

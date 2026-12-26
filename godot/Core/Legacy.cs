@@ -68,8 +68,8 @@ public sealed partial class Adventure
     public Adventure NewPlus(uint seed)
     {
         if (S.Stage != Stage.Finale) throw new InvalidOperationException("Finish this journey before starting another cycle.");
-        var next = Begin(Data, seed, L.Classic);
-        next.L.Cycle = checked(L.Cycle + 1);
+        var next = NewRun(Data, seed, L.Classic,checked(L.Cycle+1));
+        if (Data.CustomMain) return next;
         next.Schedule("new_plus");
         next.PlayQueue(Stage.Village);
         return next;
@@ -78,6 +78,7 @@ public sealed partial class Adventure
     private void InnDream()
     {
         TriggerGraph("inn_rest");
+        if (Data.CustomMain) { PlayQueue(Stage.Village); return; }
         if (ShouldTrigger("dream","inn_rest")) Schedule("dream");
         else if (Contact && !Known("dream_dragon")) Schedule("dream_dragon");
         else if (HasTear && !Known("dream_goddess")) Schedule("dream_goddess");
@@ -160,7 +161,7 @@ public sealed partial class Adventure
         Announce("泪水融入掌心，暗纹渐渐褪去。今后的路，仍由你自己决定。");
     }
 
-    public bool CanReviseVow => S.Stage == Stage.Village && S.Level >= 3 && (!Known("way_vow") || P.Endings.Count > 0);
+    public bool CanReviseVow => !Data.CustomMain && S.Stage == Stage.Village && S.Level >= 3 && (!Known("way_vow") || P.Endings.Count > 0);
     public void ReviseVow()
     {
         if (!CanReviseVow) throw new InvalidOperationException("The vow cannot be changed yet.");
