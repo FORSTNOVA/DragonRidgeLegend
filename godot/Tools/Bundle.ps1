@@ -22,8 +22,30 @@ foreach ($name in @('Attribution.txt','Godot.txt','OFL-Sans.txt','OFL-Serif.txt'
 }
 Copy-Item -LiteralPath (Join-Path $nuget 'LICENSE.TXT') -Destination (Join-Path $licenses 'DotNet-License.txt')
 Copy-Item -LiteralPath (Join-Path $nuget 'THIRD-PARTY-NOTICES.TXT') -Destination (Join-Path $licenses 'DotNet-Notices.txt')
-foreach ($document in '试玩说明.txt','QuickStart.en.md','Extensions.md','StorySkills.md','TideMod.md','CinderMod.md','Anvil.md','Lantern.md','Parity.md') {
-    Copy-Item -LiteralPath (Join-Path $root "Docs\$document") -Destination $game
+$guides=@('QuickStart.en.md','Extensions.md','StorySkills.md','TideMod.md','CinderMod.md','Anvil.md','Lantern.md','Parity.md')
+$addons=@('AnvilPlugin','LanternMod')
+Copy-Item -LiteralPath (Join-Path $root 'Docs\试玩说明.txt') -Destination $game
+# Keep the source build instructions offline without copying the entire
+# repository overview and its gallery into both Windows distributions.
+$readme=[IO.File]::ReadAllText((Join-Path $root 'README.md'))
+$build=[regex]::Match($readme,'(?ms)^## 从源码运行\r?\n.*?^## 可选的 Electron 扩展构建\r?\n.*?(?=^## )')
+if (!$build.Success) { throw 'Missing build instructions in godot/README.md.' }
+[IO.File]::WriteAllText((Join-Path $game 'Build.md'),$build.Value.Replace('](Docs/',']('))
+foreach ($document in $guides) {
+    $content=[IO.File]::ReadAllText((Join-Path $root "Docs\$document")).Replace('](../README.md#','](Build.md#')
+    if (!$IncludeAddon) {
+        foreach ($name in $addons) {
+            $content=$content.Replace("]($name/","](PluginSources/$name/")
+        }
+    }
+    [IO.File]::WriteAllText((Join-Path $game $document),$content)
+}
+$images=Join-Path $game 'screenshots'
+[IO.Directory]::CreateDirectory($images) | Out-Null
+$offlineFiles=@()
+foreach ($image in 'Lantern.png','Lantern.en.png','PageConsent.png','PageConsent.en.png') {
+    Copy-Item -LiteralPath (Join-Path $root "Docs\screenshots\$image") -Destination $images
+    $offlineFiles+=Join-Path $images $image
 }
 # Keep the tutorial next to the executable, outside the auto-loaded Mods folder.
 $example = Join-Path $game 'ExampleMod'
@@ -32,13 +54,16 @@ foreach ($sample in 'mod.manifest.json','config\EnemyTemplateConfig.json') {
     Copy-Item -LiteralPath (Join-Path $root "Docs\ExampleMod\$sample") -Destination (Join-Path $example $sample)
 }
 $examples=@('OriginalMod','PatrolMod','BeaconMod','TideMod','CinderMod','ForgePlugin')
-if ($IncludeAddon) { $examples+=@('AnvilPlugin','LanternMod') }
-foreach ($name in $examples) {
+# A build without Electron carries source files only, outside the
+# ready-to-copy examples. A prior build's binaries must never cross over.
+foreach ($name in $examples+$addons) {
+    $folder=if (!$IncludeAddon -and $name -in $addons) { "PluginSources\$name" } else { $name }
     $original = Join-Path $root "Docs\$name"
     foreach ($file in Get-ChildItem -LiteralPath $original -File -Recurse | Where-Object { $_.Extension -in '.json','.lua','.js','.h','.c','.cpp','.html' }) {
-        $target = Join-Path (Join-Path $game $name) $file.FullName.Substring($original.Length + 1)
+        $target = Join-Path (Join-Path $game $folder) $file.FullName.Substring($original.Length + 1)
         [System.IO.Directory]::CreateDirectory((Split-Path -Parent $target)) | Out-Null
         Copy-Item -LiteralPath $file.FullName -Destination $target
+        if (!$IncludeAddon -and $name -in $addons) { $offlineFiles+=$target }
     }
 }
 Copy-Item -LiteralPath (Join-Path $root '.local\native\DragonRidge.PluginHost.exe') -Destination $game
@@ -54,7 +79,16 @@ $effects = Join-Path $game 'ShortSounds'
 foreach ($file in 'manifest.json','Click.wav','Cut.wav','Impact.wav','Treasure.wav') {
     Copy-Item -LiteralPath (Join-Path $root "Sound\$file") -Destination $effects
 }
-$inputs = @('DragonRidge.exe','DragonRidge.PluginHost.exe','DragonRidge.pck','data_DragonRidge_windows_x86_64','Licenses','试玩说明.txt','QuickStart.en.md','Extensions.md','StorySkills.md','TideMod.md','CinderMod.md','Anvil.md','Lantern.md','Parity.md','ExampleMod','ExportWebSave.js','ShortSounds') + $examples
+$inputs = @('DragonRidge.exe','DragonRidge.PluginHost.exe','DragonRidge.pck','data_DragonRidge_windows_x86_64','Licenses','试玩说明.txt','Build.md','screenshots','ExampleMod','ExportWebSave.js','ShortSounds') + $guides + $examples
+$offlineFolders=@($images)
+if ($IncludeAddon) { $inputs+=$addons } else {
+    $inputs+='PluginSources'
+    $offlineFolders+=Join-Path $game 'PluginSources'
+}
+# Never distribute extra local screenshots or stale plugin binaries.
+foreach ($asset in Get-ChildItem -LiteralPath $offlineFolders -File -Recurse) {
+    if ($asset.FullName -notin $offlineFiles) { throw "Unexpected portable documentation file: $($asset.FullName)" }
+}
 $inputs = $inputs |
     ForEach-Object { (Resolve-Path -LiteralPath (Join-Path $game $_)).Path }
 $zip = Join-Path $root 'Docs\DragonRidge-Win64.zip'
@@ -70,6 +104,13 @@ try {
         try { $packagedHash = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
         finally { $stream.Dispose() }
         if ($sourceHash -ne $packagedHash) { throw "Archive mismatch for $path" }
+    }
+    foreach ($name in $guides+'Build.md') {
+        $guide=[IO.File]::ReadAllText((Join-Path $game $name))
+        foreach ($link in [regex]::Matches($guide,'\]\((?!https?://|mailto:|#)([^)#]+)')) {
+            $target=[Uri]::UnescapeDataString($link.Groups[1].Value)
+            if (!$archive.GetEntry($target)) { throw "Broken portable link in $name to $target" }
+        }
     }
     "Verified $($archive.Entries.Count) files in $zip"
 }
