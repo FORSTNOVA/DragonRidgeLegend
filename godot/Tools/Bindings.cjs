@@ -288,8 +288,11 @@ module.exports=({chapter,read,d,project,pageSources})=>{
     // Keep the complete original row, including structural fields. Whole table
     // exports can then pass through unchanged. Only bound values can be edited.
     const root=path.resolve(project,"../DragonRidgeLegend_Data/StreamingAssets");
+    const paths={};
     for (const file of fs.readdirSync(root,{recursive:true}).filter(f=>f.endsWith(".json")).sort()) {
         const table=path.basename(file,".json"), data=read(file.slice(0,-5));
+        if (Object.hasOwn(paths,table)) throw Error("Duplicate table name: "+table);
+        paths[table]="/"+file.split(path.sep).join("/");
         if (!Object.hasOwn(tables,table)) tables[table]={};
         for (const [key,Source] of Object.entries(data))
             if (!Object.hasOwn(tables[table],key)) tables[table][key]={Source,Fields:{}};
@@ -412,5 +415,5 @@ module.exports=({chapter,read,d,project,pageSources})=>{
         "    "+JSON.stringify(name)+": {\n"+Object.entries(rows).map(([key,row])=>
             "      "+JSON.stringify(key)+": "+JSON.stringify(row)).join(",\n")+"\n    }").join(",\n");
     fs.writeFileSync(path.join(project,"Data/Bindings.json"),
-        '{\n  "Art": '+JSON.stringify(art)+',\n  "Tables": {\n'+body+'\n  }\n}\n');
+        '{\n  "Art": '+JSON.stringify(art)+',\n  "Paths": '+JSON.stringify(paths)+',\n  "Tables": {\n'+body+'\n  }\n}\n');
 };

@@ -8,7 +8,10 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="KeraLua" Version="1.4.11" />
+    <EmbeddedResource Include="../Tools/Native/Wire.cjs" LogicalName="DragonRidge.Wire.cjs" />
     <EmbeddedResource Include="../Tools/Native/NodeHost.cjs" LogicalName="DragonRidge.NodeHost.cjs" />
+    <EmbeddedResource Include="../Tools/Native/WindowHost.cjs" LogicalName="DragonRidge.WindowHost.cjs" />
+    <EmbeddedResource Include="../Tools/Native/Preload.cjs" LogicalName="DragonRidge.Preload.cjs" />
     <PackageReference Include="Jint" Version="4.18.2" />
     <Compile Include="../Core/*.cs" />
     <None Include="../Docs/StorySkills.md" Link="StorySkills.md" CopyToOutputDirectory="PreserveNewest"/>
@@ -18,6 +21,9 @@
     <None Include="../Data/Bindings.json" Link="Bindings.json" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../Docs/OriginalMod/**/*.json" Link="OriginalMod/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../Docs/TideMod.md" Link="TideMod.md" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="../Docs/LanternMod/**/*" Link="LanternMod/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="../Docs/Lantern.md" Link="Lantern.md" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="../Docs/LanternMod/web/lantern.html" Link="lantern.html" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../Docs/Anvil.md" Link="Anvil.md" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../Docs/CinderMod.md" Link="CinderMod.md" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../Docs/CinderMod/**/*" Link="CinderMod/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>

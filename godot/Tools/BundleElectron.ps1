@@ -32,7 +32,10 @@ try {
         foreach($entry in $archive.Entries) {
             $hashes.Add($entry.FullName,(Get-EntryDigest $entry))
         }
-        if (!$hashes.ContainsKey('AnvilPlugin/native/Anvil.node')) { throw 'Missing Anvil.node in the base package.' }
+        foreach ($file in 'AnvilPlugin/native/Anvil.node','Lantern.md','LanternMod/mod.manifest.json',
+            'LanternMod/native/Lens.node','LanternMod/web/lantern.html','LanternMod/js/lantern.js') {
+            if (!$hashes.ContainsKey($file)) { throw "Missing $file in the base package." }
+        }
         foreach($entry in $runtime.Entries) {
             $name='Electron/'+$entry.FullName
             $hashes.Add($name,(Get-EntryDigest $entry))

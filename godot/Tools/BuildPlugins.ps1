@@ -40,6 +40,7 @@ if ($PSBoundParameters.ContainsKey('ElectronHeaders')) {
     $cpp=@('/LD','/std:c++17','/EHsc',"/external:I$include",'/external:W0')
     $link=@($delay,$lib,'delayimp.lib','/DELAYLOAD:node.exe')
     Build-PluginBinary "$root\Docs\AnvilPlugin\native\Anvil.cpp" 'Anvil.node' $cpp $link
+    Build-PluginBinary "$root\Docs\LanternMod\native\Lens.cpp" 'Lens.node' $cpp $link
     if ($TestFixtures) {
         # Test an ABI-specific addon as well as the stable Node-API example.
         # These flags match the original Electron 28.3.3 x64 SDK's common.gypi.

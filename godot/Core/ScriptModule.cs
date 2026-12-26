@@ -100,10 +100,11 @@ public sealed partial record Chapter
         // Imported libraries participate in the save identity but do not
         // receive events on their own. Resolve them only after all approvals.
         var libraries=plugins.Values.Where(p=>p.ImportName!=null)
-            .ToDictionary(p=>p.Identity.Id,p=>new NodeLibrary(p,p.Exports()));
+            .GroupBy(p=>p.Identity.IsPage ? p.Identity.Id.Split('/')[0]+"/web" : p.Identity.Id)
+            .ToDictionary(group=>group.Key,group=>new NodeLibrary(group.First(),group.First().Exports(group.ToArray())));
         foreach (var file in Extra.Scripts)
         {
-            if (libraries.ContainsKey(file.Id)) continue;
+            if (plugins.TryGetValue(file.Id,out var plugin) && plugin.ImportName!=null) continue;
             var script=new ScriptModule(file,plugins,libraries);
             foreach (var (name,text) in script.Actions) BindActions(text,script.Id+" / "+name);
             foreach (var name in script.Variables.Keys) Variables.Add(script.Slot(name));

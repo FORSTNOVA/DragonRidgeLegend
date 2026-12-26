@@ -53,6 +53,12 @@ try {
     if ($addons) {
         dotnet run --project Tests\Forest.Tests.csproj -- --addons "$root\.local\native" $testArgs.Electron
         if ($LASTEXITCODE -ne 0) { throw 'Electron addon tests failed' }
+        dotnet run --project Tests\Forest.Tests.csproj -- --lantern "$root\.local\native" $testArgs.Electron
+        if ($LASTEXITCODE -ne 0) { throw 'Electron session tests failed' }
+        if ($CompareOriginal) {
+            dotnet run --project Tests\Forest.Tests.csproj -- --original-page "$root\..\src" $testArgs.Electron
+            if ($LASTEXITCODE -ne 0) { throw 'Original Electron renderer comparison failed' }
+        }
     }
     dotnet build DragonRidge.csproj --verbosity quiet
     if ($LASTEXITCODE -ne 0) { throw 'C# build failed' }

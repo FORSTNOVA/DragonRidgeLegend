@@ -45,6 +45,18 @@ if (args is ["--original-addons",var runtimePath,var cssAddon,var tsAddon])
     Console.WriteLine($"PASS {checks} third-party addon checks");
     return;
 }
+if (args is ["--original-page",var pageSource,var pageRuntime])
+{
+    LanternCases.OriginalPage(path,pageSource,pageRuntime,Check);
+    Console.WriteLine($"PASS {checks} original page checks");
+    return;
+}
+if (args is ["--lantern",var lanternDirectory,var lanternRuntime])
+{
+    LanternCases.Verify(path,lanternDirectory,lanternRuntime,Check);
+    Console.WriteLine($"PASS {checks} Electron session checks");
+    return;
+}
 if (args is ["--addons",var nativeDirectory,var electron])
 {
     AddonCases.Verify(path,nativeDirectory,electron,Check);

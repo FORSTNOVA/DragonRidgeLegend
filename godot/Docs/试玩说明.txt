@@ -1,9 +1,13 @@
-龙脊传说 · 龙之契约    Windows x64 星砧篇 0.12.0
+龙脊传说 · 龙之契约    Windows x64 星灯篇 0.13.0
 
 完整解压后，双击 DragonRidge.exe。请保留同目录的 DragonRidge.pck、DragonRidge.PluginHost.exe、data_DragonRidge_windows_x86_64 和 Licenses。
 
+星灯观测台（可选）
+完整解压 Electron 版。退出游戏，将 LanternMod 和 CinderMod 复制到 Mods。请核对 Lens.node 与 lantern.html 的来源和完整 SHA-256，按 Y 分别授权。原生代码可以用你的权限操作文件和网络。
+只装这两个包时，选择旅途，开局为 38 金币，选风箱后首战从 22 能量开始。点击灯色或用方向键切换，右上角可切换中英文。关闭观测台后，下一次首领更新会重新打开。详见 Lantern.md。
+
 星砧插件（可选）
-完整包自带 Electron 运行时，普通包可用 DRL_ELECTRON 指定完整路径，详见 Anvil.md。只有 .node 模组需要它。
+完整包自带 Electron 运行时，普通包可用 DRL_ELECTRON 指定完整路径，详见 Anvil.md。.node 扩展和 electronPages 窗口使用该运行时。
 退出游戏，将 AnvilPlugin 文件夹复制到 Mods。请先核实扩展及依赖的来源，核对完整路径和 SHA-256，按 Y 授权本次运行，按 Esc 拒绝并退出。
 原生模块可用你的权限读写文件及联网，独立进程没有安全沙箱。使用 DragonRidge.exe -- --safe-mode 可停用外部模组和音轨。
 新建旅途会增加 7 金币。与余烬铸坊一起启用，选风箱后首战的初始能量是 23。

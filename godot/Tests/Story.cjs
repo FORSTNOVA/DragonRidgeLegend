@@ -247,9 +247,11 @@ for (const item of [...music,...ambience,...effectNames,...extra,...Object.keys(
 const catalogs=fs.readdirSync(source,{recursive:true}).filter(f=>f.startsWith("GeneratedData") && f.endsWith(".json"));
 assert.equal(catalogs.length,39);
 assert.equal(Object.keys(mapping.Tables).length,catalogs.length);
+assert.equal(Object.keys(mapping.Paths).length,catalogs.length);
 let bound=0,originalRows=0;
 for (const file of catalogs){
     const table=path.basename(file,".json");
+    assert.equal(mapping.Paths[table],"/"+file.split(path.sep).join("/"));
     const records=mapping.Tables[table], original=json(path.join(source,file));
     assert.deepEqual(Object.keys(records).sort(),Object.keys(original).sort(),table);
     for(const [id,entry] of Object.entries(records)){

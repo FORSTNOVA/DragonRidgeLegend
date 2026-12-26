@@ -28,7 +28,9 @@ public partial class Main
             // still goes through the normal per-launch consent screen.
             var args=OS.GetCmdlineUserArgs();
             int needed=args.Count(a=>a.StartsWith("--test-forge-sha256=",StringComparison.Ordinal) ||
-                a.StartsWith("--test-anvil-sha256=",StringComparison.Ordinal));
+                a.StartsWith("--test-anvil-sha256=",StringComparison.Ordinal) ||
+                a.StartsWith("--test-lens-sha256=",StringComparison.Ordinal) ||
+                a.StartsWith("--test-page-sha256=",StringComparison.Ordinal));
             while (_pendingPlugin is { } request)
             {
                 var (option,shot)=request.Id switch
@@ -36,6 +38,8 @@ public partial class Main
                     "ForgePlugin/native/Forge.dll" => ("forge","ForgeConsent"),
                     "AnvilPlugin/native/Anvil.node" => ("anvil","AnvilConsent"),
                     "AnvilFault/native/TestHook.node" => ("anvil","AnvilFaultConsent"),
+                    "LanternMod/native/Lens.node" => ("lens","LensConsent"),
+                    "LanternMod/web/lantern.html" => ("page","PageConsent"),
                     _ => throw new InvalidOperationException($"Unexpected test plugin {request.Id}.")
                 };
                 Require(_testPack && args.Contains($"--test-{option}-sha256="+request.Sha256),"Test plugin not explicitly approved");
@@ -67,6 +71,7 @@ public partial class Main
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--sentry-test")) await CheckCinder(1);
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--furnace-test")) await CheckCinder(2);
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--cinder-fault-test")) await CheckCinder(0,true);
+            else if (_testPack && args.Contains("--lantern-test")) await CheckCinder(0);
             else if (_testPack && args.Contains("--anvil-test")) await CheckCinder(0);
             else if (_testPack && args.Contains("--anvil-fault-test")) await CheckCinder(0,true);
             else if (_testPack && OS.GetCmdlineUserArgs().Contains("--tide-test")) await CheckTide(false);

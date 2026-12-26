@@ -2,7 +2,7 @@
 
 以下路径以 `DragonRidge.exe` 所在目录为起点。在 Godot 编辑器中运行时，起点为仓库的 `godot/` 目录。把文件放好后重启游戏，打开「设置 → 模组与音轨」核对生效的包、覆盖顺序和音轨。
 
-[English quick start](QuickStart.en.md) · [Electron 原生扩展](Anvil.md) · [JavaScript、原生插件与特殊首领](CinderMod.md) · [Lua、自定义主线与首领](TideMod.md) · [剧情图与战技参考](StorySkills.md) · [最小可玩模组](StorySkills.md#最小可玩包)
+[English quick start](QuickStart.en.md) · [星灯窗口与异步原生插件](Lantern.md) · [Electron 原生扩展](Anvil.md) · [JavaScript、原生插件与特殊首领](CinderMod.md) · [Lua、自定义主线与首领](TideMod.md) · [剧情图与战技参考](StorySkills.md) · [最小可玩模组](StorySkills.md#最小可玩包)
 
 ## 从原版继续
 
@@ -75,7 +75,7 @@ Mods/
 - 扩展 `WeaponConfig`、`ArmorConfig` 时，指定唯一行 ID、装备 `key`、名称与描述键、价格、等阶和属性。把行 ID 放入商店池并在中文表提供词条。高于英雄之刃的武器也可使用，剧情需要时可以重新购买英雄之刃。
 - 扩展 `EnemyTemplateConfig` 时列全名称、生命、攻防、经验、金币区间、已支持的特技、首领标记和简介。可选闪避率。用 `spriteKey` 指定已有敌人图，或提供 `assets/images/enemies/行ID.png`。把新敌人加入 `EnemyPoolConfig` 的阵型。攻击类型可用 `melee`、`ranged` 或 `magic`。
 - 中文和英文词条可以跨包引用，按最终生效的键解析。新增的 `LocalText_zh-CN` 词条要有数据行引用，`LocalText_en` 需要同键的中文原文。只提供中文时也可以在词典中查到。
-- 仅安装信任的脚本和插件。`luaScripts` 与 `jsScripts` 分别从 `lua/` 和 `js/` 读取源码，不提供浏览器或开放式 Node 加载器。`nativePlugins` 从 `native/` 加载 Windows x64 DLL 或 Electron `.node`。`nodeModules` 按别名向同包 JS 提供已有的 `.node` 库。原生代码必须逐次授权，拥有当前用户权限。详见[星砧指南](Anvil.md)。网页标记不会执行。未映射字段的更改、未知 ID、越界路径和无效数值会报错。
+- 仅安装信任的脚本和插件。`luaScripts` 与 `jsScripts` 分别从 `lua/` 和 `js/` 读取源码。普通脚本没有浏览器或开放式 Node 加载器。`nativePlugins` 从 `native/` 加载 Windows x64 DLL 或 Electron `.node`。`nodeModules` 按别名向同包 JS 提供已有的 `.node` 库。原生代码必须逐次授权，拥有当前用户权限。详见[星砧指南](Anvil.md)。声明 `electronPages` 后，可通过同包 JS 在独立窗口载入逐项授权的 HTML，读取 `assets/web/` 下的 PNG，详见[星灯指南](Lantern.md)。剧情文本中的网页标记不会执行。未映射字段的更改、未知 ID、越界路径和无效数值会报错。
 
 ### 清单和数据
 

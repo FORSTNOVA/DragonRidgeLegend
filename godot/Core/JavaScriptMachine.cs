@@ -26,7 +26,10 @@ internal sealed class JavaScriptMachine
         string package=file.Id[..(file.Id.IndexOf('/')+1)];
         _imports=libraries.Where(p=>p.Key.StartsWith(package,StringComparison.Ordinal))
             .ToDictionary(p=>p.Value.Plugin.ImportName!,p=>p.Value,StringComparer.Ordinal);
-        _exports=JsonSerializer.Serialize(_imports.ToDictionary(p=>p.Key,p=>p.Value.Exports));
+        _exports=JsonSerializer.Serialize(_imports.ToDictionary(p=>p.Key,p=>new
+        {
+            api=p.Value.Exports, persistent=p.Value.Plugin.Persistent, page=p.Value.Plugin.Identity.IsPage
+        }));
         try
         {
             _script=Engine.PrepareScript(file.Code,file.Id,true,new ScriptPreparationOptions
@@ -38,14 +41,13 @@ internal sealed class JavaScriptMachine
         {
             throw new InvalidDataException($"JavaScript syntax: {error.GetBaseException().Message}",error);
         }
-        // Events are synchronous. An async function would silently convert
-        // thrown errors into rejected promises after the campaign moved on.
+        // Only scripts with a native library or page have a Promise-aware event boundary.
         var pending=new Stack<Node>();
         pending.Push(_script.Program!);
         while (pending.TryPop(out var node))
         {
-            if (node is ImportExpression or IFunction { Async:true } or IFunction { Generator:true })
-                throw new InvalidDataException("JavaScript requires synchronous, non-generator functions and no imports.");
+            if (node is ImportExpression or IFunction { Generator:true } || _imports.Count==0 && node is IFunction { Async:true })
+                throw new InvalidDataException("JavaScript without a bridge requires synchronous functions. Generators and dynamic imports are disabled.");
             foreach (var child in node.ChildNodes) pending.Push(child);
         }
     }
@@ -57,26 +59,40 @@ internal sealed class JavaScriptMachine
             using var engine=new Engine(o=>
             {
                 o.Strict().DisableStringCompilation().MaxStatements(80000).LimitMemory(8*1024*1024)
-                    .LimitRecursion(48).MaxArraySize(65536).TimeoutInterval(TimeSpan.FromMilliseconds(500))
+                    .LimitRecursion(48).MaxArraySize(65536).TimeoutInterval(TimeSpan.FromMilliseconds(_imports.Count==0 ? 500 : 6500))
                     .RegexTimeoutInterval(RegexTime);
                 o.Constraints.MaxExecutionStackCount=128;
                 o.AgentCanSuspend=false;
             });
+            var rejected=new Dictionary<object,PromiseRejectionTrackerEventArgs>();
+            if (_imports.Count!=0)
+            {
+                engine.Advanced.PromiseRejectionTracker+=(_,args)=>
+                {
+                    if (args.Operation==Jint.Native.Promise.PromiseRejectionOperation.Reject)
+                        rejected[args.Promise]=args;
+                    else rejected.Remove(args.Promise);
+                };
+            }
             var setup=engine.Evaluate(Bootstrap);
             string json=hook=="load" ? "{}" : (string)context["json"];
             int calls=0;
             string Call(string alias,string method,string payload)
             {
-                if (++calls>8) throw new InvalidDataException("More than eight addon calls in one script event.");
+                if (++calls>32) throw new InvalidDataException("More than 32 bridge operations in one script event.");
                 return _imports[alias].Plugin.Call(method,payload);
             }
             var finish=engine.Invoke(setup,new object[]{hook,json,JsonSerializer.Serialize(ScriptEntry.Events),
                 _exports,(Func<string,string,string,string>)Call});
             engine.Execute(_script);
-            string result=engine.Invoke(finish).AsString();
+            engine.Invoke(finish,false).UnwrapIfPromise(TimeSpan.FromMilliseconds(250));
+            if (rejected.Count>0)
+                throw new InvalidDataException("Unhandled promise rejection: "+rejected.Values.First().Value);
+            // Include commands emitted by continuations drained by Jint.
+            string result=engine.Invoke(finish,true).AsString();
             return ScriptEntry.Decode(Encoding.UTF8.GetBytes(result));
         }
-        catch (Exception error) when (error is JintException or TimeoutException)
+        catch (Exception error) when (error is JintException or TimeoutException or Jint.Runtime.PromiseRejectedException)
         {
             string detail=error.Message;
             if (detail.Length>640) detail=detail[..640]+"…";
@@ -113,31 +129,196 @@ internal sealed class JavaScriptMachine
                 check(!init, "early command");
                 emit(...args);
             }
-            // The bridge callback and runtime paths never enter the script's
-            // global object. Each package sees only its own approved aliases.
-            if (libraries!=="{}") {
-                const modules=Object.create(null);
-                const parse=text=>JSON.parse(text,(_,v)=>v && typeof v==="object" && Object.hasOwn(v,"$drlBytes")
-                    ? new Uint8Array(v.$drlBytes) : v);
-                for (const [alias, spec] of Object.entries(parse(libraries))) {
-                    const wrap=method=>(...args)=>{
-                        const input=stringify(args, (_, v)=>{
-                            if (v instanceof Uint8Array) return {$drlBytes:Array.from(v)};
-                            check(!v || typeof v!=="object" || !Object.hasOwn(v,"$drlBytes"),"reserved addon byte tag");
-                            check(v===null || ["object","string","boolean"].includes(typeof v) ||
-                                Number.isFinite(v), "expected JSON arguments for "+alias);
-                            return v;
+            // A selected element stays the same DOM node even if its id changes
+            // or another element takes its place. The table belongs to this
+            // document and script event, in a separate Chromium world.
+            function pageDocument(call) {
+                const ids=new WeakMap(), nodes=new Map();
+                let first=true;
+                function run(op,index,key,...args) {
+                    const value=call(first,op,index,key,...args);
+                    first=false;
+                    return value;
+                }
+                function select(index,key,...args) {
+                    return element(run("select",index,key,...args));
+                }
+                function selectors(ref,index) {
+                    ref.querySelector=s=>select(index,"querySelector",s);
+                    ref.querySelectorAll=s=>run("all",index,"querySelectorAll",s).map(element);
+                }
+                function element(index) {
+                    if (index===null) return null;
+                    if (nodes.has(index)) return nodes.get(index);
+                    const ref=Object.create(null);
+                    nodes.set(index,ref);
+                    ids.set(ref,index);
+                    selectors(ref,index);
+                    for (const key of ["id","textContent","innerText","innerHTML","value","className","hidden","disabled","checked"]) {
+                        Object.defineProperty(ref,key,{
+                            get:()=>run("read",index,key),
+                            set:value=>run("write",index,key,value)
                         });
-                        return parse(invoke(alias,method,input));
-                    };
-                    const target=spec.callable ? wrap("") : Object.create(null);
-                    for (const method of spec.methods) Object.defineProperty(target,method,{value:wrap(method),enumerable:true});
-                    for (const [key,value] of Object.entries(spec.values))
-                        Object.defineProperty(target,key,{value,enumerable:true});
+                    }
+                    for (const key of ["tagName","isConnected","childElementCount"])
+                        Object.defineProperty(ref,key,{get:()=>run("read",index,key)});
+                    for (const key of ["click","focus","blur","remove","getAttribute","hasAttribute","setAttribute","removeAttribute"])
+                        ref[key]=(...args)=>run("call",index,key,...args);
+                    for (const key of ["appendChild","removeChild"]) {
+                        ref[key]=child=>{
+                            check(ids.has(child),"expected an element from this document");
+                            run("child",index,key,ids.get(child));
+                            return child;
+                        };
+                    }
+                    ref.getBoundingClientRect=()=>run("rect",index,"getBoundingClientRect");
+                    const classes=Object.create(null);
+                    for (const key of ["contains","add","remove","toggle","replace"])
+                        classes[key]=(...args)=>run("class",index,key,...args);
+                    ref.classList=Object.freeze(classes);
+                    return Object.freeze(ref);
+                }
+                const doc={
+                    get title(){return run("read",0,"title");},
+                    set title(value){run("write",0,"title",value);},
+                    get readyState(){return run("read",0,"readyState");},
+                    get body(){return element(run("node",0,"body"));},
+                    get head(){return element(run("node",0,"head"));},
+                    get documentElement(){return element(run("node",0,"documentElement"));},
+                    createElement:name=>select(0,"createElement",name),
+                    getElementById:id=>select(0,"getElementById",id)
+                };
+                selectors(doc,0);
+                return Object.freeze(doc);
+            }
+            // Only packages that declare approved imports get a bridge.
+            // Keep native references out of script-visible values and saves.
+            const tasks=[], asyncMode=libraries!=="{}";
+            if (asyncMode) {
+                const modules=Object.create(null), descriptors=JSON.parse(libraries);
+                const refs=new WeakMap();
+                const parse=JSON.parse, own=Object.hasOwn;
+                for (const [alias, spec] of Object.entries(descriptors)) {
+                    const local=new Map();
+                    function id(obj) {
+                        check(refs.has(obj) && refs.get(obj).alias===alias,"foreign or invalid object handle");
+                        return refs.get(obj).key;
+                    }
+                    function toWire(_, v) {
+                        if (refs.has(v)) return {$drlHandle:id(v)};
+                        if (v instanceof Uint8Array) return {$drlBytes:Array.from(v)};
+                        if (v && typeof v==="object") {
+                            check(!own(v,"$drlBytes"),"reserved addon byte tag");
+                            check(!own(v,"$drlHandle"),"reserved addon handle tag");
+                        }
+                        check(v===null || ["object","string","boolean"].includes(typeof v) ||
+                            Number.isFinite(v),"expected JSON arguments for "+alias);
+                        return v;
+                    }
+                    function revive(_,v) {
+                        if (!v || typeof v!=="object") return v;
+                        if (own(v,"$drlBytes")) return new Uint8Array(v.$drlBytes);
+                        if (!own(v,"$drlHandle")) return v;
+                        const key=v.$drlHandle;
+                        if (local.has(key)) return local.get(key);
+                        const object=Object.create(null);
+                        refs.set(object,{key,alias});
+                        for (const method of v.methods) object[method]=wrap(method,key);
+                        if (!spec.page) Object.defineProperty(object,"$async",{value:deferred(object,v.methods)});
+                        if (spec.page) {
+                            const load=object.loadFile, run=object.executeJavaScript, dom=object.accessDocument;
+                            delete object.executeJavaScript;
+                            delete object.accessDocument;
+                            Object.defineProperty(object,"id",{get:object.getId});
+                            delete object.getId;
+                            let generation=0;
+                            const documentFor=id=>pageDocument((...args)=>{
+                                check(id===generation,"Document was replaced");
+                                return dom(...args);
+                            });
+                            let doc=documentFor(generation);
+                            object.loadFile=file=>Promise.resolve().then(()=>{
+                                const result=load(file);
+                                doc=documentFor(++generation);
+                                return result;
+                            });
+                            object.webContents=Object.freeze({
+                                executeJavaScript:source=>Promise.resolve().then(()=>run(source)),
+                                isDestroyed:object.isDestroyed
+                            });
+                            Object.defineProperty(object,"document",{get:()=>doc});
+                        }
+                        local.set(key,Object.freeze(object));
+                        return object;
+                    }
+                    let first=true;
+                    function send(op,receiver,name,args) {
+                        check(!spec.persistent || ctx.preview!==true,"skip stateful operations in a preview");
+                        const body=stringify({op,receiver,name,args,first},toWire);
+                        first=false;
+                        return parse(invoke(alias,name,body),revive);
+                    }
+                    function deferred(object,methods) {
+                        const later=Object.create(null);
+                        for (const name of methods)
+                            later[name]=(...args)=>Promise.resolve().then(()=>object[name](...args));
+                        return Object.freeze(later);
+                    }
+                    function valueOf(name,[kind,value]) {
+                        if (kind==="pending") {
+                            // A transport failure always aborts the event, even
+                            // if the script discards its Promise. The script
+                            // can handle an ordinary native rejection itself.
+                            const reply=Promise.resolve().then(()=>send("collect","",name,[value]));
+                            tasks.push(reply);
+                            return reply.then(result=>valueOf(name,result));
+                        }
+                        if (kind==="reject") {
+                            const error=new Error(value);
+                            if (spec.page) throw error;
+                            return Promise.reject(error);
+                        }
+                        if (kind==="resolve" && !spec.page) return Promise.resolve(value);
+                        return value;
+                    }
+                    function wrap(name,receiver="") {
+                        return function(...args) {
+                            if (new.target) return send("construct",receiver,name,args);
+                            if (typeof args[args.length-1]!=="function")
+                                return valueOf(name,send("call",receiver,name,args));
+                            check(!spec.page,"BrowserWindow does not accept a native callback");
+                            const cb=args.pop(), started=send("callback",receiver,name,args);
+                            const work=Promise.resolve().then(()=>{
+                                const result=spec.persistent ? send("collect","",name,[started[1]]) : started;
+                                if (own(result,"error")) return cb(new Error(result.error));
+                                return cb(null,...result.values);
+                            });
+                            tasks.push(work);
+                        };
+                    }
+                    const api=spec.api, target=api.callable ? wrap("") : Object.create(null);
+                    for (const method of api.methods) Object.defineProperty(target,method,{value:wrap(method),enumerable:true});
+                    if (spec.page) {
+                        for (const method of ["getAllWindows","fromId","getFocusedWindow"])
+                            target.BrowserWindow[method]=wrap(method);
+                        Object.freeze(target.BrowserWindow);
+                    }
+                    for (const [key,value] of Object.entries(api.values))
+                        Object.defineProperty(target,key,{value:parse(stringify(value),revive),enumerable:true});
+                    if (!spec.page && !own(target,"$async"))
+                        Object.defineProperty(target,"$async",{value:deferred(target,api.methods)});
+                    if (spec.persistent) {
+                        Object.defineProperties(target,{
+                            $keep:{value:(key,obj)=>send("keep",id(obj),key,[])},
+                            $get:{value:key=>send("get","",key,[])},
+                            $has:{value:key=>send("has","",key,[])},
+                            $release:{value:obj=>send("release",id(obj),"",[])}
+                        });
+                    }
                     modules[alias]=Object.freeze(target);
                 }
                 globalThis.require=name=>{
-                    check(typeof name==="string" && Object.hasOwn(modules,name),"undeclared nodeModules alias "+name);
+                    check(typeof name==="string" && own(modules,name),"undeclared nodeModules alias "+name);
                     return modules[name];
                 };
             }
@@ -167,9 +348,10 @@ internal sealed class JavaScriptMachine
                 energy(n) { write("energy", number(n)); },
                 intent(name) { write("intent", name); }
             });
-            for (const key of ["Date","Temporal","Intl","Atomics","SharedArrayBuffer","Promise","WeakRef","FinalizationRegistry"]) {
+            for (const key of ["Date","Temporal","Intl","Atomics","SharedArrayBuffer","WeakRef","FinalizationRegistry"]) {
                 delete globalThis[key];
             }
+            if (!asyncMode) delete globalThis.Promise;
             Math.random=()=>{
                 check(!init,"random needs an event");
                 seed=(1664525*seed+1013904223)>>>0;
@@ -177,7 +359,8 @@ internal sealed class JavaScriptMachine
             };
             Object.freeze(Math);
             Object.assign(globalThis,{drl:api,registerHook:register,JSRT:Object.freeze({registerHook:register}),module,exports});
-            return () => {
+            return snapshot => {
+                if (snapshot) return stringify(commands);
                 check(module.exports!==null && typeof module.exports==="object" && !Array.isArray(module.exports),
                     "expected an exported hook table");
                 for (const [name,fn] of Object.entries(module.exports)) register(name,fn);
@@ -193,10 +376,13 @@ internal sealed class JavaScriptMachine
                     seen.get(name).add(fn);
                     if (event==="load") emit("hook", name);
                     else if (name===event) {
-                        if (named) fn(json,ctx); else fn(ctx);
+                        const value=named ? fn(json,ctx) : fn(ctx);
+                        if (asyncMode && value && typeof value.then==="function") tasks.push(value);
                     }
                 }
-                return stringify(commands);
+                if (asyncMode) return (async()=>{
+                    for (let i=0; i<tasks.length; i++) await tasks[i];
+                })();
             };
         })
         """;

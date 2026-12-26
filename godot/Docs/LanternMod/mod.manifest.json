@@ -1,0 +1,10 @@
+{
+  "name": "星灯观测台 · Star Lantern",
+  "version": "1.0",
+  "priority": 80,
+  "jsScripts": ["lantern.js"],
+  "nodeModules": {
+    "optics": { "file": "Lens.node", "session": true }
+  },
+  "electronPages": ["lantern.html"]
+}

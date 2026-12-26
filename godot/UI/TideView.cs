@@ -105,6 +105,7 @@ public partial class Main
     {
         _locked = false;
         GD.PushError($"DRL_SCRIPT_FAIL {error}");
+        _plugins.Dispose();
         Refresh("ScriptProblem", "Dawn", .88f, .92f, .72f);
 
         Box(147, 116, 1146, 578, .97f, true);

@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 
 static class AddonCases
 {
-    private static PluginIdentity Install(TestMod mod,string native,string source,string filename)
+    internal static PluginIdentity Install(TestMod mod,string native,string source,string filename)
     {
         string file=Path.Combine(mod.Root,"Mods","Patch","native",filename);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
@@ -11,7 +11,7 @@ static class AddonCases
         return new("Patch/native/"+filename,Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file))));
     }
 
-    private static void Fails<T>(Action action,string message,Action<bool,string> check) where T:Exception
+    internal static void Fails<T>(Action action,string message,Action<bool,string> check) where T:Exception
     {
         try { action(); }
         catch (T error)
@@ -154,7 +154,7 @@ static class AddonCases
         check(loaded.S.Gold==108 && loaded.P.Story.Variables![counter]==2,"native variable and reward reload");
         foreach (var (gold,message) in new (int,string)[]{
             (111,"0x0000002A"),(112,"TimeoutException"),(113,"integer"),(114,"Invalid operation hook"),(115,"array"),
-            (116,"synchronous JSON"),(117,"synchronous JSON")
+            (116,"Expected JSON data"),(117,"TimeoutException")
         })
         {
             var a=Adventure.Begin(all.Chapter,19);

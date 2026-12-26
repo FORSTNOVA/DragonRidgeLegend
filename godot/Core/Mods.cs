@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
@@ -17,9 +18,11 @@ public static partial class Mods
 {
     private sealed record Field(string[] Paths, string Kind, double Min, double Max);
     private sealed record Row(JsonNode Source, Dictionary<string, Field> Fields);
-    private sealed record Bindings(Dictionary<string, int[]> Art, Dictionary<string, Dictionary<string, Row>> Tables);
-    private sealed record Package(string Directory, string Name, string Version, int Priority, string[] Files,
-        string[] Lua, string[] JavaScript, string[] Native, Dictionary<string,string> NodeModules, string MainStory);
+    private sealed record Bindings(Dictionary<string, int[]> Art, Dictionary<string,string> Paths,
+        Dictionary<string, Dictionary<string, Row>> Tables);
+    private sealed record Binary(string File,string[] Callbacks,bool Persistent);
+    private sealed record Package(string Directory, string Name, string Version, int Priority, (string Path,string Key)[] Files,
+        string[] Lua, string[] JavaScript, Binary[] Native, Dictionary<string,Binary> NodeModules, string[] Pages, WindowResources? Resources, string MainStory);
     private sealed record Change(string Source, string Row, string Target, JsonNode Value, int Replaced = 0);
     private sealed record Entry(string File, string Table, string Id, JsonNode Value, bool Replacement=false)
     {
@@ -27,7 +30,7 @@ public static partial class Mods
         public string Origin => File+" / "+Key;
     }
 
-    private static Package ReadManifest(string root, string name)
+    private static Package ReadManifest(string root, string name, Lazy<JsonElement> catalog)
     {
         string folder = ExtensionFiles.Child(root, name, true);
         string path = ExtensionFiles.Child(folder, "mod.manifest.json");
@@ -50,29 +53,63 @@ public static partial class Mods
         // main.js#get-mod-config starts at config/. Native packages explicitly
         // name config/... or use a flat directory without a config folder.
         bool hasConfig=Path.Exists(Path.Combine(folder,"config"));
-        var files=List("files").Select(f=>hasConfig && !f.StartsWith("config/",StringComparison.Ordinal)
-            ? "config/"+f : f).ToArray();
-        if (files.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=files.Length)
+        var files=List("files").Select(f=>(Path:hasConfig && !f.StartsWith("config/",StringComparison.Ordinal)
+            ? "config/"+f : f,Key:f)).ToArray();
+        if (files.Select(f=>f.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count()!=files.Length)
             throw new InvalidDataException($"Duplicate config path in {path}.");
         string main=manifest.ContainsKey("mainStory") ? Identifier(manifest["mainStory"],path+".mainStory") : "";
         var js=List("jsScripts");
-        var native=List("nativePlugins");
-        var modules=new Dictionary<string,string>(StringComparer.Ordinal);
+        var pages=List("electronPages");
+        if (manifest.ContainsKey("electronPages") && (pages.Length==0 || js.Length==0 || pages.Any(f=>!f.EndsWith(".html",StringComparison.OrdinalIgnoreCase))))
+            throw new InvalidDataException($"electronPages requires HTML files and jsScripts in {path}.");
+
+        var paths=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        Binary ReadBinary(JsonNode? node,bool library)
+        {
+            string field=library ? "nodeModules" : "nativePlugins";
+            string file=ExtensionFiles.Text(node is JsonObject config ? config["file"] : node,path+"/"+field).Replace('\\','/');
+            if (!paths.Add(file)) throw new InvalidDataException($"Duplicate plugin in {path}/{field}: {file}.");
+            bool isNode=file.EndsWith(".node",StringComparison.OrdinalIgnoreCase);
+            if ((library || node is JsonObject) && !isNode)
+                throw new InvalidDataException($"Expected an Electron .node in {path}/{field}: {file}.");
+            if (node is not JsonObject options) return new(file,[],false);
+            if (options.Count!=2) throw new InvalidDataException($"Unexpected options for {path}/{field}/{file}.");
+            if (library)
+            {
+                if (options["session"] is not JsonValue flag || !flag.TryGetValue<bool>(out var enabled) || !enabled)
+                    throw new InvalidDataException($"Use session: true for a stateful nodeModules entry in {path}: {file}.");
+                return new(file,[],true);
+            }
+            if (options["callbacks"] is not JsonArray { Count:>0 } list)
+                throw new InvalidDataException($"Expected nativePlugins callbacks in {path}: {file}.");
+            var callbacks=list.Select(v=>ExtensionFiles.Text(v,path+"/callbacks")).Order(StringComparer.Ordinal).ToArray();
+            if (callbacks.Distinct().Count()!=callbacks.Length ||
+                callbacks.Any(h=>h!="load" && !ScriptEntry.Events.Contains(h)))
+                throw new InvalidDataException($"Duplicate or unknown callbacks in {path}: {file}.");
+            return new(file,callbacks,false);
+        }
+        Binary[] native=[];
+        if (manifest.ContainsKey("nativePlugins"))
+        {
+            if (manifest["nativePlugins"] is not JsonArray entries)
+                throw new InvalidDataException($"Expected an array for nativePlugins in {path}.");
+            native=entries.Select(item=>ReadBinary(item,false)).ToArray();
+        }
+        var modules=new Dictionary<string,Binary>(StringComparer.Ordinal);
         if (manifest.ContainsKey("nodeModules"))
         {
             if (manifest["nodeModules"] is not JsonObject {Count:>0} imports || js.Length==0)
                 throw new InvalidDataException($"nodeModules needs an alias-to-file object and jsScripts in {path}.");
-            var paths=new HashSet<string>(native,StringComparer.OrdinalIgnoreCase);
             foreach (var (alias,value) in imports)
             {
-                string file=ExtensionFiles.Text(value,path+"/nodeModules/"+alias).Replace('\\','/');
                 if (!Regex.IsMatch(alias,@"\A[A-Za-z][A-Za-z0-9_-]{0,63}\z",RegexOptions.NonBacktracking) ||
-                    !file.EndsWith(".node",StringComparison.OrdinalIgnoreCase) || !paths.Add(file))
-                    throw new InvalidDataException($"Invalid nodeModules alias or duplicate addon in {path}: {alias} / {file}.");
-                modules.Add(alias,file);
+                    alias=="electron" && pages.Length!=0)
+                    throw new InvalidDataException($"Invalid nodeModules alias in {path}: {alias}.");
+                modules.Add(alias,ReadBinary(value,true));
             }
         }
-        return new(folder,name,version,priority,files,List("luaScripts"),js,native,modules,main);
+        return new(folder,name,version,priority,files,List("luaScripts"),js,native,modules,pages,
+            pages.Length>0 ? new WindowResources(name,manifest,catalog) : null,main);
     }
 
     public static ModPack Load(string root, string source, string bindings, bool safeMode, NativeSession? session=null)
@@ -93,7 +130,11 @@ public static partial class Mods
         var entries = new Dictionary<string,Entry>();
         var scripts=new List<ScriptSource>();
         var plugins=new Dictionary<string,NativePlugin>();
-        var packages = Directory.GetDirectories(mods).Select(dir => ReadManifest(mods, Path.GetFileName(dir)))
+        // The original preload returns the source tables, before mod overrides.
+        // Only build this shared snapshot when an approved page actually opens.
+        var catalog=new Lazy<JsonElement>(()=>JsonSerializer.SerializeToElement(map.Paths.ToDictionary(
+            file=>file.Value,file=>map.Tables[file.Key].ToDictionary(row=>row.Key,row=>row.Value.Source))));
+        var packages = Directory.GetDirectories(mods).Select(dir => ReadManifest(mods, Path.GetFileName(dir),catalog))
             .OrderBy(p => p.Priority).ThenBy(p => p.Name, StringComparer.Ordinal).ToArray();
         if (packages.Length == 0) report.Add("Mods 目录中没有已安装的模组。");
 
@@ -124,21 +165,25 @@ public static partial class Mods
                     if (!script.EndsWith(suffix,StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException($"Invalid {field} entry in {package.Directory}: {script}");
                     var (id,full)=ScriptPath(folder,script);
-                    scripts.Add(ScriptSource.Read(id,full,language));
+                    var entry=ScriptSource.Read(id,full,language);
+                    scripts.Add(entry);
+                    if (language=="Lua" && package.Resources is { } resources) resources.Lua.Add(script,entry.Code);
                     report.Add($"{language}    {script}");
                 }
             }
 
-            void Native(string file,string? alias)
+            void Native(Binary binary,string? alias,bool page=false)
             {
+                string file=binary.File;
                 string type=Path.GetExtension(file).ToLowerInvariant() switch
                 {
                     ".dll" => "DLL",
                     ".node" => "Electron .node",
+                    ".html" when page => "Electron HTML",
                     _ => throw new InvalidDataException($"Invalid nativePlugins entry in {package.Directory}: {file}")
                 };
-                var (id,full)=ScriptPath("native",file);
-                var plugin=NativePlugin.Inspect(root,id,full,alias);
+                var (id,full)=ScriptPath(page ? "web" : "native",file);
+                var plugin=NativePlugin.Inspect(root,id,full,alias,binary.Callbacks,binary.Persistent,page ? package.Resources : null);
                 plugins.Add(id,plugin);
                 scripts.Add(new(id,plugin.Signature));
                 report.Add(alias is null ? $"{type}    {file}" : $"{type}    {alias} → {file}");
@@ -146,9 +191,10 @@ public static partial class Mods
 
             Scripts(package.Lua,"luaScripts","lua",".lua","Lua");
             Scripts(package.JavaScript,"jsScripts","js",".js","JavaScript");
-            foreach (string native in package.Native) Native(native,null);
+            foreach (var native in package.Native) Native(native,null);
             foreach (var (alias,file) in package.NodeModules.OrderBy(pair=>pair.Key,StringComparer.Ordinal)) Native(file,alias);
-            foreach (var file in package.Files)
+            foreach (string page in package.Pages) Native(new(page,[],true),"electron",true);
+            foreach (var (file,tableKey) in package.Files)
             {
                 string path = ExtensionFiles.Child(package.Directory, file);
                 string table = Path.GetFileNameWithoutExtension(path);
@@ -156,6 +202,8 @@ public static partial class Mods
                 if (!path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || !map.Tables.ContainsKey(table))
                     throw new InvalidDataException($"Unsupported table {path}.");
                 var contents = ExtensionFiles.ObjectFile(path);
+                if (package.Resources is { } resources)
+                    resources.Tables.Add(tableKey,contents.DeepClone().AsObject());
                 if (contents.Count == 0) throw new InvalidDataException($"Empty mod table: {path}.");
                 foreach (var (id, patch) in contents)
                 {

@@ -12,7 +12,7 @@
 
 ## 安装与版本
 
-普通版、内置剧情、Lua、独立 JavaScript 与 `.dll` 不需要 Electron。`.node` 需要 Windows x64 的完整 Electron 发行目录。游戏只在已授权的扩展需要运行时启动子进程。便携版读取程序旁的 `Electron/electron.exe`，编辑器读取 `godot/.local/native/Electron/electron.exe`。也可以为启动游戏的 PowerShell 会话显式指定已有运行时。
+普通版、内置剧情、Lua、独立 JavaScript 与 `.dll` 不需要 Electron。`.node` 与 `electronPages` 需要 Windows x64 的完整 Electron 发行目录。游戏只在已授权的扩展需要运行时启动子进程。便携版读取程序旁的 `Electron/electron.exe`，编辑器读取 `godot/.local/native/Electron/electron.exe`。也可以为启动游戏的 PowerShell 会话显式指定已有运行时。
 
 ```powershell
 $env:DRL_ELECTRON = 'D:\Engines\electron-v28.3.3-win32-x64\electron.exe'
@@ -21,7 +21,7 @@ $env:DRL_ELECTRON = 'D:\Engines\electron-v28.3.3-win32-x64\electron.exe'
 
 如果设置了 `DRL_ELECTRON`，只使用这个绝对路径。缺失或不匹配时会报错，不搜索 PATH，不下载其他运行时。清单不能指定运行时或启动命令。`.node` 按实际二进制直接加载，不经过 DLL 的 `drl_invoke_v1` 接口。
 
-本项目使用原工程锁定的 Electron 28.3.3，模块 ABI 119，Node-API 9。其他版本需要与所选扩展的二进制接口匹配，并启用 [runAsNode](https://www.electronjs.org/docs/latest/tutorial/fuses#runasnode)。本地自有的扩展若报告 `NODE_MODULE_VERSION` 不一致，请按 [Electron 原生模块指南](https://www.electronjs.org/docs/latest/tutorial/using-native-node-modules) 为目标版本重新构建。宿主使用 Electron 的 Node 模式，不提供浏览器窗口、渲染进程、DOM、Electron 主进程的 app 生命周期或任意 npm 入口。
+本项目使用原工程锁定的 Electron 28.3.3，模块 ABI 119，Node-API 9。其他版本需要与所选扩展的二进制接口匹配，并启用 [runAsNode](https://www.electronjs.org/docs/latest/tutorial/fuses#runasnode)。本地自有的扩展若报告 `NODE_MODULE_VERSION` 不一致，请按 [Electron 原生模块指南](https://www.electronjs.org/docs/latest/tutorial/using-native-node-modules) 为目标版本重新构建。原生库使用 Electron 的 Node 模式。[星灯窗口](Lantern.md)另用 Chromium 渲染经授权的 HTML 页面。模组没有通用主进程或任意 npm 入口。
 
 ## 导出游戏事件
 
@@ -36,7 +36,7 @@ $env:DRL_ELECTRON = 'D:\Engines\electron-v28.3.3-win32-x64\electron.exe'
 }
 ```
 
-扩展直接导出下表中的同步函数，接收一个上下文对象，返回游戏指令数组。函数可以是 Node-API 的不可枚举属性。每个扩展至少导出一个游戏事件。可选的 `load()` 只返回变量和动作声明，例如 `[["var","hits",0],["define","win","set_flag|won"]]`。按导出的函数名注册事件，不重复声明 `hook`。
+扩展直接导出下表中的函数，接收一个上下文对象，返回游戏指令数组或解析到数组的 Promise。使用最后一个函数参数回传结果时，请在[回调清单](Lantern.md#两种原生入口)里声明。函数可以是 Node-API 的不可枚举属性。每个扩展至少导出一个游戏事件。可选的 `load()` 只返回变量和动作声明，例如 `[["var","hits",0],["define","win","set_flag|won"]]`。按导出的函数名注册事件，不重复声明 `hook`。
 
 | 导出函数 | 常用输入 | 示例返回值 |
 |---|---|---|
@@ -75,8 +75,8 @@ function onGameStart(ctx) {
 ```
 
 - 别名以英文字母开头，可含字母、数字、下划线和连字符，最多 64 个字符。`require` 只对有导入声明的同包脚本开放，按别名精确匹配。没有目录查找、相对路径解析、系统模块加载或跨包访问。
-- 可调用扩展直接导出的函数、对象自身的命名方法，读取 JSON 常量。传入 JSON 值或 `Uint8Array`，原生端收到后者时为 `Buffer`，返回的 `Buffer` 或 `Uint8Array` 在脚本中是 `Uint8Array`。保留字段 `$drlBytes`。不支持异步回调、Promise、需要 `new` 的类、循环引用及跨进程对象句柄。
-- Lua、JavaScript、DLL、直接订阅的扩展和导入库共限 32 个文件。单个原生文件最大 32 MiB。每次调用前核对二进制指纹，调用期间保持只读锁。每次子进程通信限制为 3 秒、输入 128 KiB、输出 64 KiB，按 UTF-8 JSON 计算。每个事件最多返回 128 条指令，每个脚本每次执行至多调用 8 次库方法，库调用耗时也计入 JavaScript 的 500 毫秒执行预算。
+- 可调用扩展直接导出的函数、对象自身的命名方法，读取 JSON 常量。传入 JSON 值或 `Uint8Array`，原生端收到后者时为 `Buffer`，返回的 `Buffer` 或 `Uint8Array` 在脚本中是 `Uint8Array`。保留字段 `$drlBytes`、`$drlHandle`。可使用[异步回调、Promise、构造器和对象句柄](Lantern.md)。普通 JSON 值不能有循环引用。
+- Lua、JavaScript、DLL、直接订阅的扩展、导入库和页面共限 32 个文件。单个原生文件最大 32 MiB。每次调用前核对二进制指纹，调用期间保持只读锁。每次子进程通信限制为 3 秒、输入 128 KiB、输出 64 KiB，按 UTF-8 JSON 计算。每个事件最多返回 128 条指令，每个脚本每次执行至多发出 32 次桥接请求，包含取回异步结果的请求。引入库或页面的脚本每次执行限 6.5 秒。
 - 标准输入输出用于宿主协议，禁止向标准输出或错误流写日志。错误 ABI、缺失模块、非法返回、超时及进程异常均会进入明确的错误界面。发生事件错误时，游戏保留上次成功的自动档。错误报告中的 `ABI` 是实际运行时的模块版本。
 
 ## English guide
@@ -87,6 +87,6 @@ Extract the full `DragonRidge-Win64-Electron.zip`. Copy the inactive `AnvilPlugi
 
 For the standard archive, set `DRL_ELECTRON` to an absolute path to your own Windows x64 `electron.exe` or install the complete runtime under `Electron/` next to the game. If the variable is set, that exact executable is required. The example targets Electron 28.3.3, ABI 119, Node-API 9 with runAsNode enabled. The base game does not start Electron.
 
-Declare `nativePlugins` for named game handlers, or `nodeModules` for a JavaScript library. Both use files under the mod's `native/` directory. The examples above use the same unmodified binary in two separate setups. Each named event accepts a context object and returns an array of commands. Optional `load()` declares variables and actions. Package-local `require` only resolves declared aliases. Methods accept synchronous JSON data and `Uint8Array` values. Library calls return JSON or bytes. No browser, Electron GUI, arbitrary npm imports, callbacks or persistent native handles are provided.
+Declare `nativePlugins` for named game handlers, or `nodeModules` for a JavaScript library. Both use files under the mod's `native/` directory. The examples above use the same unmodified binary in two separate setups. Each named event accepts a context object and returns an array of commands. Optional `load()` declares variables and actions. Package-local `require` only resolves declared aliases. Methods accept synchronous JSON data and `Uint8Array` values. Library calls return JSON or bytes. See [Star Lantern](Lantern.md#english-guide) for callbacks, promises, persistent objects and local Chromium windows.
 
-Every call uses a fresh process. Keep standard streams free for the protocol. The per-call limits are three seconds, 128 KiB input and 64 KiB output. A script may issue up to eight calls per event within its 500 ms JavaScript time limit. Use `ctx.vars` to persist game data. Changing native bytes or library aliases selects a different save set.
+Direct hooks and string library entries use a fresh process per call. Keep standard streams free for the protocol. The per-call limits are three seconds, 128 KiB input and 64 KiB output. A script with bridge access can issue 32 requests per event, including asynchronous result collection, within 6.5 seconds. Use `ctx.vars` to persist game data. Changing native bytes or library aliases selects a different save set.

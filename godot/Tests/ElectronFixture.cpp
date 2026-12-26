@@ -23,10 +23,30 @@ static int field(const Call& args, const char* name) {
 }
 
 static void configure(const Call& args) {
-    reply(args, R"([["var","visits",0],["define","stamp","set_flag|star_stamp"]])");
+    auto vm=args.GetIsolate();
+    auto context=vm->GetCurrentContext();
+    const char* json=R"([["var","visits",0],["define","stamp","set_flag|star_stamp"]])";
+    auto value=JSON::Parse(context,text(vm,json)).ToLocalChecked();
+    if (args.Length()==0) {
+        args.GetReturnValue().Set(value);
+        return;
+    }
+    if (!args[0]->IsFunction()) {
+        vm->ThrowException(Exception::TypeError(text(vm,"expected load callback")));
+        return;
+    }
+    Local<Value> values[]={Null(vm),value};
+    args[0].As<Function>()->Call(context,args.This(),2,values).ToLocalChecked();
 }
 
 static void begin(const Call& args) {
+    if (args.Length()==2 && args[1]->IsFunction()) {
+        auto vm=args.GetIsolate();
+        Local<Value> values[]={Null(vm),Array::New(vm)};
+        for (int i=0;i<2;i++)
+            args[1].As<Function>()->Call(vm->GetCurrentContext(),args.This(),2,values).ToLocalChecked();
+        return;
+    }
     reply(args, R"([["set","visits",1],["run","stamp"],["gold",13]])");
 }
 
@@ -58,6 +78,46 @@ static void boss(const Call& args) {
 
 #endif
 
+// The client must register both operations before calling signal(). A host
+// that waits inline for the first reply will deadlock this fixture.
+static Local<Private> key(Isolate* vm,const char* name) {
+    return Private::ForApi(vm,text(vm,name));
+}
+
+static void listen(const Call& args) {
+    auto vm=args.GetIsolate();
+    if (!args[0]->IsFunction()) {
+        vm->ThrowException(Exception::TypeError(text(vm,"callback required")));
+        return;
+    }
+    args.This()->SetPrivate(vm->GetCurrentContext(),key(vm,"listener"),args[0]).Check();
+}
+
+static void nextReading(const Call& args) {
+    auto vm=args.GetIsolate();
+    auto context=vm->GetCurrentContext();
+    auto resolver=Promise::Resolver::New(context).ToLocalChecked();
+    args.This()->SetPrivate(context,key(vm,"resolver"),resolver).Check();
+    args.GetReturnValue().Set(resolver->GetPromise());
+}
+
+static void signalReading(const Call& args) {
+    auto vm=args.GetIsolate();
+    auto context=vm->GetCurrentContext();
+    auto target=args.This();
+    auto listener=target->GetPrivate(context,key(vm,"listener")).ToLocalChecked();
+    auto resolver=target->GetPrivate(context,key(vm,"resolver")).ToLocalChecked();
+    if (!listener->IsFunction() || !resolver->IsObject()) {
+        vm->ThrowException(Exception::Error(text(vm,"both operations must be pending")));
+        return;
+    }
+    target->DeletePrivate(context,key(vm,"listener")).Check();
+    target->DeletePrivate(context,key(vm,"resolver")).Check();
+    Local<Value> values[]={Null(vm),Integer::New(vm,2),Integer::New(vm,3)};
+    if (listener.As<Function>()->Call(context,target,3,values).IsEmpty()) return;
+    resolver.As<Promise::Resolver>()->Resolve(context,Integer::New(vm,7)).Check();
+}
+
 static void temper(const Call& args) {
     if (args.Length() != 2 || !args[0]->IsInt32() || !args[1]->IsInt32()) {
         auto vm = args.GetIsolate();
@@ -81,6 +141,9 @@ NODE_MODULE_INIT() {
     exports->Set(context, text(vm,"abi"), Integer::New(vm,NODE_MODULE_VERSION)).Check();
     NODE_SET_METHOD(exports, "temper", temper);
     NODE_SET_METHOD(exports, "echo", echo);
+    NODE_SET_METHOD(exports, "listen", listen);
+    NODE_SET_METHOD(exports, "nextReading", nextReading);
+    NODE_SET_METHOD(exports, "signal", signalReading);
 #ifndef LIBRARY_ONLY
     NODE_SET_METHOD(exports, "load", configure);
     NODE_SET_METHOD(exports, "onGameStart", begin);

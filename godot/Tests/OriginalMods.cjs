@@ -13,6 +13,29 @@ const window={gameAPI:{
 }};
 const source=fs.readFileSync(path.resolve(__dirname,"../../src/engine/mod_manager.js"),"utf8");
 vm.runInNewContext(source,{window,DRL:{register(name,value){window[name]=value}},console},{timeout:1000});
+// Compare the four actual setSize/center calls before OS scaling rounds the frame.
+function compareWindowSizes() {
+    const main=fs.readFileSync(path.resolve(__dirname,"../../main.js"),"utf8");
+    const host=fs.readFileSync(path.resolve(__dirname,"../Tools/Native/WindowHost.cjs"),"utf8");
+    const original=main.match(/const WINDOW_SIZES\s*=[\s\S]*?ipcMain\.handle\('set-window-size'[\s\S]*?\n\}\);/);
+    const current=host.match(/const sizes=\{.*?\};/);
+    const handler=host.match(/handle\('drl-size'[\s\S]*?\n\}\);/);
+    assert.ok(original && current && handler,"Missing size definitions");
+    const handlers=new Map(), calls=[];
+    const handle=(name,fn)=>handlers.set(name,fn);
+    const mainWindow={setSize(...args){calls.push(args)},center(){calls.push("center")}};
+    vm.runInNewContext(original[0],{mainWindow,ipcMain:{handle}},{timeout:1000});
+    vm.runInNewContext(current[0]+"\n"+handler[0],{handle},{timeout:1000});
+    for (const size of ["small","medium","large","full"]) {
+        assert.equal(handlers.get("set-window-size")({},size),true);
+        const expected=calls.splice(0);
+        assert.equal(handlers.get("drl-size")(mainWindow,size),true);
+        assert.deepEqual(calls.splice(0),expected);
+    }
+    assert.throws(()=>handlers.get("drl-size")(mainWindow,"invalid"),/Unknown window size/);
+    console.log("PASS original Electron window size requests and centering, all four presets");
+}
+compareWindowSizes();
 async function check(){
     const mods=window.ModMgr;
     await mods.init();
@@ -279,7 +302,7 @@ async function check(){
     // The original loader understands the data side of the new examples.
     // Only the Godot host executes jsScripts and nativePlugins.
     const example=(name,file)=>JSON.parse(fs.readFileSync(path.resolve(dir,"..",name,file),"utf8"));
-    window.gameAPI.listMods=async()=>["CinderMod","ForgePlugin","AnvilPlugin"].map(name=>({
+    window.gameAPI.listMods=async()=>["CinderMod","ForgePlugin","AnvilPlugin","LanternMod"].map(name=>({
         name,manifest:example(name,"mod.manifest.json")
     }));
     window.gameAPI.getModConfig=async(name,file)=>{
@@ -287,9 +310,12 @@ async function check(){
         return example(name,path.join("config",file));
     };
     await mods.init();
-    assert.equal(mods.mods.length,3);
+    assert.equal(mods.mods.length,4);
     assert.equal(mods.mods[2].name,"AnvilPlugin");
     assert.deepEqual(mods.mods[2].manifest.nativePlugins,["Anvil.node"]);
+    assert.equal(mods.mods[3].name,"LanternMod");
+    assert.deepEqual(mods.mods[3].manifest.electronPages,["lantern.html"]);
+    assert.deepEqual(mods.mods[3].manifest.nodeModules.optics,{file:"Lens.node",session:true});
     await mods.loadLuaScripts();
     assert.equal(mods.activeLuaScripts.length,0);
     cfg.configs=await mods.applyOverrides(baseline);
@@ -313,7 +339,7 @@ async function check(){
     assert.equal(strike.unlockLevel,"1");
     assert.ok(cfg.getById("SkillEffects",strike.effectKey));
     assert.equal(cfg.getById("BossConfig","kiln_drake").guardKey,"coal_sprite");
-    console.log("PASS original loader accepted CinderMod data, three scripted enemies, both locales and the DLL and .node manifests");
+    console.log("PASS original loader accepted CinderMod data, three scripted enemies, both locales and the DLL, .node and Electron window manifests");
     await mods.init(true);
     await mods.loadLuaScripts();
     assert.equal(mods.activeLuaScripts.length,0);

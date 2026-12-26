@@ -121,7 +121,7 @@ foreach ($pair in @(@('zones\woods','Wilds'),@('npc\npc_martha','Ashford'),@('we
     [System.IO.Directory]::CreateDirectory((Split-Path -Parent $file)) | Out-Null
     Copy-Item -LiteralPath (Join-Path $root ('Art\'+$pair[1]+'.png')) -Destination $file
 }
-function Test-OriginalDataPack([string]$Directory, [string]$Scenario, [string]$Marker, [switch]$StoryArt, [switch]$English, [string]$ForgeDigest, [string]$AddonDigest) {
+function Test-OriginalDataPack([string]$Directory, [string]$Scenario, [string]$Marker, [switch]$StoryArt, [switch]$English, [string]$ForgeDigest, [string]$AddonDigest, [string]$LensDigest, [string]$PageDigest) {
     $run = if ($English) { "$Scenario.en" } else { $Scenario }
     $log = Join-Path $Directory "$run.log"
     # Embedded audio advances in wall-clock time even under the dummy driver.
@@ -134,6 +134,10 @@ function Test-OriginalDataPack([string]$Directory, [string]$Scenario, [string]$M
     $runtime=@{}
     if ($AddonDigest) {
         $arguments += "--test-anvil-sha256=$AddonDigest"
+        $runtime.Environment=@{ DRL_ELECTRON=$addonRuntime }
+    }
+    if ($LensDigest) {
+        $arguments += @("--test-lens-sha256=$LensDigest","--test-page-sha256=$PageDigest")
         $runtime.Environment=@{ DRL_ELECTRON=$addonRuntime }
     }
     if ($StoryArt) { $arguments += '--beacon-art' }
@@ -165,6 +169,10 @@ function Test-OriginalDataPack([string]$Directory, [string]$Scenario, [string]$M
     }
     if ($AddonDigest -and !($events -match 'DRL_PLUGIN_CONSENT_PASS Anvil(Plugin|Fault)/native/.*\.node')) {
         throw "Missing addon approval in $log"
+    }
+    if ($LensDigest -and (!($events -match '^DRL_PLUGIN_CONSENT_PASS LanternMod/native/Lens\.node') -or
+        !($events -match '^DRL_PLUGIN_CONSENT_PASS LanternMod/web/lantern\.html'))) {
+        throw "Missing LanternMod approval in $log"
     }
     if ($Scenario -eq 'beacon' -and (
         @($events -match 'DRL_CLIP skill_lantern ').Count -ne 1 -or
@@ -212,6 +220,26 @@ if ($PSBoundParameters.ContainsKey('GamePath')) {
 # Only the binaries we just compiled are eligible for automated approval.
 if ($PSBoundParameters.ContainsKey('Electron')) {
     $addonRuntime=(Resolve-Path -LiteralPath $Electron).Path
+    $lantern=Join-Path $work 'lantern'
+    $mods=Join-Path $lantern 'Mods'
+    [IO.Directory]::CreateDirectory($mods)|Out-Null
+    foreach ($packName in 'CinderMod','LanternMod') {
+        Copy-Item -LiteralPath "$samples\$packName" -Destination $mods -Recurse
+    }
+    $lens=Join-Path $native 'Lens.node'
+    if (!$PSBoundParameters.ContainsKey('GamePath')) {
+        Copy-Item -LiteralPath $lens -Destination "$mods\LanternMod\native"
+    }
+    $lights=@{
+        LensDigest=(Get-FileHash -LiteralPath $lens).Hash
+        PageDigest=(Get-FileHash -LiteralPath "$root\Docs\LanternMod\web\lantern.html").Hash
+    }
+    if ((Get-FileHash -LiteralPath "$mods\LanternMod\native\Lens.node").Hash -ne $lights.LensDigest -or
+        (Get-FileHash -LiteralPath "$mods\LanternMod\web\lantern.html").Hash -ne $lights.PageDigest) {
+        throw 'Lantern files differ from the approved local build.'
+    }
+    Test-OriginalDataPack $lantern 'lantern' 'DRL_LANTERN_PASS bonus=8 energy=22 phases=3' @lights
+    Test-OriginalDataPack $lantern 'lantern' 'DRL_LANTERN_PASS bonus=8 energy=22 phases=3' @lights -English
     $nodeFile=Join-Path $native 'Anvil.node'
     $addonHash=(Get-FileHash -LiteralPath $nodeFile).Hash
     foreach ($kind in 'single','both','fault') {

@@ -110,7 +110,8 @@ public partial class Main : Control
             var hostRoot=OS.HasFeature("editor") ? Path.Combine(root,".local","native") : root;
             string host=Path.Combine(hostRoot,"DragonRidge.PluginHost.exe");
             _plugins=System.Environment.GetEnvironmentVariable("DRL_ELECTRON") is string electron
-                ? new NativeSession(host) { ElectronPath=electron } : new NativeSession(host);
+                ? new NativeSession(host,_devtools,!OS.HasFeature("editor")) { ElectronPath=electron }
+                : new NativeSession(host,_devtools,!OS.HasFeature("editor"));
             _english=new EnglishBook(Godot.FileAccess.GetFileAsString("res://Data/English.json"));
             Directory.CreateDirectory(folder);
             if (_smoke)
@@ -171,6 +172,7 @@ public partial class Main : Control
 
     private void StartupError(Exception error)
     {
+        _plugins?.Dispose();
         GD.PushError($"DRL_STARTUP_FAIL {error}");
         Refresh("StartupError", "Dawn", .8f, .9f, .55f);
         Box(147, 123, 1146, 566, .97f, true);
@@ -262,6 +264,7 @@ public partial class Main : Control
 
     public override void _ExitTree()
     {
+        _plugins?.Dispose();
         if (_native != null)
         {
             // Engine-driven exits (--quit-after) have no more process frames.

@@ -9,7 +9,10 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="KeraLua" Version="1.4.11" />
+    <EmbeddedResource Include="Tools/Native/Wire.cjs" LogicalName="DragonRidge.Wire.cjs" />
     <EmbeddedResource Include="Tools/Native/NodeHost.cjs" LogicalName="DragonRidge.NodeHost.cjs" />
+    <EmbeddedResource Include="Tools/Native/WindowHost.cjs" LogicalName="DragonRidge.WindowHost.cjs" />
+    <EmbeddedResource Include="Tools/Native/Preload.cjs" LogicalName="DragonRidge.Preload.cjs" />
     <PackageReference Include="Jint" Version="4.18.2" />
     <Compile Remove="Tests/**/*.cs;Tools/**/*.cs;playtest/**/*.cs" />
   </ItemGroup>

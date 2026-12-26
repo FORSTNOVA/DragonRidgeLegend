@@ -13,7 +13,7 @@
 
 ## 脚本入口
 
-原版清单保留了 `luaScripts`。Godot 另定义 `jsScripts` 和 `nativePlugins`，使用下面的事件协议。Windows x64 的 `.node` 可以直接订阅事件，也可以由 `nodeModules` 向脚本提供具名库。详见[星砧指南](Anvil.md)。
+原版清单保留了 `luaScripts`。Godot 另定义 `jsScripts` 和 `nativePlugins`，使用下面的事件协议。Windows x64 的 `.node` 可以直接订阅事件，也可以由 `nodeModules` 向脚本提供具名库。详见[星砧指南](Anvil.md)。异步原生回调、有状态对象和 `electronPages` 本地窗口见[星灯指南](Lantern.md)。
 
 把下面两个文件放在单独的包 `Mods/FirstSpark/` 下，即可给内置旅程增加开局奖励，并记录战斗胜场。
 
@@ -51,7 +51,7 @@ module.exports.onBattleEnd = ctx => {
 - 文件在加载时执行一次声明，收到所订阅的事件时会在全新环境重新执行声明，再运行回调。不要把进度存在全局变量里。`drl.var` 和 `drl.set` 负责按文件隔离的整数变量，`drl.define` 和 `drl.run` 用于声明、执行剧情动作。`Math.random()` 在事件中使用可复现的脚本随机流，与战斗抽取分开保存。
 - 上下文是快照，`ctx.json` 为原始输入。十个事件、状态字段与指令范围见 [Lua 接口表](TideMod.md#事件与上下文)。`ctx.preview` 表示战术预演，预演在进度副本上结算。请让战斗计算保持一致，切勿在预演中记录外部奖励。普通读档保留招式预告、变量和随机流。
 - 同一事件先逐文件收集并检查命令，再统一执行。后一个文件能读到前一个文件选中的 `intent`，其他文件的金币和状态变化在事件结束后生效。在回调内 `drl.set` 立即同步该文件的 `ctx.vars`。语法错误、非法命令和超限会中断操作，错误页注明来源和事件，运行时异常还会在可定位时显示行号和列号。失败的操作不会写入自动档。
-- `.js` 须为 1 至 65,536 字节的 UTF-8 同步脚本。运行时使用 Jint 严格模式，不提供 DOM、文件、网络、.NET 互操作、动态编译、动态导入、生成器、异步函数和系统时间。执行约束包括 80,000 条语句、8 MiB 分配、48 层递归、65,536 项数组上限、500 ms 执行时限和 40 ms 正则时限。解析和建立环境也会有开销。这些限制不能替代来源审核。
+- `.js` 须为 1 至 65,536 字节的 UTF-8 源码。Jint 严格模式禁用文件、网络、.NET 互操作、动态编译、动态导入、生成器和系统时间。独立脚本同步执行，限 500 毫秒。同包声明 `nodeModules` 或 `electronPages` 后可以使用异步函数与 Promise，限 6.5 秒。DOM 运行在另行授权的页面里。其他约束包括 80,000 条语句、8 MiB 分配、48 层递归、65,536 项数组上限和 40 毫秒正则时限。这些限制不能替代来源审核。
 
 ## Windows DLL 插件
 
@@ -59,7 +59,7 @@ module.exports.onBattleEnd = ctx => {
 
 - 每次启动逐个确认相对路径和 SHA-256。**Y** 仅批准本次启动的这个文件，**Esc** 退出，回车不会批准。文件改变后需重启并重新确认。安全模式跳过所有外部包。
 - 导出包须保留程序旁的 `DragonRidge.PluginHost.exe`。源码模式从 `godot/.local/native` 读取该程序。需要 Windows x64、Visual Studio C++ x64 构建工具及 Windows SDK。先在源码的 `godot/` 下运行 `.\Tools\BuildPlugins.ps1`，再将 `Docs/ForgePlugin` 复制到 `Mods/ForgePlugin`，把 `.local/native/Forge.dll` 复制到其中的 `native/`。仅运行 JS 示例无需编译 DLL。
-- 每次加载或事件都在新的宿主进程里调用一次。单个 DLL 为 1 字节至 32 MiB。依赖库搜索限于 Windows 系统目录，示例静态链接 C 运行库。仅支持下方 C ABI 的 x64 DLL。`.node`、托管程序集和其他游戏的二进制插件需要自行适配。
+- 每次加载或事件都在新的宿主进程里调用一次。单个 DLL 为 1 字节至 32 MiB。依赖库搜索限于 Windows 系统目录，示例静态链接 C 运行库。仅支持下方 C ABI 的 x64 DLL。Electron `.node` 使用[另一套接口](Anvil.md)。托管程序集和其他游戏的二进制插件需要自行适配。
 - 在 [drl_plugin.h](ForgePlugin/native/drl_plugin.h) 中定义了导出声明。参数由宿主持有，仅在调用期间有效。`event`、`context` 是以 NUL 结尾的 UTF-8 字符串。`context` 是最多 128 KiB 的 JSON 对象。向 `out` 写 UTF-8 JSON，`capacity` 为 65,536 字节，返回实际字节数，不含结尾 NUL。负数表示失败。没有操作时写 `[]` 并返回 2。不要向标准输出或标准错误打印日志。
 - 宿主调用限时 3 秒。依赖缺失、导出名或输出长度不符、无效 JSON、非零退出码、标准错误输出和超时都会返回明确的错误。每次调用前重新校验 DLL，运行期间保持只读文件句柄。插件不应自行写存档或依赖进程全局状态。
 - C++ 导出使用 `extern "C"`。以下签名对应头文件宏 `DRL_PLUGIN_V1`，完整实现见 [Forge.c](ForgePlugin/native/Forge.c)。
@@ -118,5 +118,5 @@ __declspec(dllexport) int __cdecl drl_invoke_v1(
 2. Choose the bellows for a flying drake. Use Power Strike to hit both ranks. Pick the sword to free the sentry. Survive four frenzy turns and the curse ends on turn five. Pick the gears for a machine with shields, a pause and a countdown. Each victory has its own ending. Losing unlocks a fourth. Remove the pack and restart to return to the regular campaign.
 3. [forge.js](CinderMod/js/forge.js) uses synchronous JavaScript. List scripts under `jsScripts` relative to `js/`. The standalone FirstSpark example above awards three gold at the start and one per three wins. Register a global handler or use `drl.on`, `exports` or `module.exports`. Named functions registered by string receive JSON and then the context. Direct callbacks receive the context. The [event table](TideMod.md#事件与上下文) covers all ten events. Each invocation starts fresh. Save integer state through `drl.set`. A tactical forecast runs on a copy with `ctx.preview` set to true. Keep gameplay deterministic.
 4. For special bosses use [BossConfig](CinderMod/config/BossConfig.json) to choose `netharion`, `mordred` or authored moves and phases. `onBossPhase` fires on entry. `onBossTurn` can switch moves within that phase. Overflow can cross multiple thresholds in one hit. `collapse` is a fixed final decision. The sample demonstrates all three types.
-5. **Only install trusted code.** JavaScript has no DOM, unrestricted Node loader or CLR bindings. Approved [Electron addons](Anvil.md#english-guide) can expose package-local methods. Native DLLs have the current user’s full permissions, including access to files and the network. The helper process isolates crashes and timeouts. It provides no security sandbox. `ForgePlugin` is optional. The Windows release includes an inactive example. Review the [source](ForgePlugin/native/Forge.c) and [ABI](ForgePlugin/native/drl_plugin.h) before copying the entire pack to `Mods/ForgePlugin`. Verify the full SHA-256 fingerprint from a trusted source every launch. **Y** approves this file for this launch. **Esc** exits. Start `DragonRidge.exe -- --safe-mode` to disable all external packs and soundtracks.
+5. **Only install trusted code.** Standalone scripts have no DOM, unrestricted Node loader or CLR bindings. [Star Lantern](Lantern.md#english-guide) adds async callbacks, native object handles and optional Chromium pages. Approved [Electron addons](Anvil.md#english-guide) can expose package-local methods. Native DLLs have the current user’s full permissions, including access to files and the network. The helper process isolates crashes and timeouts. It provides no security sandbox. `ForgePlugin` is optional. The Windows release includes an inactive example. Review the [source](ForgePlugin/native/Forge.c) and [ABI](ForgePlugin/native/drl_plugin.h) before copying the entire pack to `Mods/ForgePlugin`. Verify the full SHA-256 fingerprint from a trusted source every launch. **Y** approves this file for this launch. **Esc** exits. Start `DragonRidge.exe -- --safe-mode` to disable all external packs and soundtracks.
 6. A Windows DLL plugin exports `drl_invoke_v1`. The `load` call returns declarations. Each subscribed event returns a JSON array of commands, up to 128 entries and 64 KiB per response. The UTF-8 context is capped at 128 KiB. Each call runs in a separate Windows x64 helper with a three-second deadline. Link dependencies statically or use Windows system libraries. Keep standard output and error free of messages. Use script variables and story flags for persistence. A new DLL fingerprint or edited script selects a different save set.

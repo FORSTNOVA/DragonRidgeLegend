@@ -36,6 +36,20 @@ public static partial class Mods
             string name=Path.GetFileName(sub);
             string directory=ExtensionFiles.Child(assets,name,true);
             if (name=="Art") ReadFolder(directory,"Art");
+            else if (name=="web" && pack.Resources is { } resources)
+            {
+                foreach (string item in Directory.EnumerateFileSystemEntries(directory).Order(StringComparer.Ordinal))
+                {
+                    string file=Path.GetFileName(item);
+                    if (file.EndsWith(".import",StringComparison.Ordinal)) continue;
+                    string image=ExtensionFiles.Child(directory,file);
+                    if (!file.EndsWith(".png",StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException($"Expected PNG for window asset: {image}.");
+                    var (w,h)=InspectPng(image);
+                    resources.AddImage("web/"+file,image);
+                    report.Add($"HTML    web/{file}    {w} × {h}");
+                }
+            }
             else if (name=="skillvfx")
             {
                 foreach (string item in Directory.GetFiles(directory).Order(StringComparer.Ordinal))
@@ -80,6 +94,11 @@ public static partial class Mods
                     throw new InvalidDataException($"Unknown art resource or atlas size {w} x {h} in {path}.");
                 register(target,pack.Name);
                 art[target]=path;
+                if (pack.Resources is { } pages)
+                {
+                    string relative=Path.GetRelativePath(assets,path).Replace('\\','/');
+                    pages.AddImage(relative,path);
+                }
                 report.Add($"图像    {kind}/{file}    {w} × {h}");
             }
         }

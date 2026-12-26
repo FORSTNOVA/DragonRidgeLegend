@@ -22,7 +22,7 @@ foreach ($name in @('Attribution.txt','Godot.txt','OFL-Sans.txt','OFL-Serif.txt'
 }
 Copy-Item -LiteralPath (Join-Path $nuget 'LICENSE.TXT') -Destination (Join-Path $licenses 'DotNet-License.txt')
 Copy-Item -LiteralPath (Join-Path $nuget 'THIRD-PARTY-NOTICES.TXT') -Destination (Join-Path $licenses 'DotNet-Notices.txt')
-foreach ($document in '试玩说明.txt','QuickStart.en.md','Extensions.md','StorySkills.md','TideMod.md','CinderMod.md','Anvil.md','Parity.md') {
+foreach ($document in '试玩说明.txt','QuickStart.en.md','Extensions.md','StorySkills.md','TideMod.md','CinderMod.md','Anvil.md','Lantern.md','Parity.md') {
     Copy-Item -LiteralPath (Join-Path $root "Docs\$document") -Destination $game
 }
 # Keep the tutorial next to the executable, outside the auto-loaded Mods folder.
@@ -32,10 +32,10 @@ foreach ($sample in 'mod.manifest.json','config\EnemyTemplateConfig.json') {
     Copy-Item -LiteralPath (Join-Path $root "Docs\ExampleMod\$sample") -Destination (Join-Path $example $sample)
 }
 $examples=@('OriginalMod','PatrolMod','BeaconMod','TideMod','CinderMod','ForgePlugin')
-if ($IncludeAddon) { $examples+='AnvilPlugin' }
+if ($IncludeAddon) { $examples+=@('AnvilPlugin','LanternMod') }
 foreach ($name in $examples) {
     $original = Join-Path $root "Docs\$name"
-    foreach ($file in Get-ChildItem -LiteralPath $original -File -Recurse | Where-Object { $_.Extension -in '.json','.lua','.js','.h','.c','.cpp' }) {
+    foreach ($file in Get-ChildItem -LiteralPath $original -File -Recurse | Where-Object { $_.Extension -in '.json','.lua','.js','.h','.c','.cpp','.html' }) {
         $target = Join-Path (Join-Path $game $name) $file.FullName.Substring($original.Length + 1)
         [System.IO.Directory]::CreateDirectory((Split-Path -Parent $target)) | Out-Null
         Copy-Item -LiteralPath $file.FullName -Destination $target
@@ -45,6 +45,7 @@ Copy-Item -LiteralPath (Join-Path $root '.local\native\DragonRidge.PluginHost.ex
 Copy-Item -LiteralPath (Join-Path $root '.local\native\Forge.dll') -Destination (Join-Path $game 'ForgePlugin\native')
 if ($IncludeAddon) {
     Copy-Item -LiteralPath (Join-Path $root '.local\native\Anvil.node') -Destination (Join-Path $game 'AnvilPlugin\native')
+    Copy-Item -LiteralPath (Join-Path $root '.local\native\Lens.node') -Destination (Join-Path $game 'LanternMod\native')
 }
 Copy-Item -LiteralPath (Join-Path $root 'Tools\ExportWebSave.js') -Destination $game
 # Earlier Godot recordings are an opt-in overlay, not a second copy in the PCK.
@@ -53,7 +54,7 @@ $effects = Join-Path $game 'ShortSounds'
 foreach ($file in 'manifest.json','Click.wav','Cut.wav','Impact.wav','Treasure.wav') {
     Copy-Item -LiteralPath (Join-Path $root "Sound\$file") -Destination $effects
 }
-$inputs = @('DragonRidge.exe','DragonRidge.PluginHost.exe','DragonRidge.pck','data_DragonRidge_windows_x86_64','Licenses','试玩说明.txt','QuickStart.en.md','Extensions.md','StorySkills.md','TideMod.md','CinderMod.md','Anvil.md','Parity.md','ExampleMod','ExportWebSave.js','ShortSounds') + $examples
+$inputs = @('DragonRidge.exe','DragonRidge.PluginHost.exe','DragonRidge.pck','data_DragonRidge_windows_x86_64','Licenses','试玩说明.txt','QuickStart.en.md','Extensions.md','StorySkills.md','TideMod.md','CinderMod.md','Anvil.md','Lantern.md','Parity.md','ExampleMod','ExportWebSave.js','ShortSounds') + $examples
 $inputs = $inputs |
     ForEach-Object { (Resolve-Path -LiteralPath (Join-Path $game $_)).Path }
 $zip = Join-Path $root 'Docs\DragonRidge-Win64.zip'
