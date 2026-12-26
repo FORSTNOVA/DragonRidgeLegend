@@ -58,7 +58,7 @@ internal sealed class LuaMachine
                 if (status==LuaStatus.OK) return;
                 string detail=lua.Type(-1)==LuaType.String ? lua.ToString(-1,false) : status.ToString();
                 if (detail.Length>640) detail=detail[..640]+"…";
-                throw new InvalidDataException($"Lua {file} / {hook} ({status}): {detail}");
+                throw new ScriptFault($"Lua {file} / {hook} ({status}): {detail}");
             }
             Check(lua.LoadBuffer(Host,"@drl","t"));
             lua.PushString(source);

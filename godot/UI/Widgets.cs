@@ -21,6 +21,26 @@ public partial class Main
         return child;
     }
 
+    private void ScrollableText(string name, string text, float x, float y, float width, float height, int size, bool follow)
+    {
+        var label = Put(_page, new RichTextLabel
+        {
+            Name = name,
+            BbcodeEnabled = false,
+            Text = text,
+            FitContent = false,
+            ClipContents = true,
+            SelectionEnabled = true,
+            ScrollActive = true,
+            ScrollFollowing = follow,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        }, x, y, width, height);
+        label.MouseFilter = MouseFilterEnum.Stop;
+        label.AddThemeFontOverride("normal_font", _sans);
+        label.AddThemeFontSizeOverride("normal_font_size", size);
+        label.AddThemeColorOverride("default_color", Cream);
+    }
+
     private static Control Surface(Control owner, float x, float y, float w, float h) =>
         Put(owner, new Control(), x, y, w, h);
 

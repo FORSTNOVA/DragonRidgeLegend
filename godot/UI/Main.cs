@@ -148,7 +148,8 @@ public partial class Main : Control
         Box(147, 123, 1146, 566, .97f, true);
         Center("无法载入配置", 200, 159, 1040, 65, 37, Coral, true);
         Line(218, 244, 1004);
-        Type(error.Message, 222, 272, 996, 150, 19, Cream, wrap:true);
+        string message = error is ScriptFault ? error.Message : Localize(error.Message);
+        ScrollableText("Diagnostic", message, 222, 272, 996, 150, 19, follow: false);
         Type("请检查上述文件后重新启动。启动参数 -- --safe-mode 可明确停用外部模组和音轨。",
             222, 452, 996, 78, 20, Amber, wrap:true);
         Btn("Exit", "退出游戏", 575, 567, 290, 64, QuitGame, true, 22, true, Key.Escape, Key.Enter);

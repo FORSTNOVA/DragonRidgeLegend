@@ -109,6 +109,11 @@ static class ScriptCases
             mod.Write("lua/a.lua",code);
             mod.Reject(error,check);
         }
+        mod.Write("mod.manifest.json","""{"files":["LocalText_en.json"],"luaScripts":["a.lua"]}""");
+        mod.Table("LocalText_en","""{"game_title":{"en":"Bell Trial"}}""");
+        mod.Write("lua/a.lua","function onBossTurn(c) if");
+        mod.Reject("unexpected symbol",check);
+        mod.Write("mod.manifest.json",manifest);
         var safe=Mods.Load(mod.Root,File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"Chapter.json")),
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"Bindings.json")),true);
         check(safe.Variant=="" && safe.Chapter.Extra.Scripts.Length==0,"safe mode never loads the broken mod");

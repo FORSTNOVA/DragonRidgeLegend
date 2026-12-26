@@ -261,7 +261,7 @@ public static partial class Mods
         string json = data.ToJsonString();
         string variant = SaveNamespace(data,targets,map,baseline,slotTitles);
         try { return new(Chapter.Read(json), variant, art, clips, report); }
-        catch (InvalidDataException error)
+        catch (InvalidDataException error) when (entries.Count>0)
         {
             var files = entries.Values.Select(e => e.File).Distinct();
             throw new InvalidDataException($"{error.Message} Check {string.Join(", ", files)}",error);

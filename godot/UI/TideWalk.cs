@@ -53,7 +53,15 @@ public partial class Main
         {
             var previous=File.ReadAllBytes(_mainSave);
             await Press("Guard","ScriptProblem");
+            var detail=_page.GetNode<RichTextLabel>("Diagnostic");
+            var scroll=detail.GetVScrollBar();
+            Require(detail.SelectionEnabled && detail.GetParsedText().Contains("second tide test fault [b]literal[/b]") &&
+                detail.GetParsedText().EndsWith("detail 18") && scroll.MaxValue>scroll.Page && scroll.Value==0 &&
+                detail.Position.Y+detail.Size.Y<454,"long script diagnostic must be readable above the restart instructions");
             await Capture("TideScriptError");
+            scroll.Value=scroll.MaxValue;
+            await Frame();
+            Require(scroll.Value>0 && scroll.Value+scroll.Page>=scroll.MaxValue-1,"the last line must be reachable");
             Autosave(3600);
             Require(_buttons.Count==1 && _buttons.ContainsKey("Exit") && previous.SequenceEqual(File.ReadAllBytes(_mainSave)),
                 "failed turn must not reach the autosave");

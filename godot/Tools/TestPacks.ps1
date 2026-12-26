@@ -184,7 +184,11 @@ Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $sample) 'TideMod') -Desti
 @'
 
 drl.on("onBossTurn",function(ctx)
-    if ctx.phaseTurn == 2 then error("second tide test fault") end
+    if ctx.phaseTurn == 2 then
+        local lines = {"second tide test fault [b]literal[/b]"}
+        for i = 1,18 do lines[#lines+1] = "detail " .. i end
+        error(table.concat(lines,"\n"))
+    end
 end)
 '@ | Add-Content -LiteralPath (Join-Path $mods 'TideMod/lua/bell.lua') -Encoding UTF8
 Test-OriginalDataPack $fault 'tide-fault' 'DRL_SCRIPT_FAULT_PASS' -English

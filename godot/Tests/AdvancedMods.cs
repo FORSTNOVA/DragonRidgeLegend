@@ -19,8 +19,9 @@ sealed class TestMod(string path)
     public void Reject(string needle, Action<bool,string> check)
     {
         try { Load(); }
-        catch (InvalidDataException e)
+        catch (Exception e) when (e is InvalidDataException or ScriptFault)
         {
+            if (e is ScriptFault) check(e.Message.Contains(".lua / load") && !e.Message.Contains(" Check "),e.Message);
             check(e.Message.Contains(needle,StringComparison.OrdinalIgnoreCase),e.Message);
             return;
         }

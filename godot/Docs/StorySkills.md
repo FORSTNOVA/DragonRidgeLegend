@@ -154,7 +154,7 @@
 - 被动技 `passive` 使用 `effect`、`value`。支持额外防御 `defendExtraDef`、闪避 `dodgeBonus`、击杀恢复 `healOnKill`、开场盾 `combatShield`、连击暴击 `comboCritBoost`、免死 `deathSave`。
 - 目标有 `self`、`melee`、`ranged`、`magic`、`pierce`、`aoe`。单体攻击受前排保护影响，远程和魔法打后排为七成，贯穿为八成。群攻对各目标分别结算。自身技能不能包含对敌步骤。
 - 可以引用原版效果，或使用 `damage`、`conditional_damage`、`damage_with_debuff`、`armor_break`、`legend_strike`、`vital_strike`、`buff_with_heal`、`dragon_awakening`、`rally`。用 `type: "sequence"` 编排新逻辑。原有主动战技也能将 `effectKey` 指向组合效果。
-- 组合按顺序执行 1 至 16 步。每步可加 `chance`（0 至 1）和一条 `when`。状态、生命与能量按执行当时的数值判断。随机结果会随存档复现。输入仅接受下表约定的指令，模组不能执行外部代码。
+- 组合按顺序执行 1 至 16 步。每步可加 `chance`（0 至 1）和一条 `when`。状态、生命与能量按执行当时的数值判断。随机结果会随存档复现。`sequence` 仅接受下表列出的指令。要对战斗事件作出响应，请在清单中单独[注册 Lua 脚本](TideMod.md#lua-54)。
 
 | `op` | 参数 |
 | --- | --- |

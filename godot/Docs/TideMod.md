@@ -12,7 +12,7 @@
 4. 选择承诺后击败守钟人，可选择送铜钟回海或留下守望。没有许诺只能留下。战败有独立的第三个结局。画廊、回看和新周目可用。重复回看不会再次发放奖励。
 5. 退出后移出 `Mods/TideMod` 即可恢复原主线。不同主线、脚本与规则组合各自保存进度。需要临时停用全部外部包时，在程序目录执行 `.\DragonRidge.exe -- --safe-mode`。
 
-只启用可信的模组。0.10 起会执行清单指定的 Lua 文本。无须安装系统 Lua。清单、脚本或数据加载失败时会显示错误。执行期间脚本报错，当前操作停止，错误页给出模组、事件和原因。请修正后重启或使用安全模式。游戏不会把失败的回合写入自动存档。
+只启用可信的模组。0.10 起会执行清单指定的 Lua 文本。无须安装系统 Lua。清单、脚本或数据加载失败时会显示错误。执行期间脚本报错，当前操作停止，错误页给出模组、事件和原因。可以滚动查看详情，选中错误文字后复制。请修正后重启或使用安全模式。游戏不会把失败的回合写入自动存档。
 
 ## 自定义主线
 
@@ -135,6 +135,6 @@ To return to the built-in story, close the game, move the mod out of `Mods` and 
 
 - Declare one campaign in [the manifest](TideMod/mod.manifest.json). `mainStory` names an unconditional, non-repeating `game_start` row in your package. Complete rows can reuse original story IDs. See the [opening](TideMod/config/Story_Prophecy.json) for a world-event wait and the [forest](TideMod/config/Story_Forest.json) for the battle, choice and endings. An `end` can link to another story. An `ending` records one of up to six conclusions. Quest links are visible in the journal.
 - List UTF-8 text files under `luaScripts` relative to `lua/`. See [bell.lua](TideMod/lua/bell.lua). Declare `drl.var` and `drl.define` at the top level, use `drl.set` and `drl.run` inside callbacks. The example above grants three gold on a new run, then one gold per three wins. Named handlers take a JSON string followed by the context table. Functions registered directly receive the table. The event and field tables above use the actual API names.
-- Each event gets a fresh Lua state. Persist integers in `ctx.vars` through `drl.set` and share story flags through actions. The script random stream is saved separately. Scripts are limited to 32 files, 64 KiB each, 4 MiB per Lua state, 100,000 VM instructions and 128 operations per call. Only the listed libraries are exposed. Use trusted sources. A script fault stops play before autosave.
+- Each event gets a fresh Lua state. Persist integers in `ctx.vars` through `drl.set` and share story flags through actions. The script random stream is saved separately. Scripts are limited to 32 files, 64 KiB each, 4 MiB per Lua state, 100,000 VM instructions and 128 operations per call. Only the listed libraries are exposed. Use trusted sources. A script fault stops play before autosave. Scroll through the diagnostic or select the text to copy it.
 - [BossConfig](TideMod/config/BossConfig.json) and Lua also work without a campaign override. Use a solo boss from `EnemyTemplateConfig` or `EnemyConfig`. Give it 1–6 phases with distinct descending HP thresholds starting at 100%, and 1–16 moves. The move order cycles. `onBossTurn` may select any move in the current phase’s order. A phase transition stops retaliation, resets the guard line and caps damage at the threshold. At most three guards can fight at a time. The preview is saved with the battle.
 - To run only these tests from the source project after setting up Godot .NET, use `dotnet run --project Tests/Forest.Tests.csproj -- --scripts`. Run `.\Tools\TestPacks.ps1` after building the editor project for bilingual viewport tests, including an intentional script failure that checks the previous save byte for byte.

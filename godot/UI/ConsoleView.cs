@@ -16,20 +16,7 @@ public partial class Main
 
         // 左上：可选择、可滚动、非 BBCode 的日志输出区
         Box(142, 134, 812, 514, .92f, true);
-        var log = Put(_page, new RichTextLabel
-        {
-            Name = "Transcript",
-            BbcodeEnabled = false,
-            Text = Localize(transcript),
-            SelectionEnabled = true,
-            ScrollActive = true,
-            ScrollFollowing = true,
-            AutowrapMode = TextServer.AutowrapMode.WordSmart
-        }, 158, 148, 780, 486);
-        log.MouseFilter = MouseFilterEnum.Stop;
-        log.AddThemeFontOverride("normal_font", _sans);
-        log.AddThemeFontSizeOverride("normal_font_size", 18);
-        log.AddThemeColorOverride("default_color", Cream);
+        ScrollableText("Transcript", Localize(transcript), 158, 148, 780, 486, 18, follow: true);
 
         // 右侧：常用指令速查
         Box(974, 134, 324, 514, .84f);

@@ -43,7 +43,7 @@ internal sealed class LuaModule(LuaSource file)
                 default: throw new InvalidDataException($"Unexpected Lua registration {entry.Op} in {Id}.");
             }
         }
-        if (Hooks.Count==0) throw new InvalidDataException($"No Lua event handlers registered in {Id}.");
+        if (Hooks.Count==0) throw new ScriptFault($"Lua {Id} / load: No Lua event handlers registered.");
     }
 
     internal List<LuaMachine.Entry> Call(string hook,Dictionary<string,object> context)
@@ -67,7 +67,7 @@ public sealed partial record Chapter
             try { script.Load(); }
             catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
             {
-                throw new InvalidDataException($"Cannot start Lua 5.4 for {file.Id}: {error.Message}",error);
+                throw new ScriptFault($"Lua {file.Id} / load: Cannot start Lua 5.4. {error.Message}",error);
             }
             foreach (var (name,text) in script.Actions) BindActions(text,script.Id+" / "+name);
             foreach (var name in script.Variables.Keys) Variables.Add(script.Slot(name));
@@ -80,7 +80,8 @@ public sealed partial record Chapter
     }
 }
 
-// Script faults stop the current command before the UI can commit its result.
+// A Lua fault identifies the script and event even when other tables are loaded.
+// At runtime it stops the current command before the UI can commit its result.
 public sealed class ScriptFault(string message,Exception? cause=null) : IOException(message,cause);
 
 public sealed partial class Adventure

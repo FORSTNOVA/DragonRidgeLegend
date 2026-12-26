@@ -110,7 +110,7 @@ public partial class Main
         Box(147, 116, 1146, 578, .97f, true);
         Center("模组脚本出错", 200, 152, 1040, 64, 37, Coral, true);
         Line(218, 236, 1004);
-        Type(error.Message, 222, 262, 996, 168, 19, Cream, wrap: true, literal: true);
+        ScrollableText("Diagnostic", error.Message, 222, 262, 996, 168, 19, follow: false);
         Type("本次操作未写入存档。请检查上述脚本后重新启动，或使用 -- --safe-mode 停用外部模组。",
             222, 454, 996, 84, 20, Amber, wrap: true);
         Btn("Exit", "退出游戏", 575, 572, 290, 64, QuitGame, true, 22, true, Key.Escape, Key.Enter);
