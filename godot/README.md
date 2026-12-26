@@ -149,7 +149,7 @@ $ts = Resolve-Path '..\node_modules\@rolldown\binding-win32-x64-msvc\rolldown-bi
 dotnet run --project Tests\Forest.Tests.csproj -- --original-addons $electron $css.Path $ts.Path
 ```
 
-此项先验证 Lightning CSS 1.33.0 的字节传输，再将 Rolldown 1.2.19 的同步 TypeScript 转换加入同一开局事件。测试使用两份未改写的 `.node`。
+此项先验证 Lightning CSS 1.33.0 的字节传输，再将 Rolldown 1.2.19 的同步 TypeScript 转换加入同一开局事件。还会通过原生 `BindingMagicString` 读写属性、验证只读限制、链式追加和克隆，在同一会话读档后调用异步 `transform`。测试使用两份未改写的 `.node`。
 
 ## 接着玩
 

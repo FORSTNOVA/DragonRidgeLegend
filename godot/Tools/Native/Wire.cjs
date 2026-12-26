@@ -39,15 +39,30 @@ const wire = (() => {
         return v;
     }
 
-    function methods(value) {
-        const result = new Set();
-        for (let proto = value; proto && proto !== Object.prototype && proto !== Function.prototype; proto = Object.getPrototypeOf(proto)) {
+    // Inspect descriptors without invoking getters. Data-only JSON objects
+    // still travel by value. A native accessor must run on its original owner.
+    function members(value) {
+        const base=Object.getPrototypeOf(value);
+        let instance=base!==null && base!==Object.prototype;
+        const methods=new Set(), properties=new Map();
+        for (let proto=value; proto && proto!==Object.prototype && proto!==Function.prototype; proto=Object.getPrototypeOf(proto)) {
             for (const key of Object.getOwnPropertyNames(proto)) {
-                if (!keys.has(key) && typeof Object.getOwnPropertyDescriptor(proto,key).value === 'function')
-                    result.add(key);
+                if (keys.has(key) || methods.has(key) || properties.has(key)) continue;
+                const desc=Object.getOwnPropertyDescriptor(proto,key);
+                if (typeof desc.value==='function') {
+                    methods.add(key);
+                    continue;
+                }
+                const data=Object.hasOwn(desc,'value');
+                if (!data) instance=true;
+                properties.set(key,{
+                    read:data || typeof desc.get==='function',
+                    write:data ? desc.writable : typeof desc.set==='function',
+                    enumerable:desc.enumerable
+                });
             }
         }
-        return result;
+        return instance || methods.size ? {methods,properties} : null;
     }
 
     function describe(api) {
@@ -73,7 +88,8 @@ const wire = (() => {
             ids.set(value,id);
         }
         const id = ids.get(value);
-        return {$drlHandle:id, methods:[...reference(id).members]};
+        const layout=reference(id).members;
+        return {$drlHandle:id,methods:[...layout.methods],properties:[...layout.properties]};
     }
 
     function encode(result, stateful, hook = false) {
@@ -85,9 +101,8 @@ const wire = (() => {
                 typeof value === 'number' && !Number.isFinite(value) || value && typeof value.then === 'function')
                 throw new TypeError('Expected JSON data from the addon');
             if (stateful && value && typeof value === 'object' && !Array.isArray(value)) {
-                const members = methods(value);
-                if (members.size || Object.getPrototypeOf(value) && Object.getPrototypeOf(value) !== Object.prototype)
-                    return handle(value,members);
+                const layout=members(value);
+                if (layout) return handle(value,layout);
             }
             return value;
         });
@@ -133,6 +148,13 @@ const wire = (() => {
         return value===undefined ? ['resolve'] : ['resolve',value];
     }
 
+    function returned(out,concurrent) {
+        if (!out || typeof out.then!=='function')
+            return out===undefined ? ['return'] : ['return',out];
+        const task=settle(out);
+        return concurrent ? begin(task) : task;
+    }
+
     async function invoke(api,message,stateful,concurrent=false) {
         const {op,receiver,name,args} = message;
         // An aborted event's completions must never run in the next realm.
@@ -171,8 +193,15 @@ const wire = (() => {
         let owner=api,fn;
         if (receiver) {
             const entry=reference(receiver);
-            if (!entry.members.has(name)) throw new TypeError('Unknown object method '+name);
             owner=entry.value;
+            if (op==='read' || op==='write') {
+                const field=entry.members.properties.get(name);
+                if (!field || !field[op]) throw new TypeError('Cannot '+op+' object property '+name);
+                if (op==='read') return returned(owner[name],concurrent);
+                owner[name]=args[0];
+                return true;
+            }
+            if (!entry.members.methods.has(name)) throw new TypeError('Unknown object method '+name);
             fn=owner[name];
         } else if (name==='') fn=api;
         else {
@@ -189,13 +218,7 @@ const wire = (() => {
                 const task=callback(fn,owner,args);
                 return concurrent ? begin(task) : task;
             }
-            case 'call': {
-                const out=Reflect.apply(fn,owner,args);
-                if (!out || typeof out.then!=='function')
-                    return out===undefined ? ['return'] : ['return',out];
-                const task=settle(out);
-                return concurrent ? begin(task) : task;
-            }
+            case 'call': return returned(Reflect.apply(fn,owner,args),concurrent);
             default: throw new TypeError('Unknown object operation '+op);
         }
     }

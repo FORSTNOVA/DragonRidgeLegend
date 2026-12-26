@@ -200,7 +200,7 @@ static class AddonCases
     public static void OriginalAddons(string path,string electron,string binary,string typescript,Action<bool,string> check)
     {
         var mod=new TestMod(path+".css");
-        var session=new NativeSession(Path.Combine(mod.Root,"unused.exe")) { ElectronPath=electron };
+        using var session=new NativeSession(Path.Combine(mod.Root,"unused.exe")) { ElectronPath=electron };
         var library=Install(mod,Path.GetDirectoryName(binary)!,Path.GetFileName(binary),"style.node");
         mod.Write("mod.manifest.json","""{"jsScripts":["css.js"],"nodeModules":{"css":"style.node"}}""");
         mod.Write("js/css.js","""
@@ -239,5 +239,58 @@ static class AddonCases
         check(both.Variant!=pack.Variant && Adventure.Begin(both.Chapter,7).S.Gold==game.S.Gold+7,
             "CSS and Rolldown rewards share one event");
         Console.WriteLine("PASS unmodified Rolldown transformSync, TypeScript and CSS in one package");
+
+        mod.Write("mod.manifest.json","""
+            {"jsScripts":["objects.js"],"nodeModules":{"ts":{"file":"compiler.node","session":true}}}
+            """);
+        mod.Write("js/objects.js","""
+            const ts=require("ts");
+            async function onGameStart(){
+                const text="const reward: number = 11;";
+                const source=new ts.BindingMagicString(text);
+                if (source.original!==text || source.offset!==0) throw Error("property read");
+                source.offset=2;
+                if (source.offset!==2) throw Error("property write");
+                source.offset=0;
+                if (source.append("\nconst more: number = 5;")!==source) throw Error("chain identity");
+                const copy=source.clone();
+                if (copy===source || copy.toString()!==source.toString()) throw Error("clone identity");
+                ts.$keep("source",copy);
+                ts.$release(source);
+                const pending=ts.transform("lamp.ts",copy.toString(),{});
+                if (!(pending instanceof Promise)) throw Error("missing native Promise");
+                const output=await pending.then(result=>result.code);
+                if (output.trim()!=="const reward = 11;\nconst more = 5;") throw Error("incorrect TypeScript");
+                drl.gold(parseInt(output.split("=")[1],10));
+            }
+            async function onItemBuy(){
+                const source=ts.$get("source");
+                if (source!==ts.$get("source")) throw Error("changed handle");
+                const {code}=await ts.transform("shop.ts",source.toString(),{});
+                drl.gold(parseInt(code.split("=")[2],10));
+                ts.$release(source);
+                if (ts.$has("source")) throw Error("not released");
+            }
+            """);
+        var stateful=mod.Load(session);
+        var run=Adventure.Begin(stateful.Chapter,8);
+        check(run.S.Gold==stateful.Chapter.Hero.Gold+11,"actual async transform and native accessors");
+        run.ReadPage(true);
+        run.Save(path);
+        var loaded=Adventure.Load(stateful.Chapter,path);
+        loaded.S.Gold=100+loaded.PotionPrice;
+        loaded.S.Potions=0;
+        loaded.Do(Errand.Shop);
+        check(loaded.S.Gold==105,"reused native clone after same-session save and reload");
+        mod.Write("js/objects.js","""
+            function onGameStart(){
+                const ts=require("ts");
+                const source=new ts.BindingMagicString("input");
+                source.original="overwrite";
+            }
+            """);
+        var readOnly=mod.Load(session);
+        Fails<ScriptFault>(()=>Adventure.Begin(readOnly.Chapter,7),"original",check);
+        Console.WriteLine("PASS unmodified Rolldown async transform, BindingMagicString properties, clone, chain and release");
     }
 }

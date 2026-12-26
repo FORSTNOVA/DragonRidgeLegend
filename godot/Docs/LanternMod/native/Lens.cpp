@@ -155,10 +155,11 @@ static napi_value reward(napi_env env,napi_callback_info info) { return queue(en
 NAPI_MODULE_INIT() {
     const napi_property_descriptor methods[]={
         {"read",nullptr,read,nullptr,nullptr,nullptr,napi_default,nullptr},
-        {"record",nullptr,record,nullptr,nullptr,nullptr,napi_default,nullptr}
+        {"record",nullptr,record,nullptr,nullptr,nullptr,napi_default,nullptr},
+        {"light",nullptr,nullptr,read,record,nullptr,napi_enumerable,nullptr}
     };
     napi_value ctor;
-    CHECK(napi_define_class(env,"Lens",NAPI_AUTO_LENGTH,create,nullptr,2,methods,&ctor));
+    CHECK(napi_define_class(env,"Lens",NAPI_AUTO_LENGTH,create,nullptr,3,methods,&ctor));
     CHECK(napi_set_named_property(env,exports,"Lens",ctor));
     const napi_property_descriptor functions[]={
         {"charge",nullptr,charge,nullptr,nullptr,nullptr,napi_default,nullptr},

@@ -381,7 +381,8 @@ static class LanternCases
                 api.charge(4,(err,value)=>{
                     if (err) throw err;
                     if (!returned) throw Error("synchronous callback");
-                    lens.record(value);
+                    lens.light=value;
+                    if (lens.light!==value || lens.read()!==value) throw Error("native accessor");
                     drl.gold(api.readLens(lens));
                 });
                 returned=true;
@@ -390,7 +391,7 @@ static class LanternCases
             function onItemBuy() {
                 const lens=api.$get("crown");
                 if (lens !== api.$get("crown")) throw Error("identity changed");
-                drl.gold(lens.read());
+                drl.gold(lens.light);
                 api.$release(lens);
                 if (api.$has("crown")) throw Error("stale label");
             }

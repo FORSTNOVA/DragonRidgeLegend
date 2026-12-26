@@ -49,7 +49,7 @@ const optics = require("optics");
 function onGameStart(ctx) {
     if (ctx.preview) return;
     const lens = new optics.Lens();
-    lens.record(8);
+    lens.light = 8;
     optics.$keep("prism", lens);
     drl.gold(optics.readLens(lens));
 }
@@ -61,7 +61,7 @@ function onItemBuy(ctx) {
 }
 ```
 
-- 对象保留在它所属的扩展进程。构造器、实例方法、将对象传回同一扩展和同一事件内的引用相等性均可用。不能把对象交给别的库、别的包或另一进程，也不能伪造 `$drlHandle`、`$drlBytes`。
+- 对象保留在它所属的扩展进程。构造器、实例方法、原生属性读写、将对象传回同一扩展和同一事件内的引用相等性均可用。读取或赋值在原对象上调用 getter 或 setter，只有 getter 的属性只读。不能把对象交给别的库、别的包或另一进程，也不能伪造 `$drlHandle`、`$drlBytes`。
 - 每次事件重建 JS 环境。`$keep` 为对象起名，`$has` 查询，`$get` 在另一次事件取回，`$release` 解除引用和该对象的全部名字，释放窗口时会销毁窗口。名字长度为 1 至 64，首位英文字母，之后还可用数字、下划线和连字符。重复起名、读取已释放对象会报错。
 - 句柄有效期是当前宿主会话，不随存档保存。读入其他槽位时，仍在运行的对象可能带着上一局的值。要持久化数据，用 `drl.var` 和 `drl.set` 保存整数，恢复时根据 `ctx.vars` 重建或同步对象。[星灯脚本](LanternMod/js/lantern.js)有实际用法。`ctx.preview` 为真时不可访问有状态的库和窗口。
 - 文件内容、库名、回调声明以及会话模式都会参与脚本存档标识。未修改的已有包仍用原槽位。`session` 中的对象无法在进程退出后恢复，宿主崩溃时须重新启动游戏并确认文件。
@@ -127,7 +127,7 @@ Start a Journey with those two packs. Expect **38 gold**. Choose the bellows and
 
 **Native modules.** The first manifest above opts a direct hook into `done(error, commands)`. Other hooks can return a command array or a Promise. In the [library example](LanternMod/js/lantern.js), `optics.charge(4, done)` accepts an error-first callback, and `optics.charge(4)` returns a Promise. Wrap synchronous methods with `optics.$async` when needed. The game waits for completion at the event boundary. Use single-shot callbacks. A callback cannot wait for another turn. A failed event preserves the last saved game. External side effects cannot be undone.
 
-**Object identity.** A string library entry uses a new process for each call. With `session: true`, use `new optics.Lens()`, pass objects back to the same module and call their methods. Use `$keep`, `$has`, `$get` and `$release` to share an object across event invocations. Keep numbers in `ctx.vars` via `drl.set` and restore objects after relaunch. Skip stateful calls during `ctx.preview`. A session holds up to 64 objects and 64 labels.
+**Object identity.** A string library entry uses a new process for each call. With `session: true`, use `new optics.Lens()`, access native properties, call methods and pass objects back to the same module. Use `$keep`, `$has`, `$get` and `$release` to share an object across event invocations. Keep numbers in `ctx.vars` via `drl.set` and restore objects after relaunch. Skip stateful calls during `ctx.preview`. A session holds up to 64 objects and 64 labels.
 
 **Browser integration.** Declare `electronPages` and `jsScripts` together. `require("electron")` provides local `BrowserWindow` instances with `loadFile`, `webContents.executeJavaScript`, basic window controls and a `document` interface. Put actual event listeners, canvas code and timers inside the HTML. The renderer exposes the eight read and sizing methods listed above. Only data from this mod and the 39 original configuration tables are available. PNG assets are data URLs. There is no general IPC, user filesystem, save editing or Node access in the page. Use trusted offline content only.
 

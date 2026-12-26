@@ -224,7 +224,14 @@ internal sealed class JavaScriptMachine
                         const object=Object.create(null);
                         refs.set(object,{key,alias});
                         for (const method of v.methods) object[method]=wrap(method,key);
-                        if (!spec.page) Object.defineProperty(object,"$async",{value:deferred(object,v.methods)});
+                        for (const [name,field] of v.properties) {
+                            const descriptor={enumerable:field.enumerable};
+                            if (field.read) descriptor.get=()=>valueOf(name,send("read",key,name,[]));
+                            if (field.write) descriptor.set=value=>send("write",key,name,[value]);
+                            Object.defineProperty(object,name,descriptor);
+                        }
+                        if (!spec.page && !own(object,"$async"))
+                            Object.defineProperty(object,"$async",{value:deferred(object,v.methods)});
                         if (spec.page) {
                             const load=object.loadFile, run=object.executeJavaScript, dom=object.accessDocument;
                             delete object.executeJavaScript;

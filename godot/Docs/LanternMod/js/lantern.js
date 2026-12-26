@@ -53,6 +53,6 @@ async function onBossTurn(ctx) {
     if (ctx.preview) return;
     const prism = lens();
     // A save can be resumed with a new host or with another slot's old reading.
-    if (prism.read() !== ctx.vars.charge) prism.record(ctx.vars.charge);
+    if (prism.light !== ctx.vars.charge) prism.light = ctx.vars.charge;
     await display(ctx.phase, ctx.round, optics.readLens(prism), ctx.vars.welcome);
 }
