@@ -101,6 +101,7 @@ internal sealed class NativePlugin(string root,PluginIdentity identity,string? i
         (persistent ? "session:" : "") + (callbacks.Length==0 ? "" : string.Join(',',callbacks)+":") + identity.Sha256;
     private NativeSession _owner=null!;
     private SessionWorker? _worker;
+    internal SessionWorker Worker => _worker!;
     private NativePlugin[] _pages=[];
     private string _host=null!;
     private const int MaxReply=65536;

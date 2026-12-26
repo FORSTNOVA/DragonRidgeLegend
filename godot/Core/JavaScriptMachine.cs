@@ -82,14 +82,35 @@ internal sealed class JavaScriptMachine
                 if (++calls>32) throw new InvalidDataException("More than 32 bridge operations in one script event.");
                 return _imports[alias].Plugin.Call(method,payload);
             }
+            var pending=new Dictionary<string,(SessionWorker Worker,string Source)>();
+            void Track(string alias,string method,string ticket)
+            {
+                var plugin=_imports[alias].Plugin;
+                pending.Add(ticket,(plugin.Worker,$"{plugin.Identity.Id} / {method}"));
+            }
             var finish=engine.Invoke(setup,new object[]{hook,json,JsonSerializer.Serialize(ScriptEntry.Events),
-                _exports,(Func<string,string,string,string>)Call});
+                _exports,(Func<string,string,string,string>)Call,(Action<string,string,string>)Track});
             engine.Execute(_script);
-            engine.Invoke(finish,false).UnwrapIfPromise(TimeSpan.FromMilliseconds(250));
+            engine.Invoke(finish,"start");
+            if (_imports.Count!=0)
+            {
+                // Drain all runnable jobs before waiting on native I/O. Resuming
+                // a later callback can be what releases an earlier request.
+                engine.Advanced.ProcessTasks();
+                while (pending.Count!=0)
+                {
+                    engine.Invoke(finish,"checkpoint");
+                    string ticket=SessionWorker.Next(pending);
+                    pending.Remove(ticket);
+                    engine.Invoke(finish,ticket);
+                    engine.Advanced.ProcessTasks();
+                }
+                engine.Invoke(finish,"settle").UnwrapIfPromise(TimeSpan.FromMilliseconds(250));
+            }
             if (rejected.Count>0)
                 throw new InvalidDataException("Unhandled promise rejection: "+rejected.Values.First().Value);
             // Include commands emitted by continuations drained by Jint.
-            string result=engine.Invoke(finish,true).AsString();
+            string result=engine.Invoke(finish,"snapshot").AsString();
             return ScriptEntry.Decode(Encoding.UTF8.GetBytes(result));
         }
         catch (Exception error) when (error is JintException or TimeoutException or Jint.Runtime.PromiseRejectedException)
@@ -106,7 +127,7 @@ internal sealed class JavaScriptMachine
     }
 
     private const string Host="""
-        ((event, json, names, libraries, invoke) => {
+        ((event, json, names, libraries, invoke, track) => {
             const ctx=JSON.parse(json), allowed=JSON.parse(names), handlers=[], commands=[];
             const actions=new Set(), vars=new Set(), exports=Object.create(null), module={exports};
             const stringify=JSON.stringify, integer=Number.isInteger;
@@ -193,7 +214,15 @@ internal sealed class JavaScriptMachine
             }
             // Only packages that declare approved imports get a bridge.
             // Keep native references out of script-visible values and saves.
-            const tasks=[], asyncMode=libraries!=="{}";
+            const tasks=[], pending=new Map(), asyncMode=libraries!=="{}";
+            let failure;
+            function supervise(value) {
+                // Hook and callback failures are terminal. The script can
+                // handle ordinary native Promise rejections with .catch().
+                const task=Promise.resolve(value);
+                task.catch(error=>{if (!failure) failure={error};});
+                tasks.push(task);
+            }
             if (asyncMode) {
                 const modules=Object.create(null), descriptors=JSON.parse(libraries);
                 const refs=new WeakMap();
@@ -244,13 +273,13 @@ internal sealed class JavaScriptMachine
                                 return dom(...args);
                             });
                             let doc=documentFor(generation);
-                            object.loadFile=file=>Promise.resolve().then(()=>{
-                                const result=load(file);
+                            object.loadFile=async file=>{
+                                const result=await load(file);
                                 doc=documentFor(++generation);
                                 return result;
-                            });
+                            };
                             object.webContents=Object.freeze({
-                                executeJavaScript:source=>Promise.resolve().then(()=>run(source)),
+                                executeJavaScript:async source=>run(source),
                                 isDestroyed:object.isDestroyed
                             });
                             Object.defineProperty(object,"document",{get:()=>doc});
@@ -271,13 +300,19 @@ internal sealed class JavaScriptMachine
                             later[name]=(...args)=>Promise.resolve().then(()=>object[name](...args));
                         return Object.freeze(later);
                     }
+                    function collect(name,ticket) {
+                        track(alias,name,ticket);
+                        return new Promise(resolve=>{
+                            pending.set(ticket,()=>resolve(send("collect","",name,[ticket])));
+                        });
+                    }
                     function valueOf(name,[kind,value]) {
                         if (kind==="pending") {
                             // A transport failure always aborts the event, even
                             // if the script discards its Promise. The script
                             // can handle an ordinary native rejection itself.
-                            const reply=Promise.resolve().then(()=>send("collect","",name,[value]));
-                            tasks.push(reply);
+                            const reply=collect(name,value);
+                            supervise(reply);
                             return reply.then(result=>valueOf(name,result));
                         }
                         if (kind==="reject") {
@@ -295,12 +330,12 @@ internal sealed class JavaScriptMachine
                                 return valueOf(name,send("call",receiver,name,args));
                             check(!spec.page,"BrowserWindow does not accept a native callback");
                             const cb=args.pop(), started=send("callback",receiver,name,args);
-                            const work=Promise.resolve().then(()=>{
-                                const result=spec.persistent ? send("collect","",name,[started[1]]) : started;
+                            const resultReady=spec.persistent ? collect(name,started[1]) : Promise.resolve(started);
+                            const work=resultReady.then(result=>{
                                 if (own(result,"error")) return cb(new Error(result.error));
                                 return cb(null,...result.values);
                             });
-                            tasks.push(work);
+                            supervise(work);
                         };
                     }
                     const api=spec.api, target=api.callable ? wrap("") : Object.create(null);
@@ -366,8 +401,19 @@ internal sealed class JavaScriptMachine
             };
             Object.freeze(Math);
             Object.assign(globalThis,{drl:api,registerHook:register,JSRT:Object.freeze({registerHook:register}),module,exports});
-            return snapshot => {
-                if (snapshot) return stringify(commands);
+            return step => {
+                // Even a nested callback may fail while a sibling is waiting
+                // for its signal. Report the first failure before another wait.
+                if (failure) throw failure.error;
+                if (step==="checkpoint") return;
+                if (step==="settle") return Promise.all(tasks);
+                if (step==="snapshot") return stringify(commands);
+                if (step!=="start") {
+                    const resume=pending.get(step);
+                    pending.delete(step);
+                    resume();
+                    return;
+                }
                 check(module.exports!==null && typeof module.exports==="object" && !Array.isArray(module.exports),
                     "expected an exported hook table");
                 for (const [name,fn] of Object.entries(module.exports)) register(name,fn);
@@ -384,12 +430,9 @@ internal sealed class JavaScriptMachine
                     if (event==="load") emit("hook", name);
                     else if (name===event) {
                         const value=named ? fn(json,ctx) : fn(ctx);
-                        if (asyncMode && value && typeof value.then==="function") tasks.push(value);
+                        if (asyncMode && value && typeof value.then==="function") supervise(value);
                     }
                 }
-                if (asyncMode) return (async()=>{
-                    for (let i=0; i<tasks.length; i++) await tasks[i];
-                })();
             };
         })
         """;

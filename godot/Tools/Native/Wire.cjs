@@ -135,9 +135,14 @@ const wire = (() => {
     // Start the operation before acknowledging it. Another call in the same
     // script can signal this callback or resolve its Promise before collection.
     const pending=new Map();
+    let notices;
     function begin(task) {
         const ticket=crypto.randomUUID();
-        pending.set(ticket,task.then(value=>({value}),error=>({error})));
+        const result=task.then(value=>({value}),error=>({error}));
+        pending.set(ticket,result);
+        result.then(()=>{
+            if (pending.has(ticket)) notices.write(ticket,'ascii');
+        });
         return ['pending',ticket];
     }
 
@@ -223,8 +228,9 @@ const wire = (() => {
         }
     }
 
-    function serve(pipe,api,{addPage,stop}) {
+    function serve(pipe,api,{addPage,stop,synchronous=[]}) {
         const socket=net.createConnection(pipe);
+        notices=net.createConnection(pipe+'-done');
         const lines=require('node:readline').createInterface({input:socket,crlfDelay:Infinity});
         socket.once('close',stop);
         socket.once('connect',()=>socket.write('ready\n'));
@@ -233,7 +239,7 @@ const wire = (() => {
                 try {
                     const msg=JSON.parse(line,fromWire);
                     const value=msg.op==='page' ? addPage(msg) :
-                        msg.op==='describe' ? describe(api) : await invoke(api,msg,true,addPage===undefined);
+                        msg.op==='describe' ? describe(api) : await invoke(api,msg,true,!synchronous.includes(msg.name));
                     socket.write('+'+encode(value,true)+'\n');
                 } catch(error) {
                     socket.write('-'+diagnostic(error)+'\n');

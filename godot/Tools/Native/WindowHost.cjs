@@ -243,7 +243,9 @@ app.whenReady().then(()=>{
     isolated.setPermissionRequestHandler((_contents,_permission,done)=>done(false));
     isolated.on('will-download',e=>e.preventDefault());
     isolated.webRequest.onBeforeRequest((details,respond)=>respond({cancel:!details.url.startsWith('data:')}));
-    wire.serve(channel,{BrowserWindow:Panel,...desktop},{addPage,stop:()=>app.exit(0)});
+    // DOM property access must return immediately to Jint. Page navigation
+    // and renderer promises can resolve in any order, just like native calls.
+    wire.serve(channel,{BrowserWindow:Panel,...desktop},{addPage,synchronous:['accessDocument'],stop:()=>app.exit(0)});
 }).catch(error=>{
     process.stderr.write(wire.diagnostic(error)+'\n');
     app.exit(1);

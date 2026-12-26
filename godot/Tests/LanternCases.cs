@@ -159,6 +159,83 @@ static class LanternCases
         var signalled=mod.Load(isolated);
         check(Adventure.Begin(signalled.Chapter,9).S.Gold==signalled.Chapter.Hero.Gold+12,
             "callback and promise started before a separate native signal");
+        mod.Write("js/lens.js","""
+            const trap=require("trap");
+            async function onGameStart(){
+                trap.listen((err,a,b)=>{
+                    if (err) throw err;
+                    drl.gold(a+b);
+                });
+                const reading=trap.nextReading();
+                await Promise.resolve();
+                trap.signal();
+                drl.gold(await reading);
+            }
+            """);
+        var afterYield=mod.Load(isolated);
+        check(Adventure.Begin(afterYield.Chapter,9).S.Gold==afterYield.Chapter.Hero.Gold+12,
+            "drain JS continuations before waiting for the native signal");
+        mod.Write("js/lens.js","""
+            const trap=require("trap");
+            async function onGameStart(){
+                trap.listen((err,a,b)=>{
+                    if (err) throw err;
+                    drl.gold(a+b);
+                });
+                const reading=trap.nextReading();
+                trap.load((err,entries)=>{
+                    if (err) throw err;
+                    drl.gold(entries.length);
+                    trap.signal();
+                });
+                drl.gold(await reading);
+            }
+            """);
+        var reordered=mod.Load(isolated);
+        check(Adventure.Begin(reordered.Chapter,9).S.Gold==reordered.Chapter.Hero.Gold+14,
+            "a later native callback releases both earlier operations in its own worker");
+        mod.Write(Manifest,"""
+            {"jsScripts":["lens.js"],"nodeModules":{
+              "trap":{"file":"Trap.node","session":true},"lens":{"file":"Lens.node","session":true}
+            }}
+            """);
+        mod.Write("js/lens.js","""
+            const trap=require("trap"), lens=require("lens");
+            async function onItemBuy(c){
+                trap.listen((err,a,b)=>{
+                    if (err) throw err;
+                    drl.gold(a+b);
+                });
+                const reading=trap.nextReading();
+                lens.charge(c.gold===215 ? -1 : 2,async (err,n)=>{
+                    if (err) throw err;
+                    drl.gold(n);
+                    if (c.gold===217) {
+                        trap.signal();
+                        throw Error("aborted after dispatch");
+                    }
+                    if (c.gold===216) {
+                        lens.charge(1,()=>{throw Error("inner callback failed");});
+                        return;
+                    }
+                    const more=await lens.charge(1);
+                    drl.gold(more);
+                    trap.signal();
+                });
+                drl.gold(await reading);
+            }
+            """);
+        var multi=Adventure.Begin(mod.Load(isolated).Chapter,9);
+        multi.ReadPage(true);
+        Buy(multi);
+        check(multi.S.Gold==118,"a second worker resolves an earlier V8 callback and Promise via Node-API");
+        AssertFailedBuy(multi,path,215,"negative charge",check);
+        AssertFailedBuy(multi,path,216,"inner callback failed",check);
+        AssertFailedBuy(multi,path,217,"aborted after dispatch",check);
+        Buy(multi);
+        check(multi.S.Gold==118,"a rejected callback does not contaminate a subsequent JS realm");
+        Console.WriteLine("PASS JavaScript microtasks and out-of-order completion within and across workers");
+        mod.Write(Manifest,"""{"jsScripts":["lens.js"],"nodeModules":{"trap":{"file":"Trap.node","session":true}}}""");
         mod.Write("js/lens.js","function onItemBuy(c){drl.gold(5);require('trap').onItemBuy(c);}");
         foreach (var (gold,reason) in new (int,string)[]{(111,"Electron session"),(117,"TimeoutException")})
         {
@@ -433,7 +510,10 @@ static class LanternCases
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"Bindings.json")),true);
         check(safe.Variant=="" && Adventure.Begin(safe.Chapter,5).S.Gold==pack.Chapter.Hero.Gold,
             "safe mode bypasses both declared native code and windows");
-        Console.WriteLine("PASS all four code blocks in Lantern.md and safe mode");
+        guide.Write("js/lantern.js",ScriptCases.Example("Lantern","js",3));
+        var linked=Adventure.Begin(guide.Load(session).Chapter,5);
+        check(linked.S.Gold==pack.Chapter.Hero.Gold+6,"second window and native callback resolve pending click in the first");
+        Console.WriteLine("PASS all five examples in Lantern.md, safe mode, two simultaneous local pages, native callback and DOM click");
 
         ManifestCases(mod,check);
         LibraryCases(path,mod,host,native,electron,lens,check);

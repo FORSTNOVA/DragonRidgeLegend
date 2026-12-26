@@ -3,18 +3,20 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
 namespace DragonRidge;
 
-// One private channel per stateful library or package of HTML pages. Only
-// the embedded entry point receives the pipe name. No TCP port or shared
-// profile is required. Requests follow the game's serial event ordering.
+// Private request and completion pipes per library or package of HTML pages.
+// Only the embedded entry point receives their names. There is no TCP port
+// or shared profile. Game events still execute in order.
 internal sealed class SessionWorker : IDisposable
 {
     private readonly string _name="drl-"+Guid.NewGuid().ToString("N");
     private readonly NamedPipeServerStream _pipe;
+    private readonly NamedPipeServerStream _notices;
     private Process? _process;
     private DirectoryInfo? _profile;
     private readonly List<FileStream> _files=[];
@@ -38,8 +40,11 @@ internal sealed class SessionWorker : IDisposable
 
     internal SessionWorker()
     {
-        _pipe=new NamedPipeServerStream(_name,PipeDirection.InOut,1,PipeTransmissionMode.Byte,
-            PipeOptions.Asynchronous|PipeOptions.CurrentUserOnly);
+        _pipe=Channel(_name);
+        _notices=Channel(_name+"-done");
+
+        static NamedPipeServerStream Channel(string name) => new(name,PipeDirection.InOut,1,
+            PipeTransmissionMode.Byte,PipeOptions.Asynchronous|PipeOptions.CurrentUserOnly);
     }
 
     internal void Start(string host,string file,WindowResources? pages,bool debugMode,bool isPackaged)
@@ -91,7 +96,7 @@ internal sealed class SessionWorker : IDisposable
 
     private async Task Connect(Process process)
     {
-        var connected=_pipe.WaitForConnectionAsync();
+        var connected=Task.WhenAll(_pipe.WaitForConnectionAsync(),_notices.WaitForConnectionAsync());
         var exited=process.WaitForExitAsync();
         if (await Task.WhenAny(connected,exited).ConfigureAwait(false)==exited)
         {
@@ -101,6 +106,62 @@ internal sealed class SessionWorker : IDisposable
         await connected.ConfigureAwait(false);
         byte[] banner=await ReadLine().ConfigureAwait(false);
         if (!banner.AsSpan().SequenceEqual("ready"u8)) throw new InvalidDataException("Invalid Electron session handshake.");
+    }
+
+    // Keep wakeups separate from command replies. A plugin may complete any
+    // number of callbacks while another synchronous request is on the pipe.
+    private Task<string>? _next;
+
+    private async Task<string> ReadNotice()
+    {
+        byte[] frame=new byte[36];
+        await _notices.ReadExactlyAsync(frame).ConfigureAwait(false);
+        string id=Encoding.ASCII.GetString(frame);
+        if (!Guid.TryParseExact(id,"D",out _)) throw new InvalidDataException("Invalid Electron completion ID.");
+        return id;
+    }
+
+    // A read started on another worker stays in flight until its turn. Never
+    // wait for the first submitted request if a later one is ready to run.
+    internal static string Next(Dictionary<string,(SessionWorker Worker,string Source)> pending)
+    {
+        var sources=pending.Values.DistinctBy(entry=>entry.Worker).ToArray();
+        var timer=Stopwatch.StartNew();
+        while (true)
+        {
+            var reads=sources.Select(s=>s.Worker._next??=s.Worker.ReadNotice()).ToArray();
+            int index=Task.WaitAny(reads,Math.Max(0,3000-(int)timer.ElapsedMilliseconds));
+            if (index<0)
+            {
+                var (worker,source)=sources[0];
+                throw worker.Failed(new TimeoutException($"No native completion for {source} within 3 seconds."));
+            }
+            var owner=sources[index].Worker;
+            string ticket;
+            try
+            {
+                ticket=reads[index].GetAwaiter().GetResult();
+                owner._next=null;
+            }
+            catch (Exception error) when (error is IOException or InvalidDataException)
+            {
+                throw owner.Failed(new IOException($"{sources[index].Source}: {error.Message}",error));
+            }
+            // A notification already written when a previous event failed
+            // belongs to its old JS realm. Only current tickets may dispatch.
+            if (pending.TryGetValue(ticket,out var entry))
+            {
+                if (entry.Worker!=owner) throw owner.Failed(new InvalidDataException("Foreign Electron completion ID."));
+                return ticket;
+            }
+        }
+    }
+
+    private InvalidDataException Failed(Exception error)
+    {
+        _failed=true;
+        if (!_process!.HasExited) _process.Kill(entireProcessTree:true);
+        return new InvalidDataException($"Electron session {error.GetType().Name}: {error.Message} {Diagnostics()}",error);
     }
 
     private async Task<byte[]> ReadLine()
@@ -134,9 +195,7 @@ internal sealed class SessionWorker : IDisposable
         }
         catch (Exception error) when (error is IOException or TimeoutException or InvalidDataException)
         {
-            _failed=true;
-            if (!_process.HasExited) _process.Kill(entireProcessTree:true);
-            throw new InvalidDataException($"Electron session {error.GetType().Name}: {error.Message} {Diagnostics()}",error);
+            throw Failed(error);
         }
         if (response.Length<2) throw new InvalidDataException("Empty Electron reply.");
         if (response[0]=='-') throw new InvalidDataException(Encoding.UTF8.GetString(response,1,response.Length-1));
@@ -147,6 +206,7 @@ internal sealed class SessionWorker : IDisposable
     public void Dispose()
     {
         _pipe.Dispose();
+        _notices.Dispose();
         try
         {
             if (_process is not null && !_process.WaitForExit(1500))
